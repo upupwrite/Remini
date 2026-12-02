@@ -49,7 +49,13 @@ set(PROJECT_SOURCES
     ${MARKDOWN_DIR}/markdownconnections.h
     ${MARKDOWN_DIR}/parsing/markdownparser.cpp
     ${MARKDOWN_DIR}/parsing/markdownparser.h
+    ${MARKDOWN_DIR}/parsing/blockstructure.cpp
+    ${MARKDOWN_DIR}/parsing/blockstructure.h
+    ${MARKDOWN_DIR}/parsing/formatdata.cpp
+    ${MARKDOWN_DIR}/parsing/formatdata.h
     ${MARKDOWN_DIR}/markdownparser.h
+    ${MARKDOWN_DIR}/blockstructure.h
+    ${MARKDOWN_DIR}/formatdata.h
     ${MARKDOWN_DIR}/rendering/markdownrenderer.cpp
     ${MARKDOWN_DIR}/rendering/markdownrenderer.h
     ${MARKDOWN_DIR}/markdownrenderer.h
@@ -61,14 +67,10 @@ set(PROJECT_SOURCES
     ${MARKDOWN_DIR}/blockrenderer.h
     ${MARKDOWN_DIR}/editcommand.cpp
     ${MARKDOWN_DIR}/editcommand.h
-    ${MARKDOWN_DIR}/blockstructure.cpp
-    ${MARKDOWN_DIR}/blockstructure.h
     ${MARKDOWN_DIR}/tabledata.cpp
     ${MARKDOWN_DIR}/tabledata.h
     ${MARKDOWN_DIR}/linedata.cpp
     ${MARKDOWN_DIR}/linedata.h
-    ${MARKDOWN_DIR}/formatdata.cpp
-    ${MARKDOWN_DIR}/formatdata.h
 
     ${NAVIGATION_DIR}/navigationmodel.cpp
     ${NAVIGATION_DIR}/navigationmodel.h
