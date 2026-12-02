@@ -20,15 +20,14 @@ Related documents:
   text, theme definitions, and application event filtering.
 - `src/markdown/` — Markdown editor, document model, shared data, and pipeline
   orchestration.
-  - `parsing/` — syntax analysis. `MarkdownParser` accepts plain text and
-    produces `FormatData`; it must not depend on Qt document or widget classes.
+  - `parsing/` — all Markdown parsing code: `MarkdownParser`,
+    `BlockStructureScanner`, and `FormatData`. The text parser remains
+    independent of Qt document/widget APIs; the structural scanner is the
+    document-aware parsing stage.
   - `rendering/` — presentation. `MarkdownRenderer` consumes parsed metadata
     and applies Qt character/block formats; it must not parse Markdown syntax.
-  - `formatdata.{h,cpp}` — shared value contract between parsing and rendering.
   - `mktextdocument.{h,cpp}` — owns rendered/raw documents and coordinates
     structure scanning, parsing, rendering, and source synchronization.
-  - `blockstructure.{h,cpp}` — document-aware classification of fenced code
-    blocks and GFM tables.
   - `mkedit.{h,cpp}` — editor interaction, keyboard handling, and selection.
   - `blockdata`, `tabledata`, `linedata` — Qt document user data.
   - `editcommand.{h,cpp}` — undo/redo commands backed by value snapshots.
@@ -49,8 +48,10 @@ Related documents:
 
 The parser and renderer are separate modules with a shared data contract:
 
-- `MarkdownParser::parseBlock` recognizes syntax and writes fragments,
-  replacements, and masks into caller-owned `FormatData`.
+- `BlockStructureScanner` recognizes document-level structures such as code
+  fences and GFM tables.
+- `MarkdownParser::parseBlock` recognizes inline/block syntax and writes
+  fragments, replacements, and masks into caller-owned `FormatData`.
 - `MarkdownRenderer` applies the visual representation of those fragments. It
   does not recognize syntax or depend on `MarkdownParser`.
 - `MkTextDocument` owns the sequencing and document mutation. It decides
@@ -103,10 +104,12 @@ independent of rendering and makes the rendering layer reusable.
 
 ## Guidelines for new code
 
-1. Put new files in the closest responsibility-based module.
-2. Prefer names that describe results or side effects.
-3. Keep parsing, range validation, document mutation, and UI orchestration
+1. Put all Markdown syntax parsing, document-structure recognition, and
+   parse-result data in `src/markdown/parsing/`.
+2. Put rendering-only implementation in `src/markdown/rendering/`.
+3. Prefer names that describe results or side effects.
+4. Keep parsing, range validation, document mutation, and UI orchestration
    separate.
-4. Document non-obvious invariants and failure behavior.
-5. Update CMake, tests, benchmarks, and documentation when moving files.
-6. Write source-code comments in English.
+5. Document non-obvious invariants and failure behavior.
+6. Update CMake, tests, benchmarks, and documentation when moving files.
+7. Write source-code comments in English.
