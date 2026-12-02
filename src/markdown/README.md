@@ -24,7 +24,6 @@ Layout and ownership rules: [../../docs/architecture.md](../../docs/architecture
 | `parsing/blockstructure.{h,cpp}` | Document-level recognition of fenced code blocks and GFM tables. |
 | `parsing/formatdata.{h,cpp}` | Parse-result data: fragments, masks, link/image metadata, and source/rendered position mapping. |
 | `rendering/markdownrenderer.{h,cpp}` | Rendering primitives; consumes parsed metadata and does not parse Markdown syntax. |
-
 | `blockdata.{h,cpp}`, `tabledata.{h,cpp}`, `linedata.{h,cpp}` | Qt document user data for structural blocks and rows. |
 | `blocksupport.h`, `blockrenderer.h` | Shared block range contract and validated QTextCursor range operations. |
 | `editcommand.{h,cpp}`, `edittypes.h`, `selectrange.h` | Undo/redo commands and editing value types. |
@@ -32,9 +31,9 @@ Layout and ownership rules: [../../docs/architecture.md](../../docs/architecture
 | `markdownconnections.{h,cpp}` | Centralized editor/document signal connections. |
 | `highlighter.{h,cpp}` | `QSyntaxHighlighter` for code blocks and search matches. |
 
-The old `markdownparser.h` and `markdownrenderer.h` include paths remain as
-small forwarding headers. New code should include the explicit
-`parsing/` or `rendering/` path.
+The old root-level `markdownparser.h`, `blockstructure.h`, `formatdata.h`, and
+`markdownrenderer.h` include paths remain as small forwarding headers. New code
+should include the explicit `parsing/` or `rendering/` path.
 
 ## Pipeline and ownership
 
