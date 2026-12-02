@@ -47,9 +47,11 @@ set(PROJECT_SOURCES
     ${MARKDOWN_DIR}/highlighter.h
     ${MARKDOWN_DIR}/markdownconnections.cpp
     ${MARKDOWN_DIR}/markdownconnections.h
-    ${MARKDOWN_DIR}/markdownparser.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparser.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparser.h
     ${MARKDOWN_DIR}/markdownparser.h
-    ${MARKDOWN_DIR}/markdownrenderer.cpp
+    ${MARKDOWN_DIR}/rendering/markdownrenderer.cpp
+    ${MARKDOWN_DIR}/rendering/markdownrenderer.h
     ${MARKDOWN_DIR}/markdownrenderer.h
     ${MARKDOWN_DIR}/mktextdocument.cpp
     ${MARKDOWN_DIR}/mktextdocument.h
@@ -109,6 +111,8 @@ target_include_directories(Remini PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${APP_DIR}
     ${MARKDOWN_DIR}
+    ${MARKDOWN_DIR}/parsing
+    ${MARKDOWN_DIR}/rendering
     ${NAVIGATION_DIR}
     ${SEARCH_DIR}
     ${SETTINGS_DIR}
