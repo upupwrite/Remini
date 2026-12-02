@@ -73,16 +73,19 @@ add_executable(${PROJECT_NAME}
     ${MARKDOWN_DIR}/blocksupport.h
     ${MARKDOWN_DIR}/blockrenderer.h
     ${MARKDOWN_DIR}/editcommand.cpp
-    ${MARKDOWN_DIR}/blockstructure.cpp
-    ${MARKDOWN_DIR}/blockstructure.h
+    ${MARKDOWN_DIR}/parsing/blockstructure.cpp
+    ${MARKDOWN_DIR}/parsing/blockstructure.h
     ${MARKDOWN_DIR}/tabledata.cpp
     ${MARKDOWN_DIR}/tabledata.h
     ${MARKDOWN_DIR}/linedata.cpp
-    ${MARKDOWN_DIR}/formatdata.cpp
+    ${MARKDOWN_DIR}/parsing/formatdata.cpp
+    ${MARKDOWN_DIR}/parsing/formatdata.h
     ${MARKDOWN_DIR}/mkedit.cpp
     ${MARKDOWN_DIR}/markdownconnections.cpp
-    ${MARKDOWN_DIR}/markdownparser.cpp
-    ${MARKDOWN_DIR}/markdownrenderer.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparser.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparser.h
+    ${MARKDOWN_DIR}/rendering/markdownrenderer.cpp
+    ${MARKDOWN_DIR}/rendering/markdownrenderer.h
     ${MARKDOWN_DIR}/mktextdocument.cpp
     ${MARKDOWN_DIR}/highlighter.cpp
     ${APP_DIR}/views_handler.cpp
@@ -102,6 +105,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${APP_DIR}
     ${MARKDOWN_DIR}
+    ${MARKDOWN_DIR}/parsing
+    ${MARKDOWN_DIR}/rendering
     ${NAVIGATION_DIR}
     ${SEARCH_DIR}
     ${SETTINGS_DIR}
