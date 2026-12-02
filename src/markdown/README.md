@@ -10,9 +10,9 @@ Layout and ownership rules: [../../docs/architecture.md](../../docs/architecture
 
 | Directory | Responsibility |
 | --- | --- |
-| `parsing/` | Markdown syntax analysis. Converts plain block text into caller-owned `FormatData` and syntax-expression values. |
+| `parsing/` | All Markdown parsing code: inline syntax parsing, document-level structure scanning, and parse-result data. |
 | `rendering/` | Presentation of parsed metadata through Qt character/block formats and symbol visibility operations. |
-| Root files | Shared document data, editor integration, structural scanning, editing commands, and orchestration. |
+| Root files | Editor integration, Qt document user data, editing commands, and pipeline orchestration. |
 
 ## Core files
 
@@ -20,10 +20,11 @@ Layout and ownership rules: [../../docs/architecture.md](../../docs/architecture
 | --- | --- |
 | `mkedit.{h,cpp}` | `QTextEdit` subclass: key handling, block painting, context menu, mouse hit-testing, undo snapshot capture. |
 | `mktextdocument.{h,cpp}` | `QTextDocument` subclass: owns rendered/raw documents, undo stack, and parse/render orchestration. |
-| `parsing/markdownparser.{h,cpp}` | Plain-text Markdown parsing into caller-owned `FormatData`; no Qt document or widget dependency. |
+| `parsing/markdownparser.{h,cpp}` | Plain-text Markdown syntax parsing; no Qt document or widget dependency. |
+| `parsing/blockstructure.{h,cpp}` | Document-level recognition of fenced code blocks and GFM tables. |
+| `parsing/formatdata.{h,cpp}` | Parse-result data: fragments, masks, link/image metadata, and source/rendered position mapping. |
 | `rendering/markdownrenderer.{h,cpp}` | Rendering primitives; consumes parsed metadata and does not parse Markdown syntax. |
-| `formatdata.{h,cpp}` | Shared parse-result contract: fragments, hidden-character mask, link/image metadata, and blockquote depth. |
-| `blockstructure.{h,cpp}` | Document-aware scan for multi-block constructs such as code fences and tables. |
+
 | `blockdata.{h,cpp}`, `tabledata.{h,cpp}`, `linedata.{h,cpp}` | Qt document user data for structural blocks and rows. |
 | `blocksupport.h`, `blockrenderer.h` | Shared block range contract and validated QTextCursor range operations. |
 | `editcommand.{h,cpp}`, `edittypes.h`, `selectrange.h` | Undo/redo commands and editing value types. |
@@ -37,8 +38,8 @@ small forwarding headers. New code should include the explicit
 
 ## Pipeline and ownership
 
-1. `MkTextDocument` identifies document-level structures and selects source
-   blocks to process.
+1. `BlockStructureScanner` identifies document-level structures such as code
+   fences and GFM tables.
 2. `MarkdownParser` reads plain text and writes syntax metadata to
    `FormatData`. It does not mutate a document.
 3. `MkTextDocument` owns and attaches the resulting metadata.
@@ -52,8 +53,8 @@ when extending this pipeline.
 
 ## Rules for changes
 
-1. Keep syntax recognition in `parsing/` and visual formatting in
-   `rendering/`.
+1. Keep all syntax recognition, block-structure scanning, and parse-result data
+   in `parsing/`; keep visual formatting in `rendering/`.
 2. The parser accepts plain block text and only marks characters; it never edits
    text or accesses a document.
 3. The renderer must not include or call `MarkdownParser`.
