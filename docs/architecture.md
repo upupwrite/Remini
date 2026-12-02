@@ -77,9 +77,10 @@ MkEdit / MkTextDocument
         +------> BlockStructureScanner
 ```
 
-The renderer must never call the parser. The parser must not access
-`QTextDocument`, `QTextBlock`, or widget APIs. This keeps syntax tests
-independent of rendering and makes the rendering layer reusable.
+The renderer must never call the parser. `MarkdownParser` must not access
+`QTextDocument`, `QTextBlock`, or widget APIs; only the document-aware
+`BlockStructureScanner` inspects document blocks. This keeps inline syntax
+tests independent of rendering and makes the rendering layer reusable.
 
 ## Undo / redo
 
