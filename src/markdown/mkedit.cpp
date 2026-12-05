@@ -6,7 +6,7 @@
 #include <QSettings>
 
 #include "blockdata.h"
-#include "blockstructure.h"
+#include "parsing/blockstructure.h"
 #include "linedata.h"
 #include "settingskeys.h"
 

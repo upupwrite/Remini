@@ -53,12 +53,8 @@ set(PROJECT_SOURCES
     ${MARKDOWN_DIR}/parsing/blockstructure.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
     ${MARKDOWN_DIR}/parsing/formatdata.h
-    ${MARKDOWN_DIR}/markdownparser.h
-    ${MARKDOWN_DIR}/blockstructure.h
-    ${MARKDOWN_DIR}/formatdata.h
     ${MARKDOWN_DIR}/rendering/markdownrenderer.cpp
     ${MARKDOWN_DIR}/rendering/markdownrenderer.h
-    ${MARKDOWN_DIR}/markdownrenderer.h
     ${MARKDOWN_DIR}/mktextdocument.cpp
     ${MARKDOWN_DIR}/mktextdocument.h
     ${MARKDOWN_DIR}/blockdata.cpp
@@ -113,8 +109,6 @@ target_include_directories(Remini PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${APP_DIR}
     ${MARKDOWN_DIR}
-    ${MARKDOWN_DIR}/parsing
-    ${MARKDOWN_DIR}/rendering
     ${NAVIGATION_DIR}
     ${SEARCH_DIR}
     ${SETTINGS_DIR}

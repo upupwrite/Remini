@@ -11,7 +11,6 @@ add_executable(MarkdownParserBenchmark
 
 target_include_directories(MarkdownParserBenchmark PRIVATE
     ${MARKDOWN_DIR}
-    ${MARKDOWN_DIR}/parsing
 )
 
 target_link_libraries(MarkdownParserBenchmark PRIVATE

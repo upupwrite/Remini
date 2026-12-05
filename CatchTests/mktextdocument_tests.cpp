@@ -27,7 +27,7 @@
 #include <catch2/catch_all.hpp>
 
 #include "mkedit.h"
-#include "markdownparser.h"
+#include "parsing/markdownparser.h"
 #include "theme.h"
 #include "mktextdocument.h"
 

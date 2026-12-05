@@ -1,7 +1,7 @@
 #include <catch2/catch_all.hpp>
 
-#include "formatdata.h"
-#include "markdownparser.h"
+#include "parsing/formatdata.h"
+#include "parsing/markdownparser.h"
 
 namespace
 {

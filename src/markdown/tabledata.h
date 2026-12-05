@@ -5,7 +5,7 @@
 #include <QVector>
 #include <Qt>
 
-#include "formatdata.h"
+#include "parsing/formatdata.h"
 
 // Per-block user data for one row of a GFM pipe table.
 //

@@ -31,9 +31,8 @@ Layout and ownership rules: [../../docs/architecture.md](../../docs/architecture
 | `markdownconnections.{h,cpp}` | Centralized editor/document signal connections. |
 | `highlighter.{h,cpp}` | `QSyntaxHighlighter` for code blocks and search matches. |
 
-The old root-level `markdownparser.h`, `blockstructure.h`, `formatdata.h`, and
-`markdownrenderer.h` include paths remain as small forwarding headers. New code
-should include the explicit `parsing/` or `rendering/` path.
+Parser and renderer headers are included through their explicit `parsing/` and
+`rendering/` paths.
 
 ## Pipeline and ownership
 

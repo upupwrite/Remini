@@ -105,8 +105,6 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${APP_DIR}
     ${MARKDOWN_DIR}
-    ${MARKDOWN_DIR}/parsing
-    ${MARKDOWN_DIR}/rendering
     ${NAVIGATION_DIR}
     ${SEARCH_DIR}
     ${SETTINGS_DIR}

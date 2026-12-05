@@ -1,6 +1,6 @@
-#include "blockstructure.h"
-#include "formatdata.h"
-#include "markdownparser.h"
+#include "parsing/blockstructure.h"
+#include "parsing/formatdata.h"
+#include "parsing/markdownparser.h"
 
 #include <QGuiApplication>
 #include <QElapsedTimer>

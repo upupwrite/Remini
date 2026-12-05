@@ -1,8 +1,8 @@
 #include "mktextdocument.h"
 #include "blockrenderer.h"
-#include "blockstructure.h"
-#include "markdownparser.h"
-#include "markdownrenderer.h"
+#include "parsing/blockstructure.h"
+#include "parsing/markdownparser.h"
+#include "rendering/markdownrenderer.h"
 
 #include <QChar>
 #include <QColor>

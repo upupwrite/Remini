@@ -9,7 +9,7 @@
 
 #include "blockdata.h"
 #include "formatcollection.h"
-#include "formatdata.h"
+#include "parsing/formatdata.h"
 #include "tabledata.h"
 
 class QTextDocument;
