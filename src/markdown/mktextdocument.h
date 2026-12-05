@@ -2,8 +2,8 @@
 #define MKTEXTDOCUMENT_H
 
 #include <blockdata.h>
-#include <formatdata.h>
 #include <linedata.h>
+#include <parsing/formatdata.h>
 
 #include <QAbstractTextDocumentLayout>
 #include <QDesktopServices>
@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 #include <QRegularExpressionMatchIterator>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTextBlock>
@@ -19,28 +20,24 @@
 #include <QTextEdit>
 #include <QUndoCommand>
 #include <QUndoStack>
-#include <QSet>
 #include <QVector>
 #include <QtGlobal>
 
 #include "editcommand.h"
-#include "edittypes.h"
-#include "formatcollection.h"
 #include "parsing/markdownparser.h"
 #include "rendering/markdownrenderer.h"
 #include "selectrange.h"
-#include "tabledata.h"
 #include "theme.h"
 
 class MkTextDocument : public QTextDocument
 {
     Q_OBJECT
 public:
-    explicit MkTextDocument(QObject *parent = nullptr);
-    void setPlainText(const QString &text);
-    void setUndoRedoText(const QString &text);
-    void setUndoRedoText(const int blockNo, const QString &text);
-    void setUndoEnterPressedText(const int blockNo, const QString &text);
+    explicit MkTextDocument(QObject* parent = nullptr);
+    void setPlainText(const QString& text);
+    void setUndoRedoText(const QString& text);
+    void setUndoRedoText(const int blockNo, const QString& text);
+    void setUndoEnterPressedText(const int blockNo, const QString& text);
     void clear() override;
 
     QVector<QPair<int, int>>::const_iterator checkMarkPosBegin()
@@ -52,25 +49,25 @@ public:
         return checkMarkPositions.cend();
     };
 
-    QVector<std::tuple<int, int, int, const QString *>>::const_iterator
+    QVector<std::tuple<int, int, int, const QString*>>::const_iterator
     linkPosBegin()
     {
         return linkPositions.cbegin();
     };
-    QVector<std::tuple<int, int, int, const QString *>>::const_iterator
+    QVector<std::tuple<int, int, int, const QString*>>::const_iterator
     linkPosEnd()
     {
         return linkPositions.cend();
     };
 
-    void setFilePath(const QString &filePath);
-    void setFileName(const QString &fileName);
+    void setFilePath(const QString& filePath);
+    void setFileName(const QString& fileName);
     void setCursorPos(const int blockNo, const int characterNo);
     int getBlockNo() const;
     int getCharacterNo() const;
     QString getFilePath() const;
     QString getFileName() const;
-    QTextDocument *getRawDocument();
+    QTextDocument* getRawDocument();
     QString rawText() const;
     QString rawBlockText(int blockNo) const;
 
@@ -84,8 +81,8 @@ public:
     int hoveredBlock() const;
 
     // Palette used when applying Markdown character/block formats.
-    void setMarkdownPalette(const MarkdownPalette &palette);
-    const MarkdownPalette &markdownPalette() const;
+    void setMarkdownPalette(const MarkdownPalette& palette);
+    const MarkdownPalette& markdownPalette() const;
 
 private:
     // Re-renders the document so exactly the cursor/selection/hover blocks
@@ -93,7 +90,7 @@ private:
     void refreshVisibleBlocks();
 
 public slots:
-    void cursorPosChangedHandle(SelectRange *const range,
+    void cursorPosChangedHandle(SelectRange* const range,
                                 const bool readOnly = false);
     // Reveal one block (its Markdown source) while the mouse hovers it.
     // `-1` hides the hovered block again. Only table rows are affected.
@@ -102,26 +99,26 @@ public slots:
     void removeAllMkDataHandle(int blockNo);
     void applyAllMkDataHandle(int blockNumber);
     void applyMkSingleBlockHandle(int blockNumber);
-    void enterKeyPressedHandle(int blockNumber, int &newCursorPos,
+    void enterKeyPressedHandle(int blockNumber, int& newCursorPos,
                                bool continueQuote);
-    void quoteLeftKeyPressedHandle(int blockNumber, bool &success);
-    void checkRightClockOnCodeBlockHandle(int blockNumber, bool &valid);
-    void selectBlockCopyHandle(int blockNumber, int &startPos, int &endPos);
+    void quoteLeftKeyPressedHandle(int blockNumber, bool& success);
+    void checkRightClockOnCodeBlockHandle(int blockNumber, bool& valid);
+    void selectBlockCopyHandle(int blockNumber, int& startPos, int& endPos);
     void duplicateLineHandle(int blockNumber);
-    void smartSelectionHandle(int blockNumber, QTextCursor &cursor);
+    void smartSelectionHandle(int blockNumber, QTextCursor& cursor);
     void saveRawDocumentHandler();
     void saveSingleRawBlockHandler(int blockNumber);
     void saveEnterPressRawBlockHandler(int blockNumber, QString text);
 
     void pushCheckBoxHandle(const int position);
     void pushLinkHandle(const int blockNo, const int posInBlock);
-    void autoInsertSymbolHandle(const int position, int &newPosition);
+    void autoInsertSymbolHandle(const int position, int& newPosition);
     void setMarkdownHandle(bool state);
     void cursorUpdateHandle(const int blockNo, const int characterNo);
 
-    void undoStackPush(const EditSnapshot &snapshot);
-    void undoStackUndo(EditRestore &restore);
-    void undoStackRedo(EditRestore &restore);
+    void undoStackPush(const EditSnapshot& snapshot);
+    void undoStackUndo(EditRestore& restore);
+    void undoStackRedo(EditRestore& restore);
 
 signals:
     void disconnectCursorPos(bool override = false);
@@ -148,7 +145,7 @@ private:
     QUndoStack undoStack;
 
     QVector<QPair<int, int>> checkMarkPositions;
-    QVector<std::tuple<int, int, int, const QString *>> linkPositions;
+    QVector<std::tuple<int, int, int, const QString*>> linkPositions;
 
     QColor linkColor;
     bool disableMarkdownState;
@@ -163,18 +160,18 @@ private:
     void identifyUserData();
 
     // Pixel offsets of the column stops shared by every row of a table.
-    QVector<qreal> tableTabStops(const QVector<int> &columnWidths);
+    QVector<qreal> tableTabStops(const QVector<int>& columnWidths);
 
-    void autoCompleteCodeBlock(int blockNumber, bool &success);
-    BlockData *checkValidCodeBlock(QTextBlock &block);
+    void autoCompleteCodeBlock(int blockNumber, bool& success);
+    BlockData* checkValidCodeBlock(QTextBlock& block);
 
-    void numberListDetect(int blockNumber, int &newCursorPosition,
+    void numberListDetect(int blockNumber, int& newCursorPosition,
                           bool continueQuote);
-    int numberListGetSpaces(const QString &text);
-    QString numberListGetNextNumber(const QString &text);
+    int numberListGetSpaces(const QString& text);
+    QString numberListGetNextNumber(const QString& text);
 
-    void hideMKSymbolsFromPreviousSelectedBlocks(SelectRange *const range);
-    void showMKSymbolsFromCurrentSelectedBlocks(SelectRange *const range);
+    void hideMKSymbolsFromPreviousSelectedBlocks(SelectRange* const range);
+    void showMKSymbolsFromCurrentSelectedBlocks(SelectRange* const range);
 };
 
 #endif  // MKTEXTDOCUMENT_H

@@ -4,12 +4,12 @@ This guide describes how to build and extend Remini across supported desktop pla
 
 ## Platform support
 
-| Platform | Status | Notes |
-| --- | --- | --- |
-| Windows | Supported by the current CI configuration | The GitHub Actions workflow builds with Qt 6.5 and MSVC 2022. |
-| Linux (X11) | Buildable; platform behavior should be verified locally | The Alt+J global shortcut uses X11-specific integration and requires an X11 session and development/runtime dependencies. |
-| Linux (Wayland) | Partial | The application may build, but the X11 global shortcut is skipped because Wayland does not provide the same global-grab API. |
-| macOS | Experimental / not fully validated | There is no macOS CI validation or equivalent global shortcut implementation at present. |
+| Platform                             | Status                                                  | Notes                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Windows                              | Supported by the current CI configuration               | The GitHub Actions workflow builds with Qt 6.5 and MSVC 2022.                                                                |
+| Linux (X11)(ongoing remving support) | Buildable; platform behavior should be verified locally | The Alt+J global shortcut uses X11-specific integration and requires an X11 session and development/runtime dependencies.    |
+| Linux (Wayland)                      | Partial                                                 | The application may build, but the X11 global shortcut is skipped because Wayland does not provide the same global-grab API. |
+| macOS                                | Experimental / not fully validated                      | There is no macOS CI validation or equivalent global shortcut implementation at present.                                     |
 
 A successful build on one platform does not guarantee that platform-specific integrations work on another. Treat CI as the minimum verified configuration and report untested platform behavior clearly.
 
