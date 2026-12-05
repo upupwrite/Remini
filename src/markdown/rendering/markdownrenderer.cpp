@@ -1,8 +1,5 @@
 #include "markdownrenderer.h"
 
-#include "blockrenderer.h"
-#include "linedata.h"
-
 #include <QColor>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
@@ -12,11 +9,14 @@
 #include <QTextDocument>
 #include <QTextImageFormat>
 
-namespace {
+#include "blockrenderer.h"
+
+namespace
+{
 
 // Builds the replacement object for one inline image. Returns an empty format
 // (empty name) when the destination is missing so callers can bail out.
-QTextImageFormat makeImageFormat(FormatData *data, int imageStart)
+QTextImageFormat makeImageFormat(FormatData* data, int imageStart)
 {
     QTextImageFormat imageFormat;
     if (!data)
@@ -33,7 +33,7 @@ QTextImageFormat makeImageFormat(FormatData *data, int imageStart)
 
 }  // namespace
 
-void MarkdownRenderer::setCodeBlockMargin(QTextBlock &block, int leftMargin,
+void MarkdownRenderer::setCodeBlockMargin(QTextBlock& block, int leftMargin,
                                           int rightMargin, int topMargin,
                                           int bottomMargin)
 {
@@ -48,7 +48,7 @@ void MarkdownRenderer::setCodeBlockMargin(QTextBlock &block, int leftMargin,
         if (!content.isEmpty())
         {
             blockFormat.setTopMargin(topMargin);
-            blockFormat.setBottomMargin(topMargin * 2 / 3);
+            blockFormat.setBottomMargin(topMargin * 2 % 3);
         }
         QTextCursor previousBlockCursor(block.previous());
         if (block.isValid())
@@ -74,7 +74,7 @@ void MarkdownRenderer::resetTextBlockFormat(QTextBlock block)
 
     // Table rows carry tab stops and a collapsed delimiter height that must not
     // leak into the editable (raw) view.
-    if (dynamic_cast<TableData *>(block.userData()))
+    if (dynamic_cast<TableData*>(block.userData()))
         cursor.setBlockFormat(QTextBlockFormat());
 
     QTextCharFormat format;
@@ -84,7 +84,7 @@ void MarkdownRenderer::resetTextBlockFormat(QTextBlock block)
 
     // Reset previous heading spacing before reformatting the line. If it is
     // still a heading, applyMkFormat() will apply the matching style again.
-    FormatData *data = dynamic_cast<FormatData *>(block.userData());
+    FormatData* data = dynamic_cast<FormatData*>(block.userData());
     bool isHeading = false;
     if (data)
     {
@@ -112,16 +112,16 @@ void MarkdownRenderer::resetTextBlockFormat(QTextBlock block)
     }
 }
 
-void MarkdownRenderer::applyMkFormat(QTextDocument *document,
-                                     QTextBlock &block,
-                                     const BlockSupport &span,
+void MarkdownRenderer::applyMkFormat(QTextDocument* document, QTextBlock& block,
+                                     const BlockSupport& span,
                                      FragmentData::FormatSymbol status,
-                                     FormatCollection &formatCollection)
+                                     FormatCollection& formatCollection)
 {
     int start = span.getStart();
     int end = span.getEnd();
-    QTextCharFormat *format = nullptr;
-    // Keep the quote format alive across the switch to avoid a dangling pointer.
+    QTextCharFormat* format = nullptr;
+    // Keep the quote format alive across the switch to avoid a dangling
+    // pointer.
     QTextCharFormat quoteFormat;
     int headingLevel = 0;
 
@@ -183,7 +183,7 @@ void MarkdownRenderer::applyMkFormat(QTextDocument *document,
         // Nested quotes indent further; a marker-only line still reports a
         // depth of one so it keeps the same visual treatment.
         int quoteDepth = 1;
-        if (FormatData *data = dynamic_cast<FormatData *>(block.userData()))
+        if (FormatData* data = dynamic_cast<FormatData*>(block.userData()))
             quoteDepth = qMax(1, data->getBlockQuoteDepth());
 
         QTextBlockFormat blockFormat = block.blockFormat();
@@ -200,7 +200,7 @@ void MarkdownRenderer::applyMkFormat(QTextDocument *document,
     {
         // Replace the complete Markdown image expression with a QText image
         // object. The raw document retains the original Markdown for editing.
-        FormatData *data = dynamic_cast<FormatData *>(block.userData());
+        FormatData* data = dynamic_cast<FormatData*>(block.userData());
         if (!data)
             return;
 
@@ -242,13 +242,13 @@ void MarkdownRenderer::applyMkFormat(QTextDocument *document,
 }
 
 void MarkdownRenderer::applyCheckBoxLinkEffect(
-    FormatData *data, QTextBlock &block,
-    QVector<QPair<int, int>> &checkMarkPositions,
-    QVector<std::tuple<int, int, int, const QString *>> &linkPositions)
+    FormatData* data, QTextBlock& block,
+    QVector<QPair<int, int>>& checkMarkPositions,
+    QVector<std::tuple<int, int, int, const QString*>>& linkPositions)
 {
     QTextCursor cursor(block);
 
-    for (QVector<FragmentData *>::Iterator it = data->hiddenFormats_begin();
+    for (QVector<FragmentData*>::Iterator it = data->hiddenFormats_begin();
          it < data->hiddenFormats_end(); it++)
     {
         if ((*it)->getStatus() == FragmentData::CHECKED_END ||
@@ -270,7 +270,7 @@ void MarkdownRenderer::applyCheckBoxLinkEffect(
         }
         else if ((*it)->getStatus() == FragmentData::LINK_TITLE)
         {
-            const std::tuple<int, int, int, const QString *> linkPos(
+            const std::tuple<int, int, int, const QString*> linkPos(
                 block.blockNumber(), (*it)->getStart(), (*it)->getEnd(),
                 data->getHiddenTitle((*it)->getStart()));
             if (!linkPositions.contains(linkPos))
@@ -279,7 +279,7 @@ void MarkdownRenderer::applyCheckBoxLinkEffect(
     }
 }
 
-void MarkdownRenderer::hideSymbols(QTextBlock &block, const QString &symbol)
+void MarkdownRenderer::hideSymbols(QTextBlock& block, const QString& symbol)
 {
     QString textBlock = block.text();
     QRegularExpression regex(symbol);
@@ -291,8 +291,8 @@ void MarkdownRenderer::hideSymbols(QTextBlock &block, const QString &symbol)
     editCursor.insertText(textBlock);
 }
 
-void MarkdownRenderer::hideSymbolsAtPos(QString &text, int pos,
-                                        const QString &symbol)
+void MarkdownRenderer::hideSymbolsAtPos(QString& text, int pos,
+                                        const QString& symbol)
 {
     text.remove(pos, symbol.length());
     if (symbol == CHECKED_SYMBOL_END)
@@ -301,7 +301,7 @@ void MarkdownRenderer::hideSymbolsAtPos(QString &text, int pos,
         text.insert(pos, UNCHECKED_PIC);
 }
 
-void MarkdownRenderer::showSymbols(QTextBlock &block, const QString &symbol)
+void MarkdownRenderer::showSymbols(QTextBlock& block, const QString& symbol)
 {
     QRegularExpression regex(symbol);
     QRegularExpressionMatch matchCodeBlock = regex.match(block.text());
@@ -316,9 +316,8 @@ void MarkdownRenderer::showSymbols(QTextBlock &block, const QString &symbol)
 }
 
 void MarkdownRenderer::removeCheckBoxLinkMousePosition(
-    QTextBlock &block,
-    QVector<QPair<int, int>> &checkMarkPositions,
-    QVector<std::tuple<int, int, int, const QString *>> &linkPositions)
+    QTextBlock& block, QVector<QPair<int, int>>& checkMarkPositions,
+    QVector<std::tuple<int, int, int, const QString*>>& linkPositions)
 {
     const int blockNo = block.blockNumber();
 
@@ -330,21 +329,21 @@ void MarkdownRenderer::removeCheckBoxLinkMousePosition(
 
     auto newEnd = std::remove_if(
         linkPositions.begin(), linkPositions.end(),
-        [blockNo](const std::tuple<int, int, int, const QString *> &linkPos)
+        [blockNo](const std::tuple<int, int, int, const QString*>& linkPos)
         { return std::get<0>(linkPos) == blockNo; });
     linkPositions.erase(newEnd, linkPositions.end());
 }
 
-void MarkdownRenderer::showSymbolsAtPos(QString &text, int pos,
-                                        const QString &symbol)
+void MarkdownRenderer::showSymbolsAtPos(QString& text, int pos,
+                                        const QString& symbol)
 {
     if (symbol == CHECKED_SYMBOL_END || symbol == UNCHECKED_SYMBOL_END)
         text.remove(pos, 1);
     text.insert(pos, symbol);
 }
 
-void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
-                                         BlockData *data, bool hide,
+void MarkdownRenderer::showHideCodeBlock(QTextDocument* document,
+                                         BlockData* data, bool hide,
                                          int fontSize)
 {
     QTextBlock startCode = document->findBlockByNumber(data->getStartBlock());
@@ -352,8 +351,8 @@ void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
 
     if (hide)
     {
-        BlockData *startBlockData =
-            dynamic_cast<BlockData *>(startCode.userData());
+        BlockData* startBlockData =
+            dynamic_cast<BlockData*>(startCode.userData());
         if (startBlockData)
         {
             setCodeBlockMargin(startCode, fontSize * 7 / 4, fontSize, fontSize);
@@ -363,7 +362,7 @@ void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
                 startBlockData->setHidden(true);
             }
         }
-        BlockData *endBlockData = dynamic_cast<BlockData *>(endCode.userData());
+        BlockData* endBlockData = dynamic_cast<BlockData*>(endCode.userData());
         if (endBlockData)
         {
             setCodeBlockMargin(endCode, fontSize * 7 / 4, fontSize, 0,
@@ -377,8 +376,8 @@ void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
     }
     else
     {
-        BlockData *startBlockData =
-            dynamic_cast<BlockData *>(startCode.userData());
+        BlockData* startBlockData =
+            dynamic_cast<BlockData*>(startCode.userData());
         if (startBlockData && startBlockData->isHidden())
         {
             setCodeBlockMargin(startCode, fontSize * 7 / 4, fontSize, fontSize);
@@ -388,7 +387,7 @@ void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
                 startBlockData->setHidden(false);
             }
         }
-        BlockData *endBlockData = dynamic_cast<BlockData *>(endCode.userData());
+        BlockData* endBlockData = dynamic_cast<BlockData*>(endCode.userData());
         if (endBlockData && endBlockData->isHidden())
         {
             showSymbols(endCode, CODEBLOCK_SYMBOL);
@@ -402,8 +401,8 @@ void MarkdownRenderer::showHideCodeBlock(QTextDocument *document,
     }
 }
 
-void MarkdownRenderer::insertImages(QTextDocument *document, QTextBlock &block,
-                                    FormatData *data)
+void MarkdownRenderer::insertImages(QTextDocument* document, QTextBlock& block,
+                                    FormatData* data)
 {
     if (!document || !data || !block.isValid())
         return;
@@ -412,7 +411,7 @@ void MarkdownRenderer::insertImages(QTextDocument *document, QTextBlock &block,
     if (spans.isEmpty())
         return;
 
-    const QBitArray &mask = data->getMask();
+    const QBitArray& mask = data->getMask();
 
     // Walk the images from the end of the line towards the start. The block
     // text currently holds the source line with masked characters removed but
@@ -423,8 +422,7 @@ void MarkdownRenderer::insertImages(QTextDocument *document, QTextBlock &block,
         const int sourceStart = spans.at(k).first;
         const int sourceEnd = spans.at(k).second;
 
-        const QTextImageFormat imageFormat =
-            makeImageFormat(data, sourceStart);
+        const QTextImageFormat imageFormat = makeImageFormat(data, sourceStart);
         if (imageFormat.name().isEmpty())
             continue;
 
@@ -454,10 +452,9 @@ void MarkdownRenderer::insertImages(QTextDocument *document, QTextBlock &block,
 // ---------------------------------------------------------------------------
 // Tables
 // ---------------------------------------------------------------------------
-void MarkdownRenderer::applyTableRowFormat(QTextDocument *document,
-                                           QTextBlock &block,
-                                           TableData *table,
-                                           FormatCollection &formatCollection)
+void MarkdownRenderer::applyTableRowFormat(QTextDocument* document,
+                                           QTextBlock& block, TableData* table,
+                                           FormatCollection& formatCollection)
 {
     Q_UNUSED(document);
     Q_UNUSED(formatCollection);
@@ -469,7 +466,7 @@ void MarkdownRenderer::applyTableRowFormat(QTextDocument *document,
     QTextBlockFormat blockFormat = cursor.blockFormat();
 
     // Shared tab stops make every row line up in the same columns.
-    const QVector<qreal> &stops = table->getTabStops();
+    const QVector<qreal>& stops = table->getTabStops();
     QList<QTextOption::Tab> tabs;
     tabs.reserve(stops.size());
     for (const qreal stop : stops)
@@ -491,7 +488,8 @@ void MarkdownRenderer::applyTableRowFormat(QTextDocument *document,
     }
 
     blockFormat.setTopMargin(table->getRowKind() == TableData::Header ? 4 : 0);
-    blockFormat.setBottomMargin(table->getRowKind() == TableData::Header ? 2 : 0);
+    blockFormat.setBottomMargin(table->getRowKind() == TableData::Header ? 2
+                                                                         : 0);
     cursor.setBlockFormat(blockFormat);
 
     if (table->getRowKind() != TableData::Header)
@@ -508,7 +506,7 @@ void MarkdownRenderer::applyTableRowFormat(QTextDocument *document,
     headerCursor.mergeCharFormat(headerFormat);
 }
 
-void MarkdownRenderer::resetTableRowFormat(QTextBlock &block)
+void MarkdownRenderer::resetTableRowFormat(QTextBlock& block)
 {
     if (!block.isValid())
         return;
