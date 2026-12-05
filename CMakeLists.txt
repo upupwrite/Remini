@@ -9,8 +9,8 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Gui)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Gui)
 
 # The global-hotkey implementation uses X11 only on desktop Linux.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -29,8 +29,51 @@ set(WIDGETS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets)
 # AUTOUIC_SEARCH_PATHS property when the target is initialized.
 set(CMAKE_AUTOUIC_SEARCH_PATHS ${APP_DIR} ${SETTINGS_DIR})
 
-set(PROJECT_SOURCES
-    ${APP_DIR}/main.cpp
+# ---------------------------------------------------------------------------
+# Markdown parser core.
+#
+# These translation units are needed by the application, the Catch2 tests and
+# the standalone benchmark. Building them in a shared OBJECT library means the
+# compiler only sees each source once per build tree instead of once per target.
+# ---------------------------------------------------------------------------
+set(REMINI_PARSER_SOURCES
+    ${MARKDOWN_DIR}/parsing/markdownparser.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparser.h
+    ${MARKDOWN_DIR}/parsing/blockstructure.cpp
+    ${MARKDOWN_DIR}/parsing/blockstructure.h
+    ${MARKDOWN_DIR}/parsing/formatdata.cpp
+    ${MARKDOWN_DIR}/parsing/formatdata.h
+    ${MARKDOWN_DIR}/blockdata.cpp
+    ${MARKDOWN_DIR}/blockdata.h
+    ${MARKDOWN_DIR}/blocksupport.h
+    ${MARKDOWN_DIR}/linedata.cpp
+    ${MARKDOWN_DIR}/linedata.h
+)
+
+add_library(ReminiMarkdownObjects OBJECT ${REMINI_PARSER_SOURCES})
+
+target_include_directories(ReminiMarkdownObjects PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${MARKDOWN_DIR}
+)
+
+target_link_libraries(ReminiMarkdownObjects PUBLIC
+    Qt${QT_VERSION_MAJOR}::Gui
+)
+
+target_compile_features(ReminiMarkdownObjects PUBLIC cxx_std_17)
+
+set_target_properties(ReminiMarkdownObjects PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
+
+# ---------------------------------------------------------------------------
+# Application core.
+#
+# Everything except main.cpp lives here. The Remini executable and CatchTests
+# both link these objects, so application sources are not compiled twice.
+# ---------------------------------------------------------------------------
+set(REMINI_CORE_SOURCES
     ${APP_DIR}/mainwindow.cpp
     ${APP_DIR}/mainwindow.h
     ${APP_DIR}/mainwindow.ui
@@ -47,26 +90,14 @@ set(PROJECT_SOURCES
     ${MARKDOWN_DIR}/highlighter.h
     ${MARKDOWN_DIR}/markdownconnections.cpp
     ${MARKDOWN_DIR}/markdownconnections.h
-    ${MARKDOWN_DIR}/parsing/markdownparser.cpp
-    ${MARKDOWN_DIR}/parsing/markdownparser.h
-    ${MARKDOWN_DIR}/parsing/blockstructure.cpp
-    ${MARKDOWN_DIR}/parsing/blockstructure.h
-    ${MARKDOWN_DIR}/parsing/formatdata.cpp
-    ${MARKDOWN_DIR}/parsing/formatdata.h
     ${MARKDOWN_DIR}/rendering/markdownrenderer.cpp
     ${MARKDOWN_DIR}/rendering/markdownrenderer.h
     ${MARKDOWN_DIR}/mktextdocument.cpp
     ${MARKDOWN_DIR}/mktextdocument.h
-    ${MARKDOWN_DIR}/blockdata.cpp
-    ${MARKDOWN_DIR}/blockdata.h
-    ${MARKDOWN_DIR}/blocksupport.h
-    ${MARKDOWN_DIR}/blockrenderer.h
     ${MARKDOWN_DIR}/editcommand.cpp
     ${MARKDOWN_DIR}/editcommand.h
     ${MARKDOWN_DIR}/tabledata.cpp
     ${MARKDOWN_DIR}/tabledata.h
-    ${MARKDOWN_DIR}/linedata.cpp
-    ${MARKDOWN_DIR}/linedata.h
 
     ${NAVIGATION_DIR}/navigationmodel.cpp
     ${NAVIGATION_DIR}/navigationmodel.h
@@ -92,20 +123,14 @@ set(PROJECT_SOURCES
 )
 
 if(WIN32)
-    list(APPEND PROJECT_SOURCES ${PLATFORM_DIR}/iwindowapi.h)
+    list(APPEND REMINI_CORE_SOURCES ${PLATFORM_DIR}/iwindowapi.h)
 endif()
 
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(Remini MANUAL_FINALIZATION ${PROJECT_SOURCES})
-elseif(ANDROID)
-    add_library(Remini SHARED ${PROJECT_SOURCES})
-else()
-    add_executable(Remini ${PROJECT_SOURCES})
-endif()
+add_library(ReminiCoreObjects OBJECT ${REMINI_CORE_SOURCES})
 
 # Include the src root to preserve existing module-qualified includes such as
 # "settings/settingsdialog.h", plus each module for concise local includes.
-target_include_directories(Remini PRIVATE
+target_include_directories(ReminiCoreObjects PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${APP_DIR}
     ${MARKDOWN_DIR}
@@ -116,11 +141,34 @@ target_include_directories(Remini PRIVATE
     ${WIDGETS_DIR}
 )
 
-target_link_libraries(Remini PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(ReminiCoreObjects PUBLIC
+    Qt${QT_VERSION_MAJOR}::Widgets
+)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(Remini PRIVATE X11::X11)
+    target_link_libraries(ReminiCoreObjects PUBLIC X11::X11)
 endif()
+
+set_target_properties(ReminiCoreObjects PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
+
+# ---------------------------------------------------------------------------
+# Main executable. Only main.cpp is compiled here; everything else is reused
+# from the object libraries above.
+# ---------------------------------------------------------------------------
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    qt_add_executable(Remini MANUAL_FINALIZATION ${APP_DIR}/main.cpp)
+elseif(ANDROID)
+    add_library(Remini SHARED ${APP_DIR}/main.cpp)
+else()
+    add_executable(Remini ${APP_DIR}/main.cpp)
+endif()
+
+target_link_libraries(Remini PRIVATE
+    ReminiCoreObjects
+    ReminiMarkdownObjects
+)
 
 # Tests are optional so packaging/CI jobs can skip the Catch2 dependency.
 # include(CTest) defines the standard BUILD_TESTING option (default ON).

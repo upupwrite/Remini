@@ -1,20 +1,12 @@
-set(MARKDOWN_DIR ${CMAKE_SOURCE_DIR}/src/markdown)
-
+# The Markdown parser translation units come from ReminiMarkdownObjects, which
+# is also linked by the application and the test binary. They are therefore
+# compiled only once per build tree.
 add_executable(MarkdownParserBenchmark
     markdown_parser_benchmark.cpp
-    ${MARKDOWN_DIR}/parsing/markdownparser.cpp
-    ${MARKDOWN_DIR}/parsing/formatdata.cpp
-    ${MARKDOWN_DIR}/parsing/blockstructure.cpp
-    ${MARKDOWN_DIR}/blockdata.cpp
-    ${MARKDOWN_DIR}/linedata.cpp
-)
-
-target_include_directories(MarkdownParserBenchmark PRIVATE
-    ${MARKDOWN_DIR}
 )
 
 target_link_libraries(MarkdownParserBenchmark PRIVATE
-    Qt${QT_VERSION_MAJOR}::Gui
+    ReminiMarkdownObjects
 )
 
 target_compile_features(MarkdownParserBenchmark PRIVATE cxx_std_17)
