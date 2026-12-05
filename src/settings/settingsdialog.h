@@ -38,7 +38,7 @@ private slots:
     void updateStretchHandler(const int index);
     void updateWeightHandler(const int index);
     void saveSettingsHandler();
-    void removeSettingsHandler();
+    void removeAllSettingsHandler();
 public slots:
     void syntaxColorUpdateHandler(HighlightColor& colors);
     void show();

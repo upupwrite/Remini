@@ -1,5 +1,7 @@
 #include "settingsdialog.h"
 
+#include <qsettings.h>
+
 #include <QDir>
 #include <QFileDialog>
 #include <QIntValidator>
@@ -51,7 +53,7 @@ static QString defaultMonospaceFont()
 #endif
 }
 
-SettingsDialog::SettingsDialog(QWidget *parent)
+SettingsDialog::SettingsDialog(QWidget* parent)
     : QDialog(parent), ui(new Ui::SettingsDialog)
 {
     ui->setupUi(this);
@@ -72,7 +74,7 @@ SettingsDialog::SettingsDialog(QWidget *parent)
     ui->cmb_tableHover->addItem("Current Row");
     ui->cmb_tableHover->addItem("Whole Table");
 
-    for (const Theme &t : themeAchieve::themeVec())
+    for (const Theme& t : themeAchieve::themeVec())
     {
         ui->cmb_theme->addItem(t.name);
     }
@@ -142,7 +144,7 @@ SettingsDialog::SettingsDialog(QWidget *parent)
 
 SettingsDialog::~SettingsDialog() { delete ui; }
 
-void SettingsDialog::setFont(const QFont &font)
+void SettingsDialog::setFont(const QFont& font)
 {
     ui->btn_dialog->setFont(font);
     ui->cmb_mkState->setFont(font);
@@ -187,14 +189,14 @@ void SettingsDialog::executeFolderDialog()
     }
 }
 
-void SettingsDialog::updateFontHandler(const QFont &f)
+void SettingsDialog::updateFontHandler(const QFont& f)
 {
     QFont font = ui->txt_preview->font();
     font.setFamily(f.family());
     ui->txt_preview->setFont(font);
 }
 
-void SettingsDialog::updateFontSizeHandler(const QString &text)
+void SettingsDialog::updateFontSizeHandler(const QString& text)
 {
     QFont font = ui->txt_preview->font();
     font.setPointSize(text.toInt());
@@ -286,21 +288,36 @@ void SettingsDialog::updateWeightHandler(const int weight)
     ui->txt_preview->setFont(font);
 }
 
+void SettingsDialog::removeAllSettingsHandler()
+{
+    QSettings settings("Remini", "Remini");
+    settings.clear();
+    settings.sync();
+}
+
 void SettingsDialog::saveSettingsHandler()
 {
     QSettings settings("Remini", "Remini");
     const QFont font = ui->txt_preview->font();
 
-    settings.setValue(QString::fromLatin1(SettingsKeys::FontFamily), font.family());
-    settings.setValue(QString::fromLatin1(SettingsKeys::FontSize), font.pointSize());
-    settings.setValue(QString::fromLatin1(SettingsKeys::FontStretch), font.stretch());
-    settings.setValue(QString::fromLatin1(SettingsKeys::FontWeight), font.weight());
+    settings.setValue(QString::fromLatin1(SettingsKeys::FontFamily),
+                      font.family());
+    settings.setValue(QString::fromLatin1(SettingsKeys::FontSize),
+                      font.pointSize());
+    settings.setValue(QString::fromLatin1(SettingsKeys::FontStretch),
+                      font.stretch());
+    settings.setValue(QString::fromLatin1(SettingsKeys::FontWeight),
+                      font.weight());
     // Store markdown / linewrap as booleans to keep the type consistent with
     // the values written by MkEdit::disableMarkdownInternal().
-    settings.setValue(QString::fromLatin1(SettingsKeys::MarkdownEnabled), ui->cmb_mkState->currentIndex() != 0);
-    settings.setValue(QString::fromLatin1(SettingsKeys::LineWrapEnabled), ui->cmb_lineWrap->currentIndex() != 0);
-    settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode), ui->cmb_tableHover->currentIndex());
-    settings.setValue(QString::fromLatin1(SettingsKeys::WorkspaceRootPath), ui->edit_vaultRootPath->text());
+    settings.setValue(QString::fromLatin1(SettingsKeys::MarkdownEnabled),
+                      ui->cmb_mkState->currentIndex() != 0);
+    settings.setValue(QString::fromLatin1(SettingsKeys::LineWrapEnabled),
+                      ui->cmb_lineWrap->currentIndex() != 0);
+    settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode),
+                      ui->cmb_tableHover->currentIndex());
+    settings.setValue(QString::fromLatin1(SettingsKeys::WorkspaceRootPath),
+                      ui->edit_vaultRootPath->text());
 
     // ------------------------------------------------------------------
     // Read the previously stored theme BEFORE overwriting it. The result
@@ -312,7 +329,10 @@ void SettingsDialog::saveSettingsHandler()
     // cost when the user only changed the font size.
     // ------------------------------------------------------------------
     const QString previousTheme =
-        settings.value(QString::fromLatin1(SettingsKeys::Theme), themes::dark().name).toString();
+        settings
+            .value(QString::fromLatin1(SettingsKeys::Theme),
+                   themes::dark().name)
+            .toString();
     const QString newTheme = ui->cmb_theme->currentText();
     settings.setValue(QString::fromLatin1(SettingsKeys::Theme), newTheme);
 
@@ -346,7 +366,7 @@ void SettingsDialog::saveSettingsHandler()
     }
 }
 
-void SettingsDialog::syntaxColorUpdateHandler(HighlightColor &colors)
+void SettingsDialog::syntaxColorUpdateHandler(HighlightColor& colors)
 {
     this->previewColors = colors;
     emit syntaxColorUpdate(previewColors);
@@ -372,21 +392,42 @@ void SettingsDialog::show()
     // Retrieve stored settings with sensible defaults.
     // ------------------------------------------------------------------
     const QString fontFamily =
-        settings.value(QString::fromLatin1(SettingsKeys::FontFamily), defaultMonospaceFont()).toString();
-    const int fontSize = settings.value(QString::fromLatin1(SettingsKeys::FontSize), 11).toInt();
-    const bool markdown = settings.value(QString::fromLatin1(SettingsKeys::MarkdownEnabled), true).toBool();
-    const bool linewrap = settings.value(QString::fromLatin1(SettingsKeys::LineWrapEnabled), true).toBool();
-    const int stretch = settings.value(QString::fromLatin1(SettingsKeys::FontStretch), QFont::Unstretched).toInt();
-    const int weight = settings.value(QString::fromLatin1(SettingsKeys::FontWeight), QFont::Normal).toInt();
+        settings
+            .value(QString::fromLatin1(SettingsKeys::FontFamily),
+                   defaultMonospaceFont())
+            .toString();
+    const int fontSize =
+        settings.value(QString::fromLatin1(SettingsKeys::FontSize), 11).toInt();
+    const bool markdown =
+        settings.value(QString::fromLatin1(SettingsKeys::MarkdownEnabled), true)
+            .toBool();
+    const bool linewrap =
+        settings.value(QString::fromLatin1(SettingsKeys::LineWrapEnabled), true)
+            .toBool();
+    const int stretch =
+        settings
+            .value(QString::fromLatin1(SettingsKeys::FontStretch),
+                   QFont::Unstretched)
+            .toInt();
+    const int weight =
+        settings
+            .value(QString::fromLatin1(SettingsKeys::FontWeight), QFont::Normal)
+            .toInt();
     vaultRootPath =
-        settings.value(QString::fromLatin1(SettingsKeys::WorkspaceRootPath), QDir::currentPath()).toString();
+        settings
+            .value(QString::fromLatin1(SettingsKeys::WorkspaceRootPath),
+                   QDir::currentPath())
+            .toString();
 
     // ------------------------------------------------------------------
     // Populate the simple combo boxes and path field.
     // ------------------------------------------------------------------
     ui->cmb_mkState->setCurrentIndex(markdown ? 1 : 0);
-    ui->cmb_tableHover->setCurrentIndex(
-        qBound(0, settings.value(QString::fromLatin1(SettingsKeys::TableHoverMode), 1).toInt(), 2));
+    ui->cmb_tableHover->setCurrentIndex(qBound(
+        0,
+        settings.value(QString::fromLatin1(SettingsKeys::TableHoverMode), 1)
+            .toInt(),
+        2));
     ui->cmb_lineWrap->setCurrentIndex(linewrap ? 1 : 0);
     ui->edit_vaultRootPath->setText(vaultRootPath);
 
@@ -396,7 +437,10 @@ void SettingsDialog::show()
     // the theme. Signal blocking is already active for this widget.
     // ------------------------------------------------------------------
     const QString savedTheme =
-        settings.value(QString::fromLatin1(SettingsKeys::Theme), themes::dark().name).toString();
+        settings
+            .value(QString::fromLatin1(SettingsKeys::Theme),
+                   themes::dark().name)
+            .toString();
     const int themeIndex = ui->cmb_theme->findText(savedTheme);
     if (themeIndex >= 0)
     {
@@ -427,7 +471,7 @@ void SettingsDialog::show()
     //   0 Thin, 1 ExtraLight, 2 Light, 3 Normal, 4 Medium,
     //   5 DemiBold, 6 Bold, 7 ExtraBold, 8 Black
     // ------------------------------------------------------------------
-    int index_weight = 3; // Default to Normal.
+    int index_weight = 3;  // Default to Normal.
     switch (weight)
     {
     case QFont::Thin:
@@ -466,7 +510,7 @@ void SettingsDialog::show()
     // ------------------------------------------------------------------
     // Map the stored QFont::Stretch value to the corresponding combo index.
     // ------------------------------------------------------------------
-    int index_stretch = 0; // Default to AnyStretch.
+    int index_stretch = 0;  // Default to AnyStretch.
     switch (stretch)
     {
     case QFont::AnyStretch:

@@ -8,6 +8,8 @@
 namespace SettingsKeys
 {
 inline constexpr char Editor[] = EDITOR_ROOT;
+inline constexpr char Workspace[] = WORKSPACEROOT;
+inline constexpr char Appearance[] = APPEARANCEROOT;
 inline constexpr char FontFamily[] = EDITOR_ROOT "/font/family";
 inline constexpr char FontSize[] = EDITOR_ROOT "/font/size";
 inline constexpr char FontStretch[] = EDITOR_ROOT "/font/stretch";
