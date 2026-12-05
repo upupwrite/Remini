@@ -16,34 +16,35 @@ class SettingsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit SettingsDialog(QWidget *parent = nullptr);
-    void setFont(const QFont &font);
+    explicit SettingsDialog(QWidget* parent = nullptr);
+    void setFont(const QFont& font);
     ~SettingsDialog();
 
 signals:
-    void syntaxColorUpdate(HighlightColor &colors);
-    void updateUiSettings(const QFont &font);
+    void syntaxColorUpdate(HighlightColor& colors);
+    void updateUiSettings(const QFont& font);
 
     // Emitted after the user accepts the dialog ONLY when the theme really
     // changed. MainWindow listens to this and re-applies the style sheet
     // (and, on some platforms, the QStyle) without requiring a restart.
-    void themeChanged(const QString &themeName);
+    void themeChanged(const QString& themeName);
     // 0 = off, 1 = reveal the hovered row, 2 = reveal the whole table.
     void tableHoverChanged(int mode);
 
 private slots:
     void executeFolderDialog();
-    void updateFontHandler(const QFont &f);
-    void updateFontSizeHandler(const QString &text);
+    void updateFontHandler(const QFont& f);
+    void updateFontSizeHandler(const QString& text);
     void updateStretchHandler(const int index);
     void updateWeightHandler(const int index);
     void saveSettingsHandler();
+    void removeSettingsHandler();
 public slots:
-    void syntaxColorUpdateHandler(HighlightColor &colors);
+    void syntaxColorUpdateHandler(HighlightColor& colors);
     void show();
 
 private:
-    Ui::SettingsDialog *ui;
+    Ui::SettingsDialog* ui;
     HighlightColor previewColors;
     MkTextDocument previewDocument;
     Highlighter previewHighligher;

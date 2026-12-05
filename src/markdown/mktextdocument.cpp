@@ -1,25 +1,27 @@
 #include "mktextdocument.h"
-#include "blockrenderer.h"
-#include "parsing/blockstructure.h"
-#include "parsing/markdownparser.h"
-#include "rendering/markdownrenderer.h"
 
 #include <QChar>
 #include <QColor>
 #include <QTextBlockFormat>
 #include <QTextImageFormat>
 
+#include "blockrenderer.h"
+#include "parsing/blockstructure.h"
+#include "parsing/markdownparser.h"
+#include "rendering/markdownrenderer.h"
+
 // ---------------------------------------------------------------------------
 // File-local helpers
 // ---------------------------------------------------------------------------
-namespace {
+namespace
+{
 
 // QTextBlock::text() exposes an inline image as U+FFFC, whereas the raw
 // document stores its Markdown syntax. Restore each original expression in
 // source order so valid destinations with spaces or balanced parentheses
 // survive an edit to the rendered block.
-QString restoreImageMarkdown(const QTextBlock &renderedBlock,
-                             const QString &sourceMarkdown)
+QString restoreImageMarkdown(const QTextBlock& renderedBlock,
+                             const QString& sourceMarkdown)
 {
     const QString renderedText = renderedBlock.text();
     const auto images = MarkdownParser::parseImages(sourceMarkdown);
@@ -86,10 +88,11 @@ QString restoreImageMarkdown(const QTextBlock &renderedBlock,
 
 }  // namespace
 
-MkTextDocument::MkTextDocument(QObject *parent) : QTextDocument{parent}
+MkTextDocument::MkTextDocument(QObject* parent) : QTextDocument{parent}
 {
-    // A fence must begin the line (CommonMark allows up to three leading spaces).
-    // Matching ``` anywhere in prose incorrectly turns following lines into code.
+    // A fence must begin the line (CommonMark allows up to three leading
+    // spaces). Matching ``` anywhere in prose incorrectly turns following lines
+    // into code.
     regexCodeBlock.setPattern(QStringLiteral("^ {0,3}```.*$"));
     regexHorizontalLine.setPattern(HORIZONTALLINE_SYMBOL);
     regexBulletCheckBox.setPattern("\\s*- - \\[.\\] \\s*");
@@ -99,7 +102,7 @@ MkTextDocument::MkTextDocument(QObject *parent) : QTextDocument{parent}
     disableMarkdownState = false;
 }
 
-void MkTextDocument::setPlainText(const QString &text)
+void MkTextDocument::setPlainText(const QString& text)
 {
     // QTextDocument::setPlainText("") is a valid reset operation. Do not
     // return early: callers use an empty string to clear an existing file.
@@ -109,14 +112,14 @@ void MkTextDocument::setPlainText(const QString &text)
     undoStack.clear();
 }
 
-void MkTextDocument::setUndoRedoText(const QString &text)
+void MkTextDocument::setUndoRedoText(const QString& text)
 {
     QTextDocument::clear();
     QTextDocument::setPlainText(text);
     this->rawDocument.setPlainText(text);
 }
 
-void MkTextDocument::setUndoRedoText(const int blockNo, const QString &text)
+void MkTextDocument::setUndoRedoText(const int blockNo, const QString& text)
 {
     QTextCursor cursor(this);
     cursor.setPosition(findBlockByNumber(blockNo).position());
@@ -132,7 +135,7 @@ void MkTextDocument::setUndoRedoText(const int blockNo, const QString &text)
 }
 
 void MkTextDocument::setUndoEnterPressedText(const int blockNo,
-                                             const QString &text)
+                                             const QString& text)
 {
     QTextCursor cursor(this);
     cursor.setPosition(findBlockByNumber(blockNo).position());
@@ -163,12 +166,12 @@ void MkTextDocument::clear()
     rawDocument.clear();
 }
 
-void MkTextDocument::setFilePath(const QString &filePath)
+void MkTextDocument::setFilePath(const QString& filePath)
 {
     this->filePath = filePath;
 }
 
-void MkTextDocument::setFileName(const QString &fileName)
+void MkTextDocument::setFileName(const QString& fileName)
 {
     this->fileName = fileName;
 }
@@ -187,12 +190,9 @@ QString MkTextDocument::getFilePath() const { return this->filePath; }
 
 QString MkTextDocument::getFileName() const { return this->fileName; }
 
-QTextDocument *MkTextDocument::getRawDocument() { return &rawDocument; }
+QTextDocument* MkTextDocument::getRawDocument() { return &rawDocument; }
 
-QString MkTextDocument::rawText() const
-{
-    return rawDocument.toPlainText();
-}
+QString MkTextDocument::rawText() const { return rawDocument.toPlainText(); }
 
 QString MkTextDocument::rawBlockText(int blockNo) const
 {
@@ -200,7 +200,7 @@ QString MkTextDocument::rawBlockText(int blockNo) const
     return block.isValid() ? block.text() : QString();
 }
 
-void MkTextDocument::cursorPosChangedHandle(SelectRange *const range,
+void MkTextDocument::cursorPosChangedHandle(SelectRange* const range,
                                             const bool readOnly)
 {
     if (!range || readOnly)
@@ -259,7 +259,7 @@ void MkTextDocument::refreshVisibleBlocks()
 
     if (hoveredBlockNo >= 0)
     {
-        auto *table = dynamic_cast<TableData *>(
+        auto* table = dynamic_cast<TableData*>(
             this->findBlockByNumber(hoveredBlockNo).userData());
         if (table && hoverWholeTable)
         {
@@ -287,12 +287,12 @@ void MkTextDocument::refreshVisibleBlocks()
     showMKSymbolsFromCurrentSelectedBlocks(&this->selectRange);
 }
 
-void MkTextDocument::setMarkdownPalette(const MarkdownPalette &newPalette)
+void MkTextDocument::setMarkdownPalette(const MarkdownPalette& newPalette)
 {
     palette = newPalette;
 }
 
-const MarkdownPalette &MkTextDocument::markdownPalette() const
+const MarkdownPalette& MkTextDocument::markdownPalette() const
 {
     return palette;
 }
@@ -370,17 +370,17 @@ void MkTextDocument::applyAllMkDataHandle(int blockNumber)
 void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 {
     QTextBlock block = this->findBlockByNumber(blockNumber);
-    QTextBlockUserData *data = block.userData();
+    QTextBlockUserData* data = block.userData();
 
-    BlockData *blockData = dynamic_cast<BlockData *>(data);
+    BlockData* blockData = dynamic_cast<BlockData*>(data);
     if (blockData)
         return;
 
     // A table row keeps its table layout (column stops, row kind) across
     // re-parses; only the inline fragments and the mask are rebuilt.
-    if (auto *table = dynamic_cast<TableData *>(data))
+    if (auto* table = dynamic_cast<TableData*>(data))
     {
-        TableData *fresh = table->cloneLayout();
+        TableData* fresh = table->cloneLayout();
         const int textLength = block.text().size();
         fresh->setMaskSize(textLength);
         block.setUserData(fresh);
@@ -398,7 +398,7 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
             regexHorizontalLine.match(block.text());
         if (matchHorizontalLine.hasMatch())
         {
-            LineData *lineData = new LineData;
+            LineData* lineData = new LineData;
             block.setUserData(lineData);
         }
         block.setUserData(parser.parseBlock(block.text()));
@@ -436,7 +436,7 @@ void MkTextDocument::identifyUserData()
             ++structureIndex;
         }
 
-        const BlockStructure *structure =
+        const BlockStructure* structure =
             (structureIndex < structures.size() &&
              structures.at(structureIndex).contains(blockNo))
                 ? &structures.at(structureIndex)
@@ -451,7 +451,7 @@ void MkTextDocument::identifyUserData()
             else if (role == BlockStructure::Role::End)
                 status = BlockData::end;
 
-            auto *data = new BlockData(status);
+            auto* data = new BlockData(status);
             data->setStartBlock(structure->firstBlock);
             data->setEndBlock(structure->lastBlock);
             block.setUserData(data);
@@ -474,7 +474,7 @@ void MkTextDocument::identifyUserData()
                 break;
             }
 
-            auto *table = new TableData(kind);
+            auto* table = new TableData(kind);
             table->setColumnCount(structure->columnCount);
             table->setAlignments(structure->alignments);
             table->setColumnWidths(structure->columnWidths);
@@ -508,7 +508,7 @@ void MkTextDocument::identifyUserData()
 // NOTE(limit): column widths are measured in characters using the document
 // font. A font or zoom change therefore needs a re-measure, which the editor
 // triggers from wheelEvent()/setFont().
-QVector<qreal> MkTextDocument::tableTabStops(const QVector<int> &columnWidths)
+QVector<qreal> MkTextDocument::tableTabStops(const QVector<int>& columnWidths)
 {
     // Convert the widest cell of every column into a pixel offset. The extra
     // padding keeps text from touching the drawn column separators.
@@ -534,7 +534,7 @@ QVector<qreal> MkTextDocument::tableTabStops(const QVector<int> &columnWidths)
     return stops;
 }
 
-void MkTextDocument::autoCompleteCodeBlock(int blockNumber, bool &success)
+void MkTextDocument::autoCompleteCodeBlock(int blockNumber, bool& success)
 {
     QTextCursor editCursor(this->findBlockByNumber(blockNumber));
     QTextBlock currentBlock = this->findBlockByNumber(blockNumber);
@@ -553,45 +553,45 @@ void MkTextDocument::autoCompleteCodeBlock(int blockNumber, bool &success)
     }
 }
 
-BlockData *MkTextDocument::checkValidCodeBlock(QTextBlock &block)
+BlockData* MkTextDocument::checkValidCodeBlock(QTextBlock& block)
 {
     if (!block.isValid())
         return nullptr;
 
-    QTextBlockUserData *data = block.userData();
-    BlockData *blockData = dynamic_cast<BlockData *>(data);
+    QTextBlockUserData* data = block.userData();
+    BlockData* blockData = dynamic_cast<BlockData*>(data);
     if (blockData)
         return blockData;
 
     return nullptr;
 }
 
-void MkTextDocument::enterKeyPressedHandle(int blockNumber, int &newCursorPos,
+void MkTextDocument::enterKeyPressedHandle(int blockNumber, int& newCursorPos,
                                            bool continueQuote)
 {
     numberListDetect(blockNumber, newCursorPos, continueQuote);
 }
 
-void MkTextDocument::quoteLeftKeyPressedHandle(int blockNumber, bool &success)
+void MkTextDocument::quoteLeftKeyPressedHandle(int blockNumber, bool& success)
 {
     autoCompleteCodeBlock(blockNumber, success);
 }
 
 void MkTextDocument::checkRightClockOnCodeBlockHandle(int blockNumber,
-                                                      bool &valid)
+                                                      bool& valid)
 {
     QTextBlock codeBlockSuspect = this->findBlockByNumber(blockNumber);
-    BlockData *blockData = checkValidCodeBlock(codeBlockSuspect);
+    BlockData* blockData = checkValidCodeBlock(codeBlockSuspect);
     valid = (blockData != nullptr);
 }
 
-void MkTextDocument::selectBlockCopyHandle(int blockNumber, int &startPos,
-                                           int &endPos)
+void MkTextDocument::selectBlockCopyHandle(int blockNumber, int& startPos,
+                                           int& endPos)
 {
     QTextBlock currentBlock = this->findBlockByNumber(blockNumber);
 
     // Tables copy like code blocks: the whole multi-block construct.
-    if (auto *table = dynamic_cast<TableData *>(currentBlock.userData()))
+    if (auto* table = dynamic_cast<TableData*>(currentBlock.userData()))
     {
         const QTextBlock first =
             this->findBlockByNumber(table->getTableStartBlock());
@@ -605,7 +605,7 @@ void MkTextDocument::selectBlockCopyHandle(int blockNumber, int &startPos,
         return;
     }
 
-    BlockData *blockData = checkValidCodeBlock(currentBlock);
+    BlockData* blockData = checkValidCodeBlock(currentBlock);
     if (blockData)
     {
         if (blockData->getStatus() == BlockData::end ||
@@ -646,7 +646,7 @@ void MkTextDocument::duplicateLineHandle(int blockNumber)
     editCursor.insertText(lineText);
 }
 
-void MkTextDocument::smartSelectionHandle(int blockNumber, QTextCursor &cursor)
+void MkTextDocument::smartSelectionHandle(int blockNumber, QTextCursor& cursor)
 {
     QTextBlock currentBlock = this->findBlockByNumber(blockNumber);
     QString lineText = currentBlock.text();
@@ -849,7 +849,8 @@ QString MkTextDocument::sourceText() const
     QStringList lines;
     lines.reserve(this->blockCount());
 
-    for (QTextBlock block = this->begin(); block.isValid(); block = block.next())
+    for (QTextBlock block = this->begin(); block.isValid();
+         block = block.next())
     {
         const QTextBlock rawBlock =
             rawDocument.findBlockByNumber(block.blockNumber());
@@ -871,7 +872,8 @@ void MkTextDocument::saveRawDocumentHandler()
 
 void MkTextDocument::saveSingleRawBlockHandler(int blockNumber)
 {
-    const QTextBlock rawBlock = this->rawDocument.findBlockByNumber(blockNumber);
+    const QTextBlock rawBlock =
+        this->rawDocument.findBlockByNumber(blockNumber);
     const QTextBlock viewBlock = this->findBlockByNumber(blockNumber);
     if (!rawBlock.isValid() || !viewBlock.isValid())
         return;
@@ -899,7 +901,7 @@ void MkTextDocument::saveEnterPressRawBlockHandler(int blockNumber,
 }
 
 void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
-    SelectRange *const range)
+    SelectRange* const range)
 {
     emit disconnectCursorPos();
     int fontSize = this->defaultFont().pointSize();
@@ -922,24 +924,26 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
             if (!block.isValid())
                 continue;
 
-            QTextBlockUserData *data = block.userData();
+            QTextBlockUserData* data = block.userData();
             if (data == nullptr)
             {
                 MarkdownRenderer::resetTextBlockFormat(block);
                 continue;
             }
 
-            BlockData *blockData = dynamic_cast<BlockData *>(data);
+            BlockData* blockData = dynamic_cast<BlockData*>(data);
             if (blockData)
             {
                 MarkdownRenderer::resetTextBlockFormat(block);
-                MarkdownRenderer::showHideCodeBlock(this, blockData, true, fontSize);
+                MarkdownRenderer::showHideCodeBlock(this, blockData, true,
+                                                    fontSize);
                 if (blockData->getStatus() == BlockData::content)
-                    MarkdownRenderer::setCodeBlockMargin(block, fontSize * 10 / 3, fontSize, 0);
+                    MarkdownRenderer::setCodeBlockMargin(
+                        block, fontSize * 10 / 3, fontSize, 0);
                 continue;
             }
 
-            LineData *lineData = dynamic_cast<LineData *>(data);
+            LineData* lineData = dynamic_cast<LineData*>(data);
             if (lineData && !lineData->isHidden())
             {
                 MarkdownRenderer::resetTextBlockFormat(block);
@@ -949,12 +953,12 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
                 continue;
             }
 
-            FormatData *formatData = dynamic_cast<FormatData *>(data);
+            FormatData* formatData = dynamic_cast<FormatData*>(data);
             if (formatData && !formatData->isHidden())
             {
                 formatData->setHidden(true);
 
-                const QBitArray &mask = formatData->getMask();
+                const QBitArray& mask = formatData->getMask();
                 const int sourceLength = mask.size();
                 if (sourceLength == 0)
                     continue;
@@ -975,7 +979,7 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
 
                 if (!formatData->isFormatted())
                 {
-                    for (QVector<FragmentData *>::Iterator it =
+                    for (QVector<FragmentData*>::Iterator it =
                              formatData->formats_begin();
                          it < formatData->formats_end(); it++)
                     {
@@ -985,8 +989,8 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
                             continue;
 
                         MarkdownRenderer::applyMkFormat(this, block, *(*it),
-                                                       (*it)->getStatus(),
-                                                       formatCollection);
+                                                        (*it)->getStatus(),
+                                                        formatCollection);
                     }
                 }
 
@@ -1000,7 +1004,7 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
                     int shift = 0;
                     if (imagesCollapsed)
                     {
-                        for (const auto &span : imageSpans)
+                        for (const auto& span : imageSpans)
                         {
                             if (span.second < sourcePos)
                                 shift += qMax(0, span.second - span.first);
@@ -1026,8 +1030,8 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
                     // Table rows replace '|' with a tab. The replacement is a
                     // single character, so every later offset stays valid.
                     if (formatData->hasCharacterReplacement(index))
-                        cursor.insertText(QString(
-                            formatData->characterReplacementAt(index)));
+                        cursor.insertText(
+                            QString(formatData->characterReplacementAt(index)));
                     else
                         cursor.removeSelectedText();
                 }
@@ -1035,11 +1039,12 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
                 if (!imagesCollapsed)
                     MarkdownRenderer::insertImages(this, block, formatData);
 
-                if (auto *table = dynamic_cast<TableData *>(formatData))
-                {
-                    MarkdownRenderer::applyTableRowFormat(
-                        this, block, table, formatCollection);
-                }
+                // Need a new way to render table(with widget)
+                // if (auto *table = dynamic_cast<TableData *>(formatData))
+                // {
+                //     MarkdownRenderer::applyTableRowFormat(
+                //         this, block, table, formatCollection);
+                // }
 
                 MarkdownRenderer::applyCheckBoxLinkEffect(
                     formatData, block, checkMarkPositions, linkPositions);
@@ -1053,7 +1058,7 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
 }
 
 void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
-    SelectRange *const range)
+    SelectRange* const range)
 {
     emit disconnectCursorPos();
     int fontSize = this->defaultFont().pointSize();
@@ -1069,24 +1074,26 @@ void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
             if (!block.isValid())
                 continue;
 
-            QTextBlockUserData *data = block.userData();
+            QTextBlockUserData* data = block.userData();
             if (data == nullptr)
             {
                 MarkdownRenderer::resetTextBlockFormat(block);
                 continue;
             }
 
-            BlockData *blockData = dynamic_cast<BlockData *>(data);
+            BlockData* blockData = dynamic_cast<BlockData*>(data);
             if (blockData)
             {
                 MarkdownRenderer::resetTextBlockFormat(block);
-                MarkdownRenderer::showHideCodeBlock(this, blockData, false, fontSize);
+                MarkdownRenderer::showHideCodeBlock(this, blockData, false,
+                                                    fontSize);
                 if (blockData->getStatus() == BlockData::content)
-                    MarkdownRenderer::setCodeBlockMargin(block, fontSize * 10 / 3, fontSize, 0);
+                    MarkdownRenderer::setCodeBlockMargin(
+                        block, fontSize * 10 / 3, fontSize, 0);
                 continue;
             }
 
-            LineData *lineData = dynamic_cast<LineData *>(data);
+            LineData* lineData = dynamic_cast<LineData*>(data);
             if (lineData && lineData->isHidden())
             {
                 lineData->setHidden(false);
@@ -1095,20 +1102,21 @@ void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
                 continue;
             }
 
-            FormatData *formatData = dynamic_cast<FormatData *>(data);
+            FormatData* formatData = dynamic_cast<FormatData*>(data);
             if (formatData)
             {
                 bool isPosInBlockAtMax =
                     (range->currentposInBlock == (block.length() - 1));
                 bool isHidden = formatData->isHidden();
                 MarkdownRenderer::resetTextBlockFormat(block);
-                MarkdownRenderer::removeCheckBoxLinkMousePosition(block, checkMarkPositions, linkPositions);
+                MarkdownRenderer::removeCheckBoxLinkMousePosition(
+                    block, checkMarkPositions, linkPositions);
 
                 // Re-parsing replaces the user data, so a table row clones its
                 // table layout first; otherwise the row would forget its
                 // columns, tab stops, and pipe-to-tab replacement.
-                TableData *freshTable = nullptr;
-                if (auto *table = dynamic_cast<TableData *>(formatData))
+                TableData* freshTable = nullptr;
+                if (auto* table = dynamic_cast<TableData*>(formatData))
                     freshTable = table->cloneLayout();
 
                 QTextCursor cursor(block);
@@ -1130,30 +1138,34 @@ void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
                     block.setUserData(parser.parseBlock(block.text()));
                 }
 
-                FormatData *newData =
-                    dynamic_cast<FormatData *>(block.userData());
+                FormatData* newData =
+                    dynamic_cast<FormatData*>(block.userData());
                 if (newData)
                 {
                     newData->setFormatted(true);
-                    // Apply text-only formatting first. Image rendering replaces
-                    // Markdown source with an inline object and changes later offsets.
-                    for (QVector<FragmentData *>::Iterator it =
+                    // Apply text-only formatting first. Image rendering
+                    // replaces Markdown source with an inline object and
+                    // changes later offsets.
+                    for (QVector<FragmentData*>::Iterator it =
                              newData->formats_begin();
                          it < newData->formats_end(); it++)
                     {
                         if ((*it)->getStatus() != FragmentData::IMAGE)
-                            MarkdownRenderer::applyMkFormat(this, block, *(*it), (*it)->getStatus(),
-                                          formatCollection);
+                            MarkdownRenderer::applyMkFormat(this, block, *(*it),
+                                                            (*it)->getStatus(),
+                                                            formatCollection);
                     }
 
                     // Render images right-to-left so replacing one image cannot
-                    // invalidate the source offsets of images earlier in the line.
+                    // invalidate the source offsets of images earlier in the
+                    // line.
                     for (auto it = newData->formats_rbegin();
                          it != newData->formats_rend(); ++it)
                     {
                         if ((*it)->getStatus() == FragmentData::IMAGE)
-                            MarkdownRenderer::applyMkFormat(this, block, *(*it), (*it)->getStatus(),
-                                          formatCollection);
+                            MarkdownRenderer::applyMkFormat(this, block, *(*it),
+                                                            (*it)->getStatus(),
+                                                            formatCollection);
                     }
 
                     // Only move the caret when this block is shown because
@@ -1187,8 +1199,8 @@ void MkTextDocument::pushCheckBoxHandle(const int position)
 {
     QTextBlock block = findBlock(position);
     int blockNo = block.blockNumber();
-    QTextBlockUserData *data = block.userData();
-    FormatData *formatData = dynamic_cast<FormatData *>(data);
+    QTextBlockUserData* data = block.userData();
+    FormatData* formatData = dynamic_cast<FormatData*>(data);
 
     if (!formatData)
         return;
@@ -1205,7 +1217,7 @@ void MkTextDocument::pushCheckBoxHandle(const int position)
     cursor.setPosition(position);
     cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
 
-    for (QVector<FragmentData *>::Iterator it =
+    for (QVector<FragmentData*>::Iterator it =
              formatData->hiddenFormats_begin();
          it < formatData->hiddenFormats_end(); it++)
     {
@@ -1248,20 +1260,20 @@ void MkTextDocument::pushCheckBoxHandle(const int position)
 void MkTextDocument::pushLinkHandle(const int blockNo, const int posInBlock)
 {
     QTextBlock block = findBlockByNumber(blockNo);
-    QTextBlockUserData *data = block.userData();
-    FormatData *formatData = dynamic_cast<FormatData *>(data);
+    QTextBlockUserData* data = block.userData();
+    FormatData* formatData = dynamic_cast<FormatData*>(data);
 
     if (!formatData)
         return;
 
-    for (QVector<FragmentData *>::Iterator it =
+    for (QVector<FragmentData*>::Iterator it =
              formatData->hiddenFormats_begin();
          it < formatData->hiddenFormats_end(); it++)
     {
         if ((*it)->getStatus() == FragmentData::LINK_TITLE &&
             (*it)->getStart() == posInBlock)
         {
-            const QString *link =
+            const QString* link =
                 formatData->getHiddenLinkUrl((*it)->getStart());
             if (link)
                 QDesktopServices::openUrl(QUrl(*link));
@@ -1270,7 +1282,7 @@ void MkTextDocument::pushLinkHandle(const int blockNo, const int posInBlock)
 }
 
 void MkTextDocument::autoInsertSymbolHandle(const int position,
-                                            int &newPosition)
+                                            int& newPosition)
 {
     QTextCursor cursor(this);
     cursor.setPosition(position);
@@ -1335,12 +1347,12 @@ void MkTextDocument::cursorUpdateHandle(const int blockNo,
     this->characterNo = characterNo;
 }
 
-void MkTextDocument::undoStackPush(const EditSnapshot &snapshot)
+void MkTextDocument::undoStackPush(const EditSnapshot& snapshot)
 {
     undoStack.push(new EditCommand(this, snapshot));
 }
 
-void MkTextDocument::undoStackUndo(EditRestore &restore)
+void MkTextDocument::undoStackUndo(EditRestore& restore)
 {
     restore = EditRestore{};
     if (!undoStack.canUndo())
@@ -1349,14 +1361,13 @@ void MkTextDocument::undoStackUndo(EditRestore &restore)
     undoStack.undo();
     // undo() decrements the current index, so the undone command sits at
     // index() afterwards.
-    if (const auto *command =
-            dynamic_cast<const EditCommand *>(
-                undoStack.command(undoStack.index())))
+    if (const auto* command = dynamic_cast<const EditCommand*>(
+            undoStack.command(undoStack.index())))
         restore = command->restore();
     restore.success = true;
 }
 
-void MkTextDocument::undoStackRedo(EditRestore &restore)
+void MkTextDocument::undoStackRedo(EditRestore& restore)
 {
     restore = EditRestore{};
     if (!undoStack.canRedo())
@@ -1365,14 +1376,13 @@ void MkTextDocument::undoStackRedo(EditRestore &restore)
     undoStack.redo();
     // redo() increments the current index, so the redone command sits at
     // index() - 1.
-    if (const auto *command =
-            dynamic_cast<const EditCommand *>(
-                undoStack.command(undoStack.index() - 1)))
+    if (const auto* command = dynamic_cast<const EditCommand*>(
+            undoStack.command(undoStack.index() - 1)))
         restore = command->restore();
     restore.success = true;
 }
 
-void MkTextDocument::numberListDetect(int blockNumber, int &newCursorPosition,
+void MkTextDocument::numberListDetect(int blockNumber, int& newCursorPosition,
                                       bool continueQuote)
 {
     QTextCursor cursor(this->findBlockByNumber(blockNumber));
@@ -1383,8 +1393,7 @@ void MkTextDocument::numberListDetect(int blockNumber, int &newCursorPosition,
     // the same number of columns. Ctrl+Enter skips this and leaves the table.
     if (continueQuote)
     {
-        if (auto *table =
-                dynamic_cast<TableData *>(currentBlock.userData()))
+        if (auto* table = dynamic_cast<TableData*>(currentBlock.userData()))
         {
             const int columns = qMax(1, table->getColumnCount());
             QString row = QStringLiteral("|");
@@ -1457,7 +1466,7 @@ void MkTextDocument::numberListDetect(int blockNumber, int &newCursorPosition,
     newCursorPosition = cursor.positionInBlock();
 }
 
-int MkTextDocument::numberListGetSpaces(const QString &text)
+int MkTextDocument::numberListGetSpaces(const QString& text)
 {
     regexNumbering.setPattern("^\\s+");
     QRegularExpressionMatch matchSpace = regexNumbering.match(text);
@@ -1466,7 +1475,7 @@ int MkTextDocument::numberListGetSpaces(const QString &text)
     return 0;
 }
 
-QString MkTextDocument::numberListGetNextNumber(const QString &text)
+QString MkTextDocument::numberListGetNextNumber(const QString& text)
 {
     regexNumbering.setPattern("[0-9]+");
     QRegularExpressionMatch matchSpace = regexNumbering.match(text);
