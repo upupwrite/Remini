@@ -155,30 +155,14 @@ set_target_properties(ReminiCoreObjects PROPERTIES
 
 # ---------------------------------------------------------------------------
 # Main executable. Only main.cpp is compiled here; everything else is reused
-# from the object libraries above. The .ui files are listed here as well so
-# main.cpp can see the AUTOUIC-generated headers (for example ui_mainwindow.h,
-# which is included by mainwindow.h).
+# from the object libraries above.
 # ---------------------------------------------------------------------------
-set(REMINI_EXECUTABLE_UI
-    ${APP_DIR}/mainwindow.ui
-    ${SETTINGS_DIR}/settingsdialog.ui
-)
-
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(Remini MANUAL_FINALIZATION
-        ${APP_DIR}/main.cpp
-        ${REMINI_EXECUTABLE_UI}
-    )
+    qt_add_executable(Remini MANUAL_FINALIZATION ${APP_DIR}/main.cpp)
 elseif(ANDROID)
-    add_library(Remini SHARED
-        ${APP_DIR}/main.cpp
-        ${REMINI_EXECUTABLE_UI}
-    )
+    add_library(Remini SHARED ${APP_DIR}/main.cpp)
 else()
-    add_executable(Remini
-        ${APP_DIR}/main.cpp
-        ${REMINI_EXECUTABLE_UI}
-    )
+    add_executable(Remini ${APP_DIR}/main.cpp)
 endif()
 
 target_link_libraries(Remini PRIVATE

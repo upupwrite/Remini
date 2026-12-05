@@ -9,7 +9,6 @@
 #include <QTimer>
 #include <QtGlobal>
 
-#include "./ui_mainwindow.h"
 #include "theme.h"
 #include "views_handler.h"
 #include "windowapi.h"

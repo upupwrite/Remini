@@ -1,6 +1,7 @@
 #include "views_handler.h"
 #include "markdownconnections.h"
 #include "settingskeys.h"
+#include "ui_mainwindow.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -43,6 +44,24 @@ static QString defaultUiFont()
 #else
     return QStringLiteral("Sans Serif");
 #endif
+}
+
+ViewsHandler::ViewsHandler(QWidget *parent, Ui::MainWindow &ui)
+{
+    firstDirectoryLoad = true;
+    ui.uiFrameSearchTree->hide();
+    this->parent = parent;
+    recentFilesList = new QListWidget(this->parent);
+    recentFilesView = new RecentFilesDialog(this->parent, recentFilesList);
+    settingsDialog = new SettingsDialog(this->parent);
+    initViews(ui);
+    initConnection();
+    textSearchWorker.moveToThread(&searchThread);
+    QCoreApplication::setApplicationName("Remini");
+    QSettings settings("Remini", "Remini");
+    markdown = settings.value("markdown", true).toBool();
+    viewText->setMkState(markdown);
+    viewTitle->setText("Startup Tips");
 }
 
 QString ViewsHandler::getVaultPath()

@@ -20,7 +20,13 @@
 #include "settings/settingsdialog.h"
 #include "textsearchworker.h"
 #include "togglebutton.h"
-#include "ui_mainwindow.h"
+
+QT_BEGIN_NAMESPACE
+namespace Ui
+{
+class MainWindow;
+}
+QT_END_NAMESPACE
 
 #define NAVIGATION_RATIO 100
 #define EDITOR_RATIO 200
@@ -58,23 +64,7 @@ public slots:
     void editLockHandle();
 
 private:
-    ViewsHandler(QWidget *parent, Ui::MainWindow &ui)
-    {
-        firstDirectoryLoad = true;
-        ui.uiFrameSearchTree->hide();
-        this->parent = parent;
-        recentFilesList = new QListWidget(this->parent);
-        recentFilesView = new RecentFilesDialog(this->parent, recentFilesList);
-        settingsDialog = new SettingsDialog(this->parent);
-        initViews(ui);
-        initConnection();
-        textSearchWorker.moveToThread(&searchThread);
-        QCoreApplication::setApplicationName("Remini");
-        QSettings settings("Remini", "Remini");
-        markdown = settings.value("markdown", true).toBool();
-        viewText->setMkState(markdown);
-        viewTitle->setText("Startup Tips");
-    }
+    ViewsHandler(QWidget *parent, Ui::MainWindow &ui);
 
     QWidget *parent;
     QThread searchThread;
