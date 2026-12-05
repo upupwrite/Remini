@@ -7,14 +7,28 @@
 #include <startuptext.h>
 #include <theme.h>
 
+#include <QDialog>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFileSystemModel>
+#include <QFont>
+#include <QFrame>
+#include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QMap>
 #include <QMessageBox>
+#include <QModelIndex>
 #include <QMutex>
 #include <QSettings>
 #include <QSharedPointer>
+#include <QStandardItemModel>
+#include <QTextCursor>
 #include <QThread>
+#include <QToolButton>
 #include <QTreeWidgetItem>
+#include <QWidget>
 
 #include "recentfilesdialog.h"
 #include "settings/settingsdialog.h"
