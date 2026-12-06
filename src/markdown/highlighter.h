@@ -12,53 +12,53 @@
 
 class Highlighter : public QSyntaxHighlighter
 {
-    Q_OBJECT
+	Q_OBJECT
 
 public:
-    explicit Highlighter(QObject *parent = nullptr);
+	explicit Highlighter(QObject* parent = nullptr);
 
 public slots:
-    void syntaxColorUpdateHandler(HighlightColor &colors);
-    void updateSearchText(const QString &text);
+	void syntaxColorUpdateHandler(HighlightColor& colors);
+	void updateSearchText(const QString& text);
 
 protected:
-    void highlightBlock(const QString &text) override;
+	void highlightBlock(const QString& text) override;
 
 private:
-    struct HighlightingRule
-    {
-        QRegularExpression pattern;
-        QTextCharFormat format;
-    };
-    QRegularExpression m_regex;
-    QTextCharFormat m_format;
+	struct HighlightingRule
+	{
+		QRegularExpression pattern;
+		QTextCharFormat format;
+	};
+	QRegularExpression m_regex;
+	QTextCharFormat m_format;
 
-    QList<HighlightingRule> highlightingRules;
+	QList<HighlightingRule> highlightingRules;
 
-    QRegularExpression commentStartExpression;
-    QRegularExpression commentEndExpression;
-    QRegularExpression regexCodeBlock;
-    QRegularExpression searchMatchExpression;
+	QRegularExpression commentStartExpression;
+	QRegularExpression commentEndExpression;
+	QRegularExpression regexCodeBlock;
+	QRegularExpression searchMatchExpression;
 
-    QTextCharFormat tickMarkFormat;
-    QTextCharFormat unTickMarkFormat;
-    QTextCharFormat keywordFormat;
-    QTextCharFormat classFormat;
-    QTextCharFormat singleLineCommentFormat;
-    QTextCharFormat multiLineCommentFormat;
-    QTextCharFormat quotationFormat;
-    QTextCharFormat functionFormat;
-    QTextCharFormat searchMatchFormat;
+	QTextCharFormat tickMarkFormat;
+	QTextCharFormat unTickMarkFormat;
+	QTextCharFormat keywordFormat;
+	QTextCharFormat classFormat;
+	QTextCharFormat singleLineCommentFormat;
+	QTextCharFormat multiLineCommentFormat;
+	QTextCharFormat quotationFormat;
+	QTextCharFormat functionFormat;
+	QTextCharFormat searchMatchFormat;
 
-    QTextCharFormat formatBlock;
-    QTextCharFormat formatNormal;
+	QTextCharFormat formatBlock;
+	QTextCharFormat formatNormal;
 
-    QTextDocument *doc;
+	QTextDocument* doc;
 
-    HighlightColor syntaxColor;
+	HighlightColor syntaxColor;
 
-    bool initialised;
-    void initColors();
+	bool initialised;
+	void initColors();
 };
 
 #endif  // HIGHLIGHTER_H

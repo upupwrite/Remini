@@ -6,26 +6,26 @@
 
 class ToggleButton : public QAbstractButton
 {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    explicit ToggleButton(QWidget *parent = nullptr);
+	explicit ToggleButton(QWidget* parent = nullptr);
 
-    bool getState() const;
+	bool getState() const;
 
 public slots:
-    void setChecked(bool checked);
+	void setChecked(bool checked);
 
 signals:
-    void toggleState(bool state);
+	void toggleState(bool state);
 
 protected:
-    void paintEvent(QPaintEvent *event) override;
+	void paintEvent(QPaintEvent* event) override;
 
 private:
-    QBrush trackEdit;
-    QBrush trackReadonly;
-    QBrush circleEdit;
-    QBrush circleReadonly;
+	QBrush trackEdit;
+	QBrush trackReadonly;
+	QBrush circleEdit;
+	QBrush circleReadonly;
 };
 
 #endif  // TOGGLEBUTTON_H

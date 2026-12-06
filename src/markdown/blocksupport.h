@@ -7,9 +7,9 @@
 class BlockSupport
 {
 public:
-    virtual ~BlockSupport() = default;
-    virtual int getStart() const = 0;
-    virtual int getEnd() const = 0;
+	virtual ~BlockSupport() = default;
+	virtual int getStart() const = 0;
+	virtual int getEnd() const = 0;
 };
 
 #endif  // BLOCKSUPPORT_H

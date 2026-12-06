@@ -13,31 +13,31 @@
 
 class TextSearchWorker : public QObject
 {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    explicit TextSearchWorker(QObject *parent = nullptr);
-    QStringList &getListPaths();
-    void setText(const QString &text);
-    void setRootPath(QString text);
+	explicit TextSearchWorker(QObject* parent = nullptr);
+	QStringList& getListPaths();
+	void setText(const QString& text);
+	void setRootPath(QString text);
 
 public slots:
-    void doWork();
+	void doWork();
 
 private:
-    QStringList listPaths;
-    QString text;
-    QString rootPath;
-    QStandardItemModel model;
-    QFileIconProvider iconProvider;
+	QStringList listPaths;
+	QString text;
+	QString rootPath;
+	QStandardItemModel model;
+	QFileIconProvider iconProvider;
 
-    void findAllMatches(int &matchCount, QStandardItem *parentItem, int &row,
-                        QTextDocument &document, int startPosition,
-                        const QString &searchText);
-    QString extractNeighbourWords(QTextDocument &document, int position);
+	void findAllMatches(int& matchCount, QStandardItem* parentItem, int& row,
+	                    QTextDocument& document, int startPosition,
+	                    const QString& searchText);
+	QString extractNeighbourWords(QTextDocument& document, int position);
 
 signals:
-    void finished();
-    void updateTextSearchView(QStandardItemModel *model, int matchCount);
+	void finished();
+	void updateTextSearchView(QStandardItemModel* model, int matchCount);
 };
 
 #endif  // TEXTSEARCHWORKER_H

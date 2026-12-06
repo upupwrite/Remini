@@ -24,57 +24,58 @@
 class TableData : public FormatData
 {
 public:
-    enum RowKind
-    {
-        Header,
-        Delimiter,
-        Body,
-    };
+	enum RowKind
+	{
+		Header,
+		Delimiter,
+		Body,
+	};
 
-    explicit TableData(RowKind kind = Body);
-    ~TableData() override = default;
+	explicit TableData(RowKind kind = Body);
+	~TableData() override = default;
 
-    RowKind getRowKind() const;
-    void setRowKind(RowKind kind);
+	RowKind getRowKind() const;
+	void setRowKind(RowKind kind);
 
-    void setColumnCount(int count);
-    int getColumnCount() const;
+	void setColumnCount(int count);
+	int getColumnCount() const;
 
-    // Alignment parsed from the delimiter row (`:---`, `---:`, `:---:`).
-    //
-    // NOTE(limit): the alignments are recorded but not applied yet. Cell text is
-    // laid out with left tab stops, and Qt cannot right-align or centre a run
-    // between two stops without per-cell padding. Keep this data so a future
-    // implementation (per-cell tab stops or a custom layout) needs no re-parse.
-    // TODO(remini): honour AlignRight / AlignHCenter once cell padding or custom
-    // block layout exists.
-    void setAlignments(const QVector<Qt::Alignment> &alignments);
-    Qt::Alignment getAlignment(int column) const;
+	// Alignment parsed from the delimiter row (`:---`, `---:`, `:---:`).
+	//
+	// NOTE(limit): the alignments are recorded but not applied yet. Cell text
+	// is laid out with left tab stops, and Qt cannot right-align or centre a
+	// run between two stops without per-cell padding. Keep this data so a
+	// future implementation (per-cell tab stops or a custom layout) needs no
+	// re-parse.
+	// TODO(remini): honour AlignRight / AlignHCenter once cell padding or
+	// custom block layout exists.
+	void setAlignments(const QVector<Qt::Alignment>& alignments);
+	Qt::Alignment getAlignment(int column) const;
 
-    // Tab stops shared by every row, in pixels from the block's left margin.
-    void setTabStops(const QVector<qreal> &stops);
-    const QVector<qreal> &getTabStops() const;
+	// Tab stops shared by every row, in pixels from the block's left margin.
+	void setTabStops(const QVector<qreal>& stops);
+	const QVector<qreal>& getTabStops() const;
 
-    // Widest cell text of each column, in characters. Used to build the stops.
-    void setColumnWidths(const QVector<int> &widths);
-    const QVector<int> &getColumnWidths() const;
+	// Widest cell text of each column, in characters. Used to build the stops.
+	void setColumnWidths(const QVector<int>& widths);
+	const QVector<int>& getColumnWidths() const;
 
-    // A fresh TableData with the same table layout but no parse results. Used
-    // when a row is re-parsed after an edit.
-    TableData *cloneLayout() const;
+	// A fresh TableData with the same table layout but no parse results. Used
+	// when a row is re-parsed after an edit.
+	TableData* cloneLayout() const;
 
-    void setTableRange(int startBlock, int endBlock);
-    int getTableStartBlock() const;
-    int getTableEndBlock() const;
+	void setTableRange(int startBlock, int endBlock);
+	int getTableStartBlock() const;
+	int getTableEndBlock() const;
 
 private:
-    RowKind rowKind;
-    int columnCount;
-    QVector<Qt::Alignment> alignments;
-    QVector<qreal> tabStops;
-    QVector<int> columnWidths;
-    int tableStartBlock;
-    int tableEndBlock;
+	RowKind rowKind;
+	int columnCount;
+	QVector<Qt::Alignment> alignments;
+	QVector<qreal> tabStops;
+	QVector<int> columnWidths;
+	int tableStartBlock;
+	int tableEndBlock;
 };
 
 #endif  // TABLEDATA_H

@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(Remini VERSION 0.1 LANGUAGES CXX)
+project(
+  Remini
+  VERSION 0.1
+  LANGUAGES CXX)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTOUIC ON)
@@ -14,7 +17,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Gui)
 
 # The global-hotkey implementation uses X11 only on desktop Linux.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    find_package(X11 REQUIRED)
+  find_package(X11 REQUIRED)
 endif()
 
 set(APP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/app)
@@ -47,25 +50,19 @@ set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/blockdata.h
     ${MARKDOWN_DIR}/blocksupport.h
     ${MARKDOWN_DIR}/linedata.cpp
-    ${MARKDOWN_DIR}/linedata.h
-)
+    ${MARKDOWN_DIR}/linedata.h)
 
 add_library(ReminiMarkdownObjects OBJECT ${REMINI_PARSER_SOURCES})
 
-target_include_directories(ReminiMarkdownObjects PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${MARKDOWN_DIR}
-)
+target_include_directories(
+  ReminiMarkdownObjects PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${MARKDOWN_DIR})
 
-target_link_libraries(ReminiMarkdownObjects PUBLIC
-    Qt${QT_VERSION_MAJOR}::Gui
-)
+target_link_libraries(ReminiMarkdownObjects PUBLIC Qt${QT_VERSION_MAJOR}::Gui)
 
 target_compile_features(ReminiMarkdownObjects PUBLIC cxx_std_17)
 
-set_target_properties(ReminiMarkdownObjects PROPERTIES
-    POSITION_INDEPENDENT_CODE ON
-)
+set_target_properties(ReminiMarkdownObjects PROPERTIES POSITION_INDEPENDENT_CODE
+                                                       ON)
 
 # ---------------------------------------------------------------------------
 # Application core.
@@ -83,7 +80,6 @@ set(REMINI_CORE_SOURCES
     ${APP_DIR}/appeventfilter.h
     ${APP_DIR}/startuptext.h
     ${APP_DIR}/theme.h
-
     ${MARKDOWN_DIR}/mkedit.cpp
     ${MARKDOWN_DIR}/mkedit.h
     ${MARKDOWN_DIR}/highlighter.cpp
@@ -98,100 +94,91 @@ set(REMINI_CORE_SOURCES
     ${MARKDOWN_DIR}/editcommand.h
     ${MARKDOWN_DIR}/tabledata.cpp
     ${MARKDOWN_DIR}/tabledata.h
-
     ${NAVIGATION_DIR}/navigationmodel.cpp
     ${NAVIGATION_DIR}/navigationmodel.h
     ${NAVIGATION_DIR}/navigationview.cpp
     ${NAVIGATION_DIR}/navigationview.h
-
     ${SEARCH_DIR}/textsearchworker.cpp
     ${SEARCH_DIR}/textsearchworker.h
-
     ${SETTINGS_DIR}/settingsdialog.cpp
     ${SETTINGS_DIR}/settingsdialog.h
     ${SETTINGS_DIR}/settingskeys.h
     ${SETTINGS_DIR}/settingsdialog.ui
-
     ${WIDGETS_DIR}/recentfilesdialog.cpp
     ${WIDGETS_DIR}/recentfilesdialog.h
     ${WIDGETS_DIR}/togglebutton.cpp
     ${WIDGETS_DIR}/togglebutton.h
-
     ${PLATFORM_DIR}/windowapi.cpp
     ${PLATFORM_DIR}/windowapi.h
-    resources/icons.qrc
-)
+    resources/icons.qrc)
 
 if(WIN32)
-    list(APPEND REMINI_CORE_SOURCES ${PLATFORM_DIR}/iwindowapi.h)
+  list(APPEND REMINI_CORE_SOURCES ${PLATFORM_DIR}/iwindowapi.h)
 endif()
 
 add_library(ReminiCoreObjects OBJECT ${REMINI_CORE_SOURCES})
 
 # Include the src root to preserve existing module-qualified includes such as
 # "settings/settingsdialog.h", plus each module for concise local includes.
-target_include_directories(ReminiCoreObjects PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${APP_DIR}
-    ${MARKDOWN_DIR}
-    ${NAVIGATION_DIR}
-    ${SEARCH_DIR}
-    ${SETTINGS_DIR}
-    ${PLATFORM_DIR}
-    ${WIDGETS_DIR}
-)
+target_include_directories(
+  ReminiCoreObjects
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
+         ${APP_DIR}
+         ${MARKDOWN_DIR}
+         ${NAVIGATION_DIR}
+         ${SEARCH_DIR}
+         ${SETTINGS_DIR}
+         ${PLATFORM_DIR}
+         ${WIDGETS_DIR})
 
-target_link_libraries(ReminiCoreObjects PUBLIC
-    Qt${QT_VERSION_MAJOR}::Widgets
-)
+target_link_libraries(ReminiCoreObjects PUBLIC Qt${QT_VERSION_MAJOR}::Widgets)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(ReminiCoreObjects PUBLIC X11::X11)
+  target_link_libraries(ReminiCoreObjects PUBLIC X11::X11)
 endif()
 
-set_target_properties(ReminiCoreObjects PROPERTIES
-    POSITION_INDEPENDENT_CODE ON
-)
+set_target_properties(ReminiCoreObjects PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
 # Main executable. Only main.cpp is compiled here; everything else is reused
 # from the object libraries above.
 # ---------------------------------------------------------------------------
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    qt_add_executable(Remini MANUAL_FINALIZATION ${APP_DIR}/main.cpp)
+  qt_add_executable(Remini MANUAL_FINALIZATION ${APP_DIR}/main.cpp)
 elseif(ANDROID)
-    add_library(Remini SHARED ${APP_DIR}/main.cpp)
+  add_library(Remini SHARED ${APP_DIR}/main.cpp)
 else()
-    add_executable(Remini ${APP_DIR}/main.cpp)
+  add_executable(Remini ${APP_DIR}/main.cpp)
 endif()
 
-target_link_libraries(Remini PRIVATE
-    ReminiCoreObjects
-    ReminiMarkdownObjects
-)
+target_link_libraries(Remini PRIVATE ReminiCoreObjects ReminiMarkdownObjects)
 
-# Tests are optional so packaging/CI jobs can skip the Catch2 dependency.
-# include(CTest) defines the standard BUILD_TESTING option (default ON).
-include(CTest)
+# Tests are opt-in: no test sources are compiled unless BUILD_TESTING=ON. Do not
+# use include(CTest) here, because it defines BUILD_TESTING as ON by default and
+# would build the test suite on every plain `cmake ..`.
+option(BUILD_TESTING "Build the Catch2 test suite" OFF)
 
 if(BUILD_TESTING)
-    add_subdirectory(CatchTests)
-    add_test(NAME CatchTests COMMAND CatchTests)
+  enable_testing()
+  add_subdirectory(CatchTests)
+  add_test(NAME CatchTests COMMAND CatchTests)
 endif()
 
 # The standalone parser benchmark is opt-in and does not affect normal builds.
-option(REMINI_BUILD_BENCHMARKS "Build Markdown parser performance benchmarks" OFF)
+option(REMINI_BUILD_BENCHMARKS "Build Markdown parser performance benchmarks"
+       OFF)
 if(REMINI_BUILD_BENCHMARKS)
-    add_subdirectory(benchmarks)
+  add_subdirectory(benchmarks)
 endif()
 
-set_target_properties(Remini PROPERTIES
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
-    MACOSX_BUNDLE TRUE
-    WIN32_EXECUTABLE TRUE
-)
+set_target_properties(
+  Remini
+  PROPERTIES MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+             MACOSX_BUNDLE_SHORT_VERSION_STRING
+             ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+             MACOSX_BUNDLE TRUE
+             WIN32_EXECUTABLE TRUE)
 
 if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(Remini)
+  qt_finalize_executable(Remini)
 endif()

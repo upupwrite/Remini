@@ -1,13 +1,13 @@
 #include "mkedit.h"
 
-#include <QElapsedTimer>
 #include <QCursor>
+#include <QElapsedTimer>
 #include <QInputMethodEvent>
 #include <QSettings>
 
 #include "blockdata.h"
-#include "parsing/blockstructure.h"
 #include "linedata.h"
+#include "parsing/blockstructure.h"
 #include "settingskeys.h"
 
 // ---------------------------------------------------------------------------
@@ -15,1471 +15,1472 @@
 // characterCount() includes the implicit trailing '\0', so the last
 // settable cursor position is characterCount() - 1.
 // ---------------------------------------------------------------------------
-static int clampDocPos(const QTextDocument *doc, int pos)
+static int clampDocPos(const QTextDocument* doc, int pos)
 {
-    if (!doc)
-        return 0;
-    const int maxPos = doc->characterCount() - 1;
-    if (maxPos < 0)
-        return 0;
-    return qBound(0, pos, maxPos);
+	if (!doc)
+		return 0;
+	const int maxPos = doc->characterCount() - 1;
+	if (maxPos < 0)
+		return 0;
+	return qBound(0, pos, maxPos);
 }
 
-MkEdit::MkEdit(QWidget *parent) : QTextEdit(parent)
+MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 {
-    fileSaveTimer.setInterval(FILE_SAVE_TIMEOUT);
-    regexUrl.setPattern(
-        "(https?|ftp|file)://"
-        "[\\w\\d._-]+(?:\\.[\\w\\d._-]+)+[\\w\\d._-]*(?:(?:/[\\w\\d._-]+)*/"
-        "?)?(?:\\?[\\w\\d_=-]+(?:&[\\w\\d_=-]+)*)?(?:#[\\w\\d_-]+)?");
-    regexCodeBlock.setPattern("```(?s)(.*?)```");
-    regexFolderFile.setPattern(
-        "[a-zA-Z]:[\\\\/](?:[^\\\\/]+[\\\\/])*([^\\\\/]+\\\\.*)");
-    savedCharacterNumber = -1;
-    isShiftKeyPressed = false;
-    isDisconnectedViaHighPriority = false;
+	fileSaveTimer.setInterval(FILE_SAVE_TIMEOUT);
+	regexUrl.setPattern(
+	    "(https?|ftp|file)://"
+	    "[\\w\\d._-]+(?:\\.[\\w\\d._-]+)+[\\w\\d._-]*(?:(?:/[\\w\\d._-]+)*/"
+	    "?)?(?:\\?[\\w\\d_=-]+(?:&[\\w\\d_=-]+)*)?(?:#[\\w\\d_-]+)?");
+	regexCodeBlock.setPattern("```(?s)(.*?)```");
+	regexFolderFile.setPattern(
+	    "[a-zA-Z]:[\\\\/](?:[^\\\\/]+[\\\\/])*([^\\\\/]+\\\\.*)");
+	savedCharacterNumber = -1;
+	isShiftKeyPressed = false;
+	isDisconnectedViaHighPriority = false;
 
-    this->setFocusPolicy(Qt::StrongFocus);
-    this->setAttribute(Qt::WA_InputMethodEnabled, true);
-    this->setTextInteractionFlags(Qt::TextEditorInteraction);
-    this->setReadOnly(false);
+	this->setFocusPolicy(Qt::StrongFocus);
+	this->setAttribute(Qt::WA_InputMethodEnabled, true);
+	this->setTextInteractionFlags(Qt::TextEditorInteraction);
+	this->setReadOnly(false);
 
-    this->setContextMenuPolicy(Qt::CustomContextMenu);
-    undoAction.setText("Undo         Ctrl+Z");
-    redoAction.setText("Redo          Ctrl+Y");
-    copyTextAction.setText("Copy          Ctrl+C");
-    pasteTextAction.setText("Paste          Ctrl+V");
-    deleteTextAction.setText("Delete        Del");
-    selectAllAction.setText("Select All    Ctrl+A");
-    selectBlockAction.setText("Copy Block / Table");
-    // The action label is kept in sync by setMkState(); it always describes
-    // the state that activating the menu item will switch to.
-    disableMarkdown.setText("Disable Markdown");
-    lineWrapAction.setText("Disable line-wrap");
-    tableHoverAction.setText("Reveal Whole Table on Hover");
-    tableHoverAction.setCheckable(true);
+	this->setContextMenuPolicy(Qt::CustomContextMenu);
+	undoAction.setText("Undo         Ctrl+Z");
+	redoAction.setText("Redo          Ctrl+Y");
+	copyTextAction.setText("Copy          Ctrl+C");
+	pasteTextAction.setText("Paste          Ctrl+V");
+	deleteTextAction.setText("Delete        Del");
+	selectAllAction.setText("Select All    Ctrl+A");
+	selectBlockAction.setText("Copy Block / Table");
+	// The action label is kept in sync by setMkState(); it always describes
+	// the state that activating the menu item will switch to.
+	disableMarkdown.setText("Disable Markdown");
+	lineWrapAction.setText("Disable line-wrap");
+	tableHoverAction.setText("Reveal Whole Table on Hover");
+	tableHoverAction.setCheckable(true);
 
-    connect(&undoAction, &QAction::triggered, this, &MkEdit::undoContextMenu);
-    connect(&redoAction, &QAction::triggered, this, &MkEdit::redoContextMenu);
-    connect(&copyTextAction, &QAction::triggered, this, &MkEdit::copy);
-    connect(&pasteTextAction, &QAction::triggered, this, &MkEdit::paste);
-    connect(&deleteTextAction, &QAction::triggered, this,
-            &MkEdit::deleteContextMenu);
-    connect(&selectAllAction, &QAction::triggered, this, &MkEdit::selectAll);
-    connect(&selectBlockAction, &QAction::triggered, this,
-            &MkEdit::selectBlock);
-    connect(&disableMarkdown, &QAction::triggered, this,
-            &MkEdit::disableMarkdownInternal);
-    connect(&lineWrapAction, &QAction::triggered, this,
-            &MkEdit::lineWrapHandler);
-    connect(&tableHoverAction, &QAction::triggered, this,
-            [this](bool checked)
-            { setTableHoverMode(checked ? 2 : 1); });
-    connect(this, &MkEdit::customContextMenuRequested, this,
-            &MkEdit::contextMenuHandler);
+	connect(&undoAction, &QAction::triggered, this, &MkEdit::undoContextMenu);
+	connect(&redoAction, &QAction::triggered, this, &MkEdit::redoContextMenu);
+	connect(&copyTextAction, &QAction::triggered, this, &MkEdit::copy);
+	connect(&pasteTextAction, &QAction::triggered, this, &MkEdit::paste);
+	connect(&deleteTextAction, &QAction::triggered, this,
+	        &MkEdit::deleteContextMenu);
+	connect(&selectAllAction, &QAction::triggered, this, &MkEdit::selectAll);
+	connect(&selectBlockAction, &QAction::triggered, this,
+	        &MkEdit::selectBlock);
+	connect(&disableMarkdown, &QAction::triggered, this,
+	        &MkEdit::disableMarkdownInternal);
+	connect(&lineWrapAction, &QAction::triggered, this,
+	        &MkEdit::lineWrapHandler);
+	connect(&tableHoverAction, &QAction::triggered, this,
+	        [this](bool checked) { setTableHoverMode(checked ? 2 : 1); });
+	connect(this, &MkEdit::customContextMenuRequested, this,
+	        &MkEdit::contextMenuHandler);
 
-    connect(&fileSaveTimer, &QTimer::timeout, this, &MkEdit::fileSaveHandle);
+	connect(&fileSaveTimer, &QTimer::timeout, this, &MkEdit::fileSaveHandle);
 
-    penCodeBlock.setWidthF(1);
-    penCodeBlock.setStyle(Qt::SolidLine);
+	penCodeBlock.setWidthF(1);
+	penCodeBlock.setStyle(Qt::SolidLine);
 
-    tableGridPen.setWidthF(1);
-    tableGridPen.setStyle(Qt::SolidLine);
-    tableGridPen.setColor(QColor(160, 160, 160, 120));
+	tableGridPen.setWidthF(1);
+	tableGridPen.setStyle(Qt::SolidLine);
+	tableGridPen.setColor(QColor(160, 160, 160, 120));
 
-    connectSignals(true);
-    this->setUndoRedoEnabled(false);
-    preUndoSetup();
+	connectSignals(true);
+	this->setUndoRedoEnabled(false);
+	preUndoSetup();
 
-    // Hover reveal is per-editor state, persisted across restarts.
-    QSettings startupSettings("Remini", "Remini");
-    setTableHoverMode(startupSettings.value(QString::fromLatin1(SettingsKeys::TableHoverMode), 1).toInt());
-
+	// Hover reveal is per-editor state, persisted across restarts.
+	QSettings startupSettings("Remini", "Remini");
+	setTableHoverMode(
+	    startupSettings
+	        .value(QString::fromLatin1(SettingsKeys::TableHoverMode), 1)
+	        .toInt());
 }
 
-void MkEdit::paintEvent(QPaintEvent *e)
+void MkEdit::paintEvent(QPaintEvent* e)
 {
-    QPainter painter(viewport());
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setRenderHint(QPainter::TextAntialiasing, true);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+	QPainter painter(viewport());
+	painter.setRenderHint(QPainter::Antialiasing, true);
+	painter.setRenderHint(QPainter::TextAntialiasing, true);
+	painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
-    int xBlock = 0, yBlock = 0;
-    int fontSize = this->document()->defaultFont().pointSizeF();
-    int scrollPos = this->verticalScrollBar()->value();
-    painter.setBrush(brushDefault);
-    painter.setPen(penCodeBlock);
+	int xBlock = 0, yBlock = 0;
+	int fontSize = this->document()->defaultFont().pointSizeF();
+	int scrollPos = this->verticalScrollBar()->value();
+	painter.setBrush(brushDefault);
+	painter.setPen(penCodeBlock);
 
-    QAbstractTextDocumentLayout *layout = this->document()->documentLayout();
-    QRect rect = getVisibleRect();
+	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
+	QRect rect = getVisibleRect();
 
-    QTextBlock block = this->document()->begin();
-    while (block.isValid())
-    {
-        if (layout->blockBoundingRect(block).bottom() < (rect.bottom() + 60) &&
-            layout->blockBoundingRect(block).top() > (rect.top() - 15))
-        {
-            QTextBlockUserData *data = block.userData();
-            BlockData *blockData = dynamic_cast<BlockData *>(data);
-            QTextBlock nextBlock = block.next();
-            if (blockData)
-            {
-                if (blockData->getStatus() == BlockData::start)
-                {
-                    xBlock = block.layout()->position().x();
-                    yBlock = block.layout()->position().y() - scrollPos -
-                             (fontSize * 0.4) -
-                             block.blockFormat().topMargin() * 0.8;
-                }
-                else
-                {
-                    if (blockData->getStatus() == BlockData::end ||
-                        (blockData->getStatus() == BlockData::content &&
-                         layout->blockBoundingRect(nextBlock).bottom() >=
-                             (rect.bottom() + 40)))
-                    {
-                        int height = block.layout()->position().y() - yBlock +
-                                     (fontSize * 1.6) - scrollPos;
-                        painter.drawRoundedRect(xBlock, yBlock, widthCodeBlock,
-                                                height, BLOCKRADIUS,
-                                                BLOCKRADIUS);
-                    }
-                }
-            }
-            else if (auto *lineData = dynamic_cast<LineData *>(data))
-            {
-                int lineX1 = this->x();
-                int lineY1 =
-                    block.layout()->position().y() + fontSize - scrollPos;
-                int lineX2 = this->x() + widthCodeBlock;
+	QTextBlock block = this->document()->begin();
+	while (block.isValid())
+	{
+		if (layout->blockBoundingRect(block).bottom() < (rect.bottom() + 60) &&
+		    layout->blockBoundingRect(block).top() > (rect.top() - 15))
+		{
+			QTextBlockUserData* data = block.userData();
+			BlockData* blockData = dynamic_cast<BlockData*>(data);
+			QTextBlock nextBlock = block.next();
+			if (blockData)
+			{
+				if (blockData->getStatus() == BlockData::start)
+				{
+					xBlock = block.layout()->position().x();
+					yBlock = block.layout()->position().y() - scrollPos -
+					         (fontSize * 0.4) -
+					         block.blockFormat().topMargin() * 0.8;
+				}
+				else
+				{
+					if (blockData->getStatus() == BlockData::end ||
+					    (blockData->getStatus() == BlockData::content &&
+					     layout->blockBoundingRect(nextBlock).bottom() >=
+					         (rect.bottom() + 40)))
+					{
+						int height = block.layout()->position().y() - yBlock +
+						             (fontSize * 1.6) - scrollPos;
+						painter.drawRoundedRect(xBlock, yBlock, widthCodeBlock,
+						                        height, BLOCKRADIUS,
+						                        BLOCKRADIUS);
+					}
+				}
+			}
+			else if (auto* lineData = dynamic_cast<LineData*>(data))
+			{
+				int lineX1 = this->x();
+				int lineY1 =
+				    block.layout()->position().y() + fontSize - scrollPos;
+				int lineX2 = this->x() + widthCodeBlock;
 
-                painter.save();
-                painter.setPen(whitePen);
-                painter.drawLine(lineX1, lineY1, lineX2, lineY1);
-                painter.restore();
-            }
-            else if (auto *table = dynamic_cast<TableData *>(data))
-            {
-                // Draw the table grid once, from the header row, so every
-                // separator spans the whole table.
-                if (table->getRowKind() == TableData::Header)
-                    paintTable(&painter, table, scrollPos, fontSize);
-            }
-        }
-        block = block.next();
-    }
-    QTextEdit::paintEvent(e);
+				painter.save();
+				painter.setPen(whitePen);
+				painter.drawLine(lineX1, lineY1, lineX2, lineY1);
+				painter.restore();
+			}
+			else if (auto* table = dynamic_cast<TableData*>(data))
+			{
+				// Draw the table grid once, from the header row, so every
+				// separator spans the whole table.
+				if (table->getRowKind() == TableData::Header)
+					paintTable(&painter, table, scrollPos, fontSize);
+			}
+		}
+		block = block.next();
+	}
+	QTextEdit::paintEvent(e);
 }
 
-void MkEdit::paintTable(QPainter *painter, TableData *table, int scrollPos,
+void MkEdit::paintTable(QPainter* painter, TableData* table, int scrollPos,
                         int fontSize)
 {
-    if (!table || !painter)
-        return;
+	if (!table || !painter)
+		return;
 
-    const QVector<qreal> &stops = table->getTabStops();
-    if (stops.isEmpty())
-        return;
+	const QVector<qreal>& stops = table->getTabStops();
+	if (stops.isEmpty())
+		return;
 
-    QTextBlock first =
-        this->document()->findBlockByNumber(table->getTableStartBlock());
-    QTextBlock last =
-        this->document()->findBlockByNumber(table->getTableEndBlock());
-    if (!first.isValid() || !last.isValid())
-        return;
+	QTextBlock first =
+	    this->document()->findBlockByNumber(table->getTableStartBlock());
+	QTextBlock last =
+	    this->document()->findBlockByNumber(table->getTableEndBlock());
+	if (!first.isValid() || !last.isValid())
+		return;
 
-    QAbstractTextDocumentLayout *layout = this->document()->documentLayout();
-    const qreal left = first.layout()->position().x();
-    const qreal right = left + widthCodeBlock;
+	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
+	const qreal left = first.layout()->position().x();
+	const qreal right = left + widthCodeBlock;
 
-    painter->save();
-    painter->setPen(tableGridPen);
+	painter->save();
+	painter->setPen(tableGridPen);
 
-    // Draw one row at a time: a row that currently shows its Markdown source
-    // must not keep any cell border, so the grid disappears immediately.
-    for (QTextBlock row = first;
-         row.isValid() && row.blockNumber() <= last.blockNumber();
-         row = row.next())
-    {
-        if (!isBlockRendered(row))
-            continue;
+	// Draw one row at a time: a row that currently shows its Markdown source
+	// must not keep any cell border, so the grid disappears immediately.
+	for (QTextBlock row = first;
+	     row.isValid() && row.blockNumber() <= last.blockNumber();
+	     row = row.next())
+	{
+		if (!isBlockRendered(row))
+			continue;
 
-        const QRectF bounding = layout->blockBoundingRect(row);
-        const qreal top = bounding.top() - scrollPos;
-        const qreal bottom = bounding.bottom() - scrollPos;
+		const QRectF bounding = layout->blockBoundingRect(row);
+		const qreal top = bounding.top() - scrollPos;
+		const qreal bottom = bounding.bottom() - scrollPos;
 
-        const bool previousRendered =
-            row.blockNumber() > first.blockNumber() &&
-            isBlockRendered(row.previous());
-        const QTextBlock next = row.next();
-        const bool nextRendered =
-            next.isValid() && next.blockNumber() <= last.blockNumber() &&
-            isBlockRendered(next);
+		const bool previousRendered = row.blockNumber() > first.blockNumber() &&
+		                              isBlockRendered(row.previous());
+		const QTextBlock next = row.next();
+		const bool nextRendered = next.isValid() &&
+		                          next.blockNumber() <= last.blockNumber() &&
+		                          isBlockRendered(next);
 
-        if (!previousRendered)
-            painter->drawLine(QPointF(left, top), QPointF(right, top));
-        if (!nextRendered)
-            painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
+		if (!previousRendered)
+			painter->drawLine(QPointF(left, top), QPointF(right, top));
+		if (!nextRendered)
+			painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
 
-        for (const qreal stop : stops)
-        {
-            const qreal x = left + stop;
-            painter->drawLine(QPointF(x, top), QPointF(x, bottom));
-        }
-    }
+		for (const qreal stop : stops)
+		{
+			const qreal x = left + stop;
+			painter->drawLine(QPointF(x, top), QPointF(x, bottom));
+		}
+	}
 
-    painter->restore();
-    Q_UNUSED(fontSize);
+	painter->restore();
+	Q_UNUSED(fontSize);
 }
 
-void MkEdit::resizeEvent(QResizeEvent *event)
+void MkEdit::resizeEvent(QResizeEvent* event)
 {
-    QTextEdit::resizeEvent(event);
-    widthCodeBlock =
-        event->size().width() - 2 - this->verticalScrollBar()->width() / 2;
+	QTextEdit::resizeEvent(event);
+	widthCodeBlock =
+	    event->size().width() - 2 - this->verticalScrollBar()->width() / 2;
 }
 
-void MkEdit::wheelEvent(QWheelEvent *e)
+void MkEdit::wheelEvent(QWheelEvent* e)
 {
-    if (e->modifiers() & Qt::ControlModifier)
-    {
-        int zoomDelta = e->angleDelta().y();
-        if (zoomDelta > 0)
-        {
-            if ((this->currentFont().pointSizeF()) < MAXIMUM_FONT_SIZE)
-                this->zoomIn();
-        }
-        else
-        {
-            if ((this->currentFont().pointSizeF()) > MINIMUM_FONT_SIZE)
-                this->zoomOut();
-        }
-        this->ensureCursorVisible();
+	if (e->modifiers() & Qt::ControlModifier)
+	{
+		int zoomDelta = e->angleDelta().y();
+		if (zoomDelta > 0)
+		{
+			if ((this->currentFont().pointSizeF()) < MAXIMUM_FONT_SIZE)
+				this->zoomIn();
+		}
+		else
+		{
+			if ((this->currentFont().pointSizeF()) > MINIMUM_FONT_SIZE)
+				this->zoomOut();
+		}
+		this->ensureCursorVisible();
 
-        QSettings settings("Remini", "Remini");
-        settings.setValue(QString::fromLatin1(SettingsKeys::FontSize), this->currentFont().pointSizeF());
+		QSettings settings("Remini", "Remini");
+		settings.setValue(QString::fromLatin1(SettingsKeys::FontSize),
+		                  this->currentFont().pointSizeF());
 
-        // Table column stops are measured in pixels from the current font, so a
-        // zoom needs a fresh measurement to stay aligned.
-        if (auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document()))
-            mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
-    }
-    else
-    {
-        QTextEdit::wheelEvent(e);
-    }
+		// Table column stops are measured in pixels from the current font, so a
+		// zoom needs a fresh measurement to stay aligned.
+		if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
+			mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
+	}
+	else
+	{
+		QTextEdit::wheelEvent(e);
+	}
 }
 
-void MkEdit::keyPressEvent(QKeyEvent *event)
+void MkEdit::keyPressEvent(QKeyEvent* event)
 {
-    // -----------------------------------------------------------------------
-    // Flush any pending edit BEFORE we overwrite undoSnapshot.editType below.
-    // -----------------------------------------------------------------------
-    const bool isUndoRedoKey =
-        (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y) &&
-        (event->modifiers() & Qt::CTRL);
+	// -----------------------------------------------------------------------
+	// Flush any pending edit BEFORE we overwrite undoSnapshot.editType below.
+	// -----------------------------------------------------------------------
+	const bool isUndoRedoKey =
+	    (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y) &&
+	    (event->modifiers() & Qt::CTRL);
 
-    if (isUndoRedoKey && fileSaveTimer.isActive())
-    {
-        fileSaveTimer.stop();
-        updateRawDocument();
-        undoRedoSkip = false;
-        postUndoSetup();
-        emit fileSaveRaw();
-    }
+	if (isUndoRedoKey && fileSaveTimer.isActive())
+	{
+		fileSaveTimer.stop();
+		updateRawDocument();
+		undoRedoSkip = false;
+		postUndoSetup();
+		emit fileSaveRaw();
+	}
 
-    Connector connector(
-        std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
-        std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
+	Connector connector(
+	    std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
+	    std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
 
-    undoSnapshot.editType = singleEdit;
-    switch (event->key())
-    {
-    case Qt::Key_L:
-        if (event->modifiers() & Qt::AltModifier)
-            return;
-        break;
+	undoSnapshot.editType = singleEdit;
+	switch (event->key())
+	{
+	case Qt::Key_L:
+		if (event->modifiers() & Qt::AltModifier)
+			return;
+		break;
 
-    case Qt::Key_Shift:
-        isShiftKeyPressed = true;
-        // fallthrough
-    case Qt::Key_PageDown:
-    case Qt::Key_PageUp:
-    case Qt::Key_Up:
-    case Qt::Key_Right:
-    case Qt::Key_Left:
-    case Qt::Key_Down:
-        setPreArrowKeys(
-            (event->modifiers() & Qt::SHIFT),
-            event->key() == Qt::Key_Up || event->key() == Qt::Key_Down);
-        QTextEdit::keyPressEvent(event);
-        setPostArrowKeys(
-            (event->modifiers() & Qt::SHIFT), event->key() == Qt::Key_Left,
-            event->key() == Qt::Key_Up || event->key() == Qt::Key_Down);
-        return;
+	case Qt::Key_Shift:
+		isShiftKeyPressed = true;
+		// fallthrough
+	case Qt::Key_PageDown:
+	case Qt::Key_PageUp:
+	case Qt::Key_Up:
+	case Qt::Key_Right:
+	case Qt::Key_Left:
+	case Qt::Key_Down:
+		setPreArrowKeys(
+		    (event->modifiers() & Qt::SHIFT),
+		    event->key() == Qt::Key_Up || event->key() == Qt::Key_Down);
+		QTextEdit::keyPressEvent(event);
+		setPostArrowKeys(
+		    (event->modifiers() & Qt::SHIFT), event->key() == Qt::Key_Left,
+		    event->key() == Qt::Key_Up || event->key() == Qt::Key_Down);
+		return;
 
-    case Qt::Key_Control:
-    case Qt::Key_Alt:
-        QTextEdit::keyPressEvent(event);
-        return;
+	case Qt::Key_Control:
+	case Qt::Key_Alt:
+		QTextEdit::keyPressEvent(event);
+		return;
 
-    case Qt::Key_A:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            MkTextDocument *mkDoc =
-                dynamic_cast<MkTextDocument *>(this->document());
-            if (mkDoc)
-                mkDoc->revealAllMkSymbols();
+	case Qt::Key_A:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			MkTextDocument* mkDoc =
+			    dynamic_cast<MkTextDocument*>(this->document());
+			if (mkDoc)
+				mkDoc->revealAllMkSymbols();
 
-            selectAll();
+			selectAll();
 
-            QTextCursor cursor = textCursor();
-            if (cursor.hasSelection())
-            {
-                QTextBlock lastBlock = document()->lastBlock();
-                selectRange.hasSelection = true;
-                selectRange.selectionFirstStartBlock = 0;
-                selectRange.selectionFirstStartPosInBlock = 0;
-                selectRange.selectionEndBlock = lastBlock.blockNumber();
-                selectRange.selectionEndPosInBlock =
-                    qMax(0, lastBlock.length() - 1);
-                selectRange.currentBlockNo = selectRange.selectionEndBlock;
-                selectRange.currentposInBlock =
-                    selectRange.selectionEndPosInBlock;
-                selectRange.arrowPosInBlock =
-                    selectRange.selectionEndPosInBlock;
-            }
-            return;
-        }
-        break;
+			QTextCursor cursor = textCursor();
+			if (cursor.hasSelection())
+			{
+				QTextBlock lastBlock = document()->lastBlock();
+				selectRange.hasSelection = true;
+				selectRange.selectionFirstStartBlock = 0;
+				selectRange.selectionFirstStartPosInBlock = 0;
+				selectRange.selectionEndBlock = lastBlock.blockNumber();
+				selectRange.selectionEndPosInBlock =
+				    qMax(0, lastBlock.length() - 1);
+				selectRange.currentBlockNo = selectRange.selectionEndBlock;
+				selectRange.currentposInBlock =
+				    selectRange.selectionEndPosInBlock;
+				selectRange.arrowPosInBlock =
+				    selectRange.selectionEndPosInBlock;
+			}
+			return;
+		}
+		break;
 
-    case Qt::Key_V:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            pasteTextAction.trigger();
-            return;
-        }
-        break;
+	case Qt::Key_V:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			pasteTextAction.trigger();
+			return;
+		}
+		break;
 
-    case Qt::Key_C:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            QTextEdit::keyPressEvent(event);
-            return;
-        }
-        break;
+	case Qt::Key_C:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			QTextEdit::keyPressEvent(event);
+			return;
+		}
+		break;
 
-    case Qt::Key_S:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            smartSelectionSetup();
-            return;
-        }
-        break;
+	case Qt::Key_S:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			smartSelectionSetup();
+			return;
+		}
+		break;
 
-    case Qt::Key_Tab:
-        if (event->modifiers() == Qt::NoModifier)
-        {
-            clearMkEffects(undoSnapshot.editType);
-            tabKeyPressed();
-            fileSaveNow();
-            return;
-        }
-        break;
+	case Qt::Key_Tab:
+		if (event->modifiers() == Qt::NoModifier)
+		{
+			clearMkEffects(undoSnapshot.editType);
+			tabKeyPressed();
+			fileSaveNow();
+			return;
+		}
+		break;
 
-    case Qt::Key_Delete:
-        if (textCursor().positionInBlock() ==
-            (textCursor().block().length() - 1))
-            undoSnapshot.editType = multiEdit;
-        break;
+	case Qt::Key_Delete:
+		if (textCursor().positionInBlock() ==
+		    (textCursor().block().length() - 1))
+			undoSnapshot.editType = multiEdit;
+		break;
 
-    case Qt::Key_Enter:
-    case Qt::Key_Return:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            // Ctrl+Enter inserts a plain paragraph break and deliberately
-            // skips the blockquote/list continuation handled by the
-            // enterKeyPressed signal.
-            undoSnapshot.editType = multiEdit;
-            clearMkEffects(undoSnapshot.editType);
-            this->textCursor().insertBlock();
-            selectRange.currentBlockNo = textCursor().blockNumber();
-            selectRange.currentposInBlock = selectRange.arrowPosInBlock =
-                textCursor().positionInBlock();
-            fileSaveNow();
-            return;
-        }
-        undoSnapshot.editType = multiEdit;
-        break;
+	case Qt::Key_Enter:
+	case Qt::Key_Return:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			// Ctrl+Enter inserts a plain paragraph break and deliberately
+			// skips the blockquote/list continuation handled by the
+			// enterKeyPressed signal.
+			undoSnapshot.editType = multiEdit;
+			clearMkEffects(undoSnapshot.editType);
+			this->textCursor().insertBlock();
+			selectRange.currentBlockNo = textCursor().blockNumber();
+			selectRange.currentposInBlock = selectRange.arrowPosInBlock =
+			    textCursor().positionInBlock();
+			fileSaveNow();
+			return;
+		}
+		undoSnapshot.editType = multiEdit;
+		break;
 
-    case Qt::Key_D:
-        if (event->modifiers() & Qt::CTRL)
-            undoSnapshot.editType = multiEdit;
-        break;
+	case Qt::Key_D:
+		if (event->modifiers() & Qt::CTRL)
+			undoSnapshot.editType = multiEdit;
+		break;
 
-    case Qt::Key_Z:
-    case Qt::Key_Y:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            undoSnapshot.editType = undoRedo;
-            undoRedoSkip = true;
-        }
-        break;
+	case Qt::Key_Z:
+	case Qt::Key_Y:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			undoSnapshot.editType = undoRedo;
+			undoRedoSkip = true;
+		}
+		break;
 
-    case Qt::Key_Backspace:
-    {
-        QString blockText = this->textCursor().block().text();
-        if (blockText.left(3) == "```")
-            undoSnapshot.editType = multiEdit;
-        break;
-    }
+	case Qt::Key_Backspace:
+	{
+		QString blockText = this->textCursor().block().text();
+		if (blockText.left(3) == "```")
+			undoSnapshot.editType = multiEdit;
+		break;
+	}
 
-    case Qt::Key_QuoteLeft:
-        undoSnapshot.editType = multiEdit;
-        break;
+	case Qt::Key_QuoteLeft:
+		undoSnapshot.editType = multiEdit;
+		break;
 
-    default:
-        break;
-    }
+	default:
+		break;
+	}
 
-    if (textCursor().hasSelection() && undoSnapshot.editType != undoRedo)
-    {
-        const bool isDeletion = (event->key() == Qt::Key_Backspace ||
-                                 event->key() == Qt::Key_Delete);
+	if (textCursor().hasSelection() && undoSnapshot.editType != undoRedo)
+	{
+		const bool isDeletion = (event->key() == Qt::Key_Backspace ||
+		                         event->key() == Qt::Key_Delete);
 
-        const QTextBlock lastBlock = document()->lastBlock();
-        const bool multiBlockSelection =
-            (selectRange.selectionFirstStartBlock !=
-             selectRange.selectionEndBlock) ||
-            (selectRange.selectionFirstStartBlock == 0 &&
-             selectRange.selectionFirstStartPosInBlock == 0 &&
-             selectRange.selectionEndBlock == lastBlock.blockNumber() &&
-             selectRange.selectionEndPosInBlock >=
-                 qMax(0, lastBlock.length() - 1));
+		const QTextBlock lastBlock = document()->lastBlock();
+		const bool multiBlockSelection =
+		    (selectRange.selectionFirstStartBlock !=
+			 selectRange.selectionEndBlock) ||
+		    (selectRange.selectionFirstStartBlock == 0 &&
+			 selectRange.selectionFirstStartPosInBlock == 0 &&
+			 selectRange.selectionEndBlock == lastBlock.blockNumber() &&
+			 selectRange.selectionEndPosInBlock >=
+			     qMax(0, lastBlock.length() - 1));
 
-        if (!multiBlockSelection)
-        {
-            undoSnapshot.editType = singleEdit;
-        }
-        else if (isDeletion)
-        {
-            undoSnapshot.editType = multiDelete;
-        }
-        else
-        {
-            undoSnapshot.editType = multiEdit;
-        }
-    }
+		if (!multiBlockSelection)
+		{
+			undoSnapshot.editType = singleEdit;
+		}
+		else if (isDeletion)
+		{
+			undoSnapshot.editType = multiDelete;
+		}
+		else
+		{
+			undoSnapshot.editType = multiEdit;
+		}
+	}
 
-    clearMkEffects(undoSnapshot.editType);
-    QTextEdit::keyPressEvent(event);
-    selectRange.currentBlockNo = textCursor().blockNumber();
-    selectRange.currentposInBlock = selectRange.arrowPosInBlock =
-        textCursor().positionInBlock();
+	clearMkEffects(undoSnapshot.editType);
+	QTextEdit::keyPressEvent(event);
+	selectRange.currentBlockNo = textCursor().blockNumber();
+	selectRange.currentposInBlock = selectRange.arrowPosInBlock =
+	    textCursor().positionInBlock();
 
-    switch (event->key())
-    {
-    case Qt::Key_Enter:
-    case Qt::Key_Return:
-        emit enterKeyPressed(this->textCursor().blockNumber(),
-                             this->selectRange.currentposInBlock,
-                             !(event->modifiers() & Qt::CTRL));
-        // fallthrough
-    case Qt::Key_Space:
-        fileSaveNow();
-        return;
+	switch (event->key())
+	{
+	case Qt::Key_Enter:
+	case Qt::Key_Return:
+		emit enterKeyPressed(this->textCursor().blockNumber(),
+		                     this->selectRange.currentposInBlock,
+		                     !(event->modifiers() & Qt::CTRL));
+		// fallthrough
+	case Qt::Key_Space:
+		fileSaveNow();
+		return;
 
-    case Qt::Key_QuoteLeft:
-        quoteLeftKey();
-        // fallthrough
-    case Qt::Key_Delete:
-    case Qt::Key_Backspace:
-        this->selectRange.currentBlockNo = textCursor().blockNumber();
-        this->selectRange.currentposInBlock = textCursor().positionInBlock();
-        if (undoSnapshot.editType != EditType::singleEdit &&
-            undoSnapshot.editType != EditType::multiDelete)
-        {
-            fileSaveNow();
-            return;
-        }
-        break;
+	case Qt::Key_QuoteLeft:
+		quoteLeftKey();
+		// fallthrough
+	case Qt::Key_Delete:
+	case Qt::Key_Backspace:
+		this->selectRange.currentBlockNo = textCursor().blockNumber();
+		this->selectRange.currentposInBlock = textCursor().positionInBlock();
+		if (undoSnapshot.editType != EditType::singleEdit &&
+		    undoSnapshot.editType != EditType::multiDelete)
+		{
+			fileSaveNow();
+			return;
+		}
+		break;
 
-    case Qt::Key_D:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            emit duplicateLine(this->textCursor().blockNumber());
-            fileSaveNow();
-            return;
-        }
-        break;
+	case Qt::Key_D:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			emit duplicateLine(this->textCursor().blockNumber());
+			fileSaveNow();
+			return;
+		}
+		break;
 
-    case Qt::Key_Z:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            emit undoStackUndoSignal(undoRestore);
-            if (undoRestore.success)
-            {
-                selectRange = undoRestore.selectRange;
+	case Qt::Key_Z:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			emit undoStackUndoSignal(undoRestore);
+			if (undoRestore.success)
+			{
+				selectRange = undoRestore.selectRange;
 
-                undoSnapshot.editType = undoRestore.editType;
-                undoRedoSkip = true;
-                fileSaveTimer.stop();
-                postUndoSetup();
-                emit fileSaveRaw();
-                applyMkEffects(undoRestore.selectRange.currentBlockNo);
-                showSelectionAfterUndo();
-            }
-            return;
-        }
-        break;
+				undoSnapshot.editType = undoRestore.editType;
+				undoRedoSkip = true;
+				fileSaveTimer.stop();
+				postUndoSetup();
+				emit fileSaveRaw();
+				applyMkEffects(undoRestore.selectRange.currentBlockNo);
+				showSelectionAfterUndo();
+			}
+			return;
+		}
+		break;
 
-    case Qt::Key_Y:
-        if (event->modifiers() & Qt::CTRL)
-        {
-            emit undoStackRedoSignal(undoRestore);
-            if (undoRestore.success)
-            {
-                selectRange = undoRestore.selectRange;
+	case Qt::Key_Y:
+		if (event->modifiers() & Qt::CTRL)
+		{
+			emit undoStackRedoSignal(undoRestore);
+			if (undoRestore.success)
+			{
+				selectRange = undoRestore.selectRange;
 
-                undoSnapshot.editType = undoRestore.editType;
-                undoRedoSkip = true;
-                fileSaveTimer.stop();
-                postUndoSetup();
-                emit fileSaveRaw();
-                applyMkEffects(undoRestore.selectRange.currentBlockNo);
-                showSelectionAfterRedo();
-            }
-            return;
-        }
-        break;
+				undoSnapshot.editType = undoRestore.editType;
+				undoRedoSkip = true;
+				fileSaveTimer.stop();
+				postUndoSetup();
+				emit fileSaveRaw();
+				applyMkEffects(undoRestore.selectRange.currentBlockNo);
+				showSelectionAfterRedo();
+			}
+			return;
+		}
+		break;
 
-    default:
-        break;
-    }
+	default:
+		break;
+	}
 
-    updateRawDocument();
-    applyMkEffects(textCursor().blockNumber());
+	updateRawDocument();
+	applyMkEffects(textCursor().blockNumber());
 }
 
-void MkEdit::keyReleaseEvent(QKeyEvent *event)
+void MkEdit::keyReleaseEvent(QKeyEvent* event)
 {
-    switch (event->key())
-    {
-    case Qt::Key_Shift:
-        isShiftKeyPressed = false;
-    default:
-        break;
-    }
-    QTextEdit::keyReleaseEvent(event);
+	switch (event->key())
+	{
+	case Qt::Key_Shift:
+		isShiftKeyPressed = false;
+	default:
+		break;
+	}
+	QTextEdit::keyReleaseEvent(event);
 }
 
-void MkEdit::inputMethodEvent(QInputMethodEvent *event)
+void MkEdit::inputMethodEvent(QInputMethodEvent* event)
 {
-    const bool hasCommit = !event->commitString().isEmpty();
+	const bool hasCommit = !event->commitString().isEmpty();
 
-    if (!hasCommit)
-    {
-        QTextEdit::inputMethodEvent(event);
-        return;
-    }
+	if (!hasCommit)
+	{
+		QTextEdit::inputMethodEvent(event);
+		return;
+	}
 
-    Connector connector(
-        std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
-        std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
+	Connector connector(
+	    std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
+	    std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
 
-    undoSnapshot.editType = singleEdit;
+	undoSnapshot.editType = singleEdit;
 
-    if (textCursor().hasSelection() && undoSnapshot.editType != undoRedo)
-    {
-        if (selectRange.selectionFirstStartBlock ==
-            selectRange.selectionEndBlock)
-            undoSnapshot.editType = singleEdit;
-        else
-            undoSnapshot.editType = multiEdit;
-    }
+	if (textCursor().hasSelection() && undoSnapshot.editType != undoRedo)
+	{
+		if (selectRange.selectionFirstStartBlock ==
+		    selectRange.selectionEndBlock)
+			undoSnapshot.editType = singleEdit;
+		else
+			undoSnapshot.editType = multiEdit;
+	}
 
-    clearMkEffects(undoSnapshot.editType);
+	clearMkEffects(undoSnapshot.editType);
 
-    QTextEdit::inputMethodEvent(event);
+	QTextEdit::inputMethodEvent(event);
 
-    selectRange.currentBlockNo = textCursor().blockNumber();
-    selectRange.currentposInBlock = selectRange.arrowPosInBlock =
-        textCursor().positionInBlock();
+	selectRange.currentBlockNo = textCursor().blockNumber();
+	selectRange.currentposInBlock = selectRange.arrowPosInBlock =
+	    textCursor().positionInBlock();
 
-    updateRawDocument();
-    applyMkEffects(textCursor().blockNumber());
+	updateRawDocument();
+	applyMkEffects(textCursor().blockNumber());
 }
 
 void MkEdit::showSelectionAfterUndo()
 {
-    // Mark the "first calculation" as done BEFORE emitting, so that
-    // postCursorPosChangedSignal() does not overwrite the start position
-    // with the current cursor position (which would truncate the restored
-    // selection).  undoRestore.selectRange already holds the exact range that
-    // was active when the undone edit was performed, so we must use it
-    // verbatim.
-    isCalcuatedForStartPos = true;
+	// Mark the "first calculation" as done BEFORE emitting, so that
+	// postCursorPosChangedSignal() does not overwrite the start position
+	// with the current cursor position (which would truncate the restored
+	// selection).  undoRestore.selectRange already holds the exact range that
+	// was active when the undone edit was performed, so we must use it
+	// verbatim.
+	isCalcuatedForStartPos = true;
 
-    selectRange = undoRestore.selectRange;
+	selectRange = undoRestore.selectRange;
 
-    emit cursorPosChanged(&selectRange, this->isReadOnly());
-    postCursorPosChangedSignal();
+	emit cursorPosChanged(&selectRange, this->isReadOnly());
+	postCursorPosChangedSignal();
 
-    this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
-    if (!isTextCursorVisible())
-    {
-        this->ensureCursorVisible();
-    }
+	this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
+	if (!isTextCursorVisible())
+	{
+		this->ensureCursorVisible();
+	}
 
-    if (selectRange.isCheckBox)
-    {
-        this->verticalScrollBar()->setSliderPosition(selectRange.scrollValue);
-    }
+	if (selectRange.isCheckBox)
+	{
+		this->verticalScrollBar()->setSliderPosition(selectRange.scrollValue);
+	}
 }
 
 void MkEdit::showSelectionAfterRedo()
 {
-    SelectRange &range = undoRestore.selectRange;
+	SelectRange& range = undoRestore.selectRange;
 
-    selectRange = range;
+	selectRange = range;
 
-    emit cursorPosChanged(&range, this->isReadOnly());
+	emit cursorPosChanged(&range, this->isReadOnly());
 
-    QTextBlock target =
-        this->document()->findBlockByNumber(range.currentBlockNo);
-    if (!target.isValid())
-        target = this->document()->lastBlock();
+	QTextBlock target =
+	    this->document()->findBlockByNumber(range.currentBlockNo);
+	if (!target.isValid())
+		target = this->document()->lastBlock();
 
-    const int pos = clampDocPos(this->document(),
-                                target.position() + range.currentposInBlock);
+	const int pos = clampDocPos(this->document(),
+	                            target.position() + range.currentposInBlock);
 
-    QTextCursor cursor = this->textCursor();
-    cursor.setPosition(pos);
-    this->setTextCursor(cursor);
+	QTextCursor cursor = this->textCursor();
+	cursor.setPosition(pos);
+	this->setTextCursor(cursor);
 
-    if (range.isCheckBox)
-    {
-        this->verticalScrollBar()->setSliderPosition(range.scrollValue);
-    }
+	if (range.isCheckBox)
+	{
+		this->verticalScrollBar()->setSliderPosition(range.scrollValue);
+	}
 }
 
 void MkEdit::setPreArrowKeys(const bool isShiftPressed,
                              const bool isUpOrDownArrowPressed)
 {
-    QTextCursor cursor = this->textCursor();
-    if (!cursor.hasSelection() && isShiftPressed)
-    {
-        selectRange.selectionFirstStartBlock = cursor.blockNumber();
-        selectRange.selectionFirstStartPosInBlock = cursor.positionInBlock();
-    }
+	QTextCursor cursor = this->textCursor();
+	if (!cursor.hasSelection() && isShiftPressed)
+	{
+		selectRange.selectionFirstStartBlock = cursor.blockNumber();
+		selectRange.selectionFirstStartPosInBlock = cursor.positionInBlock();
+	}
 
-    selectRange.arrowBlock = cursor.blockNumber();
-    selectRange.arrowPosInBlock =
-        isUpOrDownArrowPressed &&
-                cursor.positionInBlock() < selectRange.arrowPosInBlock
-            ? selectRange.arrowPosInBlock
-            : cursor.positionInBlock();
+	selectRange.arrowBlock = cursor.blockNumber();
+	selectRange.arrowPosInBlock =
+	    isUpOrDownArrowPressed &&
+	            cursor.positionInBlock() < selectRange.arrowPosInBlock
+	        ? selectRange.arrowPosInBlock
+	        : cursor.positionInBlock();
 }
 
 void MkEdit::setPostArrowKeys(const bool isShiftPressed,
                               const bool isLeftArrowPressed,
                               const bool isUpOrDownArrowPressed)
 {
-    disconnectSignals(true);
-    QTextCursor cursor = this->textCursor();
-    if (!isShiftPressed)
-    {
-        selectRange.selectionFirstStartBlock = selectRange.selectionEndBlock =
-            selectRange.currentBlockNo = cursor.blockNumber();
-        selectRange.selectionFirstStartPosInBlock =
-            selectRange.selectionEndPosInBlock = selectRange.currentposInBlock =
-                cursor.positionInBlock();
-        selectRange.hasSelection = false;
-        emit cursorPosChanged(&selectRange, this->isReadOnly());
-        cursor.setPosition(clampDocPos(
-            this->document(), this->textCursor().block().position() +
-                                  selectRange.selectionFirstStartPosInBlock));
-        this->setTextCursor(cursor);
+	disconnectSignals(true);
+	QTextCursor cursor = this->textCursor();
+	if (!isShiftPressed)
+	{
+		selectRange.selectionFirstStartBlock = selectRange.selectionEndBlock =
+		    selectRange.currentBlockNo = cursor.blockNumber();
+		selectRange.selectionFirstStartPosInBlock =
+		    selectRange.selectionEndPosInBlock = selectRange.currentposInBlock =
+		        cursor.positionInBlock();
+		selectRange.hasSelection = false;
+		emit cursorPosChanged(&selectRange, this->isReadOnly());
+		cursor.setPosition(clampDocPos(
+		    this->document(), this->textCursor().block().position() +
+		                          selectRange.selectionFirstStartPosInBlock));
+		this->setTextCursor(cursor);
 
-        if (selectRange.arrowBlock != textCursor().blockNumber())
-        {
-            int arrowPosInBlock;
-            arrowPosInBlock = isUpOrDownArrowPressed
-                                  ? selectRange.arrowPosInBlock
-                                  : selectRange.selectionFirstStartPosInBlock;
-            arrowPosInBlock =
-                (arrowPosInBlock >= textCursor().block().text().length())
-                    ? textCursor().block().text().length()
-                    : arrowPosInBlock;
-            arrowPosInBlock = (textCursor().block().text().length() == 0)
-                                  ? 0
-                                  : arrowPosInBlock;
-            cursor.setPosition(clampDocPos(
-                this->document(),
-                this->textCursor().block().position() + arrowPosInBlock));
-            this->setTextCursor(cursor);
-        }
-        else
-        {
-            if (!isUpOrDownArrowPressed)
-            {
-                int arrowPosInBlock = selectRange.arrowPosInBlock =
-                    selectRange.selectionFirstStartPosInBlock;
-                cursor.setPosition(clampDocPos(
-                    this->document(),
-                    this->textCursor().block().position() + arrowPosInBlock));
-                this->setTextCursor(cursor);
-            }
-        }
-    }
-    else
-    {
-        selectRange.selectionEndBlock = selectRange.currentBlockNo =
-            cursor.blockNumber();
-        selectRange.selectionEndPosInBlock = selectRange.currentposInBlock =
-            cursor.positionInBlock();
-        selectRange.hasSelection = true;
-        emit cursorPosChanged(&selectRange, this->isReadOnly());
+		if (selectRange.arrowBlock != textCursor().blockNumber())
+		{
+			int arrowPosInBlock;
+			arrowPosInBlock = isUpOrDownArrowPressed
+			                      ? selectRange.arrowPosInBlock
+			                      : selectRange.selectionFirstStartPosInBlock;
+			arrowPosInBlock =
+			    (arrowPosInBlock >= textCursor().block().text().length())
+			        ? textCursor().block().text().length()
+			        : arrowPosInBlock;
+			arrowPosInBlock = (textCursor().block().text().length() == 0)
+			                      ? 0
+			                      : arrowPosInBlock;
+			cursor.setPosition(clampDocPos(
+			    this->document(),
+			    this->textCursor().block().position() + arrowPosInBlock));
+			this->setTextCursor(cursor);
+		}
+		else
+		{
+			if (!isUpOrDownArrowPressed)
+			{
+				int arrowPosInBlock = selectRange.arrowPosInBlock =
+				    selectRange.selectionFirstStartPosInBlock;
+				cursor.setPosition(clampDocPos(
+				    this->document(),
+				    this->textCursor().block().position() + arrowPosInBlock));
+				this->setTextCursor(cursor);
+			}
+		}
+	}
+	else
+	{
+		selectRange.selectionEndBlock = selectRange.currentBlockNo =
+		    cursor.blockNumber();
+		selectRange.selectionEndPosInBlock = selectRange.currentposInBlock =
+		    cursor.positionInBlock();
+		selectRange.hasSelection = true;
+		emit cursorPosChanged(&selectRange, this->isReadOnly());
 
-        selectRange.arrowPosInBlock = isUpOrDownArrowPressed
-                                          ? selectRange.arrowPosInBlock
-                                          : selectRange.selectionEndPosInBlock;
-        selectRange.arrowPosInBlock =
-            (selectRange.arrowPosInBlock > textCursor().block().text().length())
-                ? textCursor().block().text().length()
-                : selectRange.arrowPosInBlock;
+		selectRange.arrowPosInBlock = isUpOrDownArrowPressed
+		                                  ? selectRange.arrowPosInBlock
+		                                  : selectRange.selectionEndPosInBlock;
+		selectRange.arrowPosInBlock =
+		    (selectRange.arrowPosInBlock > textCursor().block().text().length())
+		        ? textCursor().block().text().length()
+		        : selectRange.arrowPosInBlock;
 
-        const int startPos = clampDocPos(
-            this->document(),
-            this->document()
-                    ->findBlockByNumber(selectRange.selectionFirstStartBlock)
-                    .position() +
-                selectRange.selectionFirstStartPosInBlock);
-        const int endPos = clampDocPos(
-            this->document(),
-            this->document()
-                    ->findBlockByNumber(selectRange.selectionEndBlock)
-                    .position() +
-                selectRange.arrowPosInBlock);
+		const int startPos = clampDocPos(
+		    this->document(),
+		    this->document()
+		            ->findBlockByNumber(selectRange.selectionFirstStartBlock)
+		            .position() +
+		        selectRange.selectionFirstStartPosInBlock);
+		const int endPos = clampDocPos(
+		    this->document(),
+		    this->document()
+		            ->findBlockByNumber(selectRange.selectionEndBlock)
+		            .position() +
+		        selectRange.arrowPosInBlock);
 
-        cursor.setPosition(startPos);
-        cursor.setPosition(endPos, QTextCursor::KeepAnchor);
-        this->setTextCursor(cursor);
-    }
+		cursor.setPosition(startPos);
+		cursor.setPosition(endPos, QTextCursor::KeepAnchor);
+		this->setTextCursor(cursor);
+	}
 
-    connectSignals(true);
+	connectSignals(true);
 }
 
 void MkEdit::restoreTextCursor(int blockNo, int posInBlock, bool hasSelection)
 {
-    QTextCursor cursor = this->textCursor();
-    const int startPos = clampDocPos(
-        this->document(),
-        this->document()
-                ->findBlockByNumber(selectRange.selectionFirstStartBlock)
-                .position() +
-            selectRange.selectionFirstStartPosInBlock);
-    const int endPos = clampDocPos(
-        this->document(),
-        this->document()->findBlockByNumber(blockNo).position() + posInBlock);
+	QTextCursor cursor = this->textCursor();
+	const int startPos = clampDocPos(
+	    this->document(),
+	    this->document()
+	            ->findBlockByNumber(selectRange.selectionFirstStartBlock)
+	            .position() +
+	        selectRange.selectionFirstStartPosInBlock);
+	const int endPos = clampDocPos(
+	    this->document(),
+	    this->document()->findBlockByNumber(blockNo).position() + posInBlock);
 
-    if (hasSelection)
-    {
-        cursor.setPosition(startPos);
-        cursor.setPosition(endPos, QTextCursor::KeepAnchor);
-    }
-    else
-    {
-        cursor.setPosition(endPos);
-    }
-    this->setTextCursor(cursor);
+	if (hasSelection)
+	{
+		cursor.setPosition(startPos);
+		cursor.setPosition(endPos, QTextCursor::KeepAnchor);
+	}
+	else
+	{
+		cursor.setPosition(endPos);
+	}
+	this->setTextCursor(cursor);
 }
 
 void MkEdit::postCursorPosChangedSignal()
 {
-    QTextCursor cursor = this->textCursor();
-    if (!isCalcuatedForStartPos &&
-        selectRange.selectionFirstStartBlock == selectRange.currentBlockNo &&
-        !isShiftKeyPressed)
-    {
-        isCalcuatedForStartPos = true;
-        selectRange.selectionFirstStartBlock = selectRange.currentBlockNo;
-        selectRange.selectionFirstStartPosInBlock =
-            selectRange.currentposInBlock;
-    }
+	QTextCursor cursor = this->textCursor();
+	if (!isCalcuatedForStartPos &&
+	    selectRange.selectionFirstStartBlock == selectRange.currentBlockNo &&
+	    !isShiftKeyPressed)
+	{
+		isCalcuatedForStartPos = true;
+		selectRange.selectionFirstStartBlock = selectRange.currentBlockNo;
+		selectRange.selectionFirstStartPosInBlock =
+		    selectRange.currentposInBlock;
+	}
 
-    if (selectRange.hasSelection)
-    {
-        QTextBlock firstBlock = this->document()->findBlockByNumber(
-            selectRange.selectionFirstStartBlock);
-        QTextBlock lastBlock =
-            this->document()->findBlockByNumber(selectRange.selectionEndBlock);
-        if (!firstBlock.isValid())
-            firstBlock = this->document()->firstBlock();
-        if (!lastBlock.isValid())
-            lastBlock = this->document()->lastBlock();
+	if (selectRange.hasSelection)
+	{
+		QTextBlock firstBlock = this->document()->findBlockByNumber(
+		    selectRange.selectionFirstStartBlock);
+		QTextBlock lastBlock =
+		    this->document()->findBlockByNumber(selectRange.selectionEndBlock);
+		if (!firstBlock.isValid())
+			firstBlock = this->document()->firstBlock();
+		if (!lastBlock.isValid())
+			lastBlock = this->document()->lastBlock();
 
-        const int startInDoc = clampDocPos(
-            this->document(),
-            firstBlock.position() + selectRange.selectionFirstStartPosInBlock);
-        const int endInDoc = clampDocPos(
-            this->document(),
-            lastBlock.position() + selectRange.selectionEndPosInBlock);
+		const int startInDoc = clampDocPos(
+		    this->document(),
+		    firstBlock.position() + selectRange.selectionFirstStartPosInBlock);
+		const int endInDoc = clampDocPos(
+		    this->document(),
+		    lastBlock.position() + selectRange.selectionEndPosInBlock);
 
-        QTextCursor newCursor = this->textCursor();
-        newCursor.clearSelection();
-        newCursor.setPosition(startInDoc);
-        newCursor.setPosition(endInDoc, QTextCursor::KeepAnchor);
-        this->setTextCursor(newCursor);
-    }
-    else
-    {
-        QTextBlock target =
-            this->document()->findBlockByNumber(selectRange.currentBlockNo);
-        if (!target.isValid())
-            target = this->document()->lastBlock();
+		QTextCursor newCursor = this->textCursor();
+		newCursor.clearSelection();
+		newCursor.setPosition(startInDoc);
+		newCursor.setPosition(endInDoc, QTextCursor::KeepAnchor);
+		this->setTextCursor(newCursor);
+	}
+	else
+	{
+		QTextBlock target =
+		    this->document()->findBlockByNumber(selectRange.currentBlockNo);
+		if (!target.isValid())
+			target = this->document()->lastBlock();
 
-        cursor.setPosition(
-            clampDocPos(this->document(),
-                        target.position() + selectRange.currentposInBlock));
-        this->setTextCursor(cursor);
-    }
+		cursor.setPosition(
+		    clampDocPos(this->document(),
+			            target.position() + selectRange.currentposInBlock));
+		this->setTextCursor(cursor);
+	}
 }
 
 void MkEdit::quoteLeftKey()
 {
-    bool success = false;
-    emit quoteLeftKeyPressed(this->textCursor().blockNumber(), success);
-    if (success)
-    {
-        QTextCursor textCursor = this->textCursor();
-        textCursor.movePosition(QTextCursor::PreviousBlock);
-        textCursor.movePosition(QTextCursor::EndOfBlock);
-        this->setTextCursor(textCursor);
-    }
+	bool success = false;
+	emit quoteLeftKeyPressed(this->textCursor().blockNumber(), success);
+	if (success)
+	{
+		QTextCursor textCursor = this->textCursor();
+		textCursor.movePosition(QTextCursor::PreviousBlock);
+		textCursor.movePosition(QTextCursor::EndOfBlock);
+		this->setTextCursor(textCursor);
+	}
 }
 
 void MkEdit::smartSelectionSetup()
 {
-    QTextCursor cursor = this->textCursor();
-    emit smartSelection(this->textCursor().blockNumber(), cursor);
-    this->setTextCursor(cursor);
+	QTextCursor cursor = this->textCursor();
+	emit smartSelection(this->textCursor().blockNumber(), cursor);
+	this->setTextCursor(cursor);
 }
 
 void MkEdit::tabKeyPressed()
 {
-    int newPosition;
-    emit autoInsertSymbol(this->textCursor().position(), newPosition);
-    selectRange.currentposInBlock = newPosition;
+	int newPosition;
+	emit autoInsertSymbol(this->textCursor().position(), newPosition);
+	selectRange.currentposInBlock = newPosition;
 }
 
 void MkEdit::preUndoSetup()
 {
-    MkTextDocument *mkDoc = dynamic_cast<MkTextDocument *>(this->document());
-    undoSnapshot.oldText = (mkDoc ? mkDoc->rawText()
-                                  : document()->toPlainText());
-    undoRedoSkip = false;
-    undoSnapshot.selectRange = this->selectRange;
-    undoSnapshot.selectRange.hasSelection = this->textCursor().hasSelection();
-    undoSnapshot.selectRange.currentBlockNo = this->textCursor().blockNumber();
-    undoSnapshot.selectRange.currentposInBlock =
-        this->textCursor().positionInBlock();
-    // Capture the source Markdown, not the rendered QTextBlock. Images are
-    // represented as QTextImageFormat objects in the view, so block().text()
-    // can contain an object-replacement character instead of ![alt](path).
-    undoSnapshot.oldBlock =
-        mkDoc ? mkDoc->rawBlockText(this->textCursor().blockNumber())
-              : this->document()
-                    ->findBlockByNumber(this->textCursor().blockNumber())
-                    .text();
-
+	MkTextDocument* mkDoc = dynamic_cast<MkTextDocument*>(this->document());
+	undoSnapshot.oldText =
+	    (mkDoc ? mkDoc->rawText() : document()->toPlainText());
+	undoRedoSkip = false;
+	undoSnapshot.selectRange = this->selectRange;
+	undoSnapshot.selectRange.hasSelection = this->textCursor().hasSelection();
+	undoSnapshot.selectRange.currentBlockNo = this->textCursor().blockNumber();
+	undoSnapshot.selectRange.currentposInBlock =
+	    this->textCursor().positionInBlock();
+	// Capture the source Markdown, not the rendered QTextBlock. Images are
+	// represented as QTextImageFormat objects in the view, so block().text()
+	// can contain an object-replacement character instead of ![alt](path).
+	undoSnapshot.oldBlock =
+	    mkDoc ? mkDoc->rawBlockText(this->textCursor().blockNumber())
+		      : this->document()
+		            ->findBlockByNumber(this->textCursor().blockNumber())
+		            .text();
 }
 
 void MkEdit::postUndoSetup()
 {
-    undoSnapshot.blockNo = this->textCursor().blockNumber();
-    undoSnapshot.posInBlock = this->textCursor().positionInBlock();
+	undoSnapshot.blockNo = this->textCursor().blockNumber();
+	undoSnapshot.posInBlock = this->textCursor().positionInBlock();
 
-    if (!undoRedoSkip)
-    {
-        emit undoStackPushSignal(undoSnapshot);
-    }
+	if (!undoRedoSkip)
+	{
+		emit undoStackPushSignal(undoSnapshot);
+	}
 }
 
 QRect MkEdit::getVisibleRect()
 {
-    QRect visibleRect = this->viewport()->rect();
-    visibleRect.translate(this->horizontalScrollBar()->value(),
-                          this->verticalScrollBar()->value());
-    return visibleRect;
+	QRect visibleRect = this->viewport()->rect();
+	visibleRect.translate(this->horizontalScrollBar()->value(),
+	                      this->verticalScrollBar()->value());
+	return visibleRect;
 }
 
 void MkEdit::clearMkEffects(EditType editType)
 {
-    undoSnapshot.scrollValue = this->verticalScrollBar()->sliderPosition();
-    if (editType == undoRedo)
-    {
-        return;
-    }
+	undoSnapshot.scrollValue = this->verticalScrollBar()->sliderPosition();
+	if (editType == undoRedo)
+	{
+		return;
+	}
 
-    QTextCursor cursor = this->textCursor();
-    int blockNumber = cursor.blockNumber();
-    int posInBlock = cursor.positionInBlock();
-    bool hasSelection = cursor.hasSelection();
+	QTextCursor cursor = this->textCursor();
+	int blockNumber = cursor.blockNumber();
+	int posInBlock = cursor.positionInBlock();
+	bool hasSelection = cursor.hasSelection();
 
-    // Every structural edit starts from the plain source form so that
-    // updateRawDocument() can read the text back without translating rendered
-    // artifacts (table tabs, image objects) into the raw document.
-    if (editType != EditType::singleEdit)
-    {
-        emit removeAllMkData(this->textCursor().blockNumber());
-    }
+	// Every structural edit starts from the plain source form so that
+	// updateRawDocument() can read the text back without translating rendered
+	// artifacts (table tabs, image objects) into the raw document.
+	if (editType != EditType::singleEdit)
+	{
+		emit removeAllMkData(this->textCursor().blockNumber());
+	}
 
-    QTextBlock startBlock = this->document()->findBlockByNumber(
-        selectRange.selectionFirstStartBlock);
-    if (!startBlock.isValid())
-        startBlock = this->document()->firstBlock();
+	QTextBlock startBlock = this->document()->findBlockByNumber(
+	    selectRange.selectionFirstStartBlock);
+	if (!startBlock.isValid())
+		startBlock = this->document()->firstBlock();
 
-    int oldStartPosition =
-        startBlock.position() + selectRange.selectionFirstStartPosInBlock;
-    oldStartPosition = clampDocPos(this->document(), oldStartPosition);
+	int oldStartPosition =
+	    startBlock.position() + selectRange.selectionFirstStartPosInBlock;
+	oldStartPosition = clampDocPos(this->document(), oldStartPosition);
 
-    QTextBlock endBlock = this->document()->findBlockByNumber(blockNumber);
-    if (!endBlock.isValid())
-        endBlock = this->document()->lastBlock();
+	QTextBlock endBlock = this->document()->findBlockByNumber(blockNumber);
+	if (!endBlock.isValid())
+		endBlock = this->document()->lastBlock();
 
-    int oldEndPosition = endBlock.position() + posInBlock;
-    oldEndPosition = clampDocPos(this->document(), oldEndPosition);
+	int oldEndPosition = endBlock.position() + posInBlock;
+	oldEndPosition = clampDocPos(this->document(), oldEndPosition);
 
-    if (hasSelection)
-    {
-        cursor.setPosition(oldStartPosition);
-        cursor.setPosition(oldEndPosition, QTextCursor::KeepAnchor);
-    }
-    else
-    {
-        cursor.setPosition(oldEndPosition);
-    }
+	if (hasSelection)
+	{
+		cursor.setPosition(oldStartPosition);
+		cursor.setPosition(oldEndPosition, QTextCursor::KeepAnchor);
+	}
+	else
+	{
+		cursor.setPosition(oldEndPosition);
+	}
 
-    this->setTextCursor(cursor);
+	this->setTextCursor(cursor);
 
-    if (!fileSaveTimer.isActive() || editType == EditType::multiDelete)
-    {
-        preUndoSetup();
-    }
-    fileSaveTimer.start();
+	if (!fileSaveTimer.isActive() || editType == EditType::multiDelete)
+	{
+		preUndoSetup();
+	}
+	fileSaveTimer.start();
 }
 
 void MkEdit::applyMkEffects(const int blockNumber)
 {
-    switch (undoSnapshot.editType)
-    {
-    case undoRedo:
-        break;
-    case singleEdit:
-        emit applyMkSingleBlock(blockNumber);
-        break;
-    case multiDelete:
-    case checkbox:
-    case enterPressed:
-    case multiEdit:
-        emit applyAllMkData(blockNumber);
-        break;
-    }
+	switch (undoSnapshot.editType)
+	{
+	case undoRedo:
+		break;
+	case singleEdit:
+		emit applyMkSingleBlock(blockNumber);
+		break;
+	case multiDelete:
+	case checkbox:
+	case enterPressed:
+	case multiEdit:
+		emit applyAllMkData(blockNumber);
+		break;
+	}
 
-    QTextCursor cursor = this->textCursor();
+	QTextCursor cursor = this->textCursor();
 
-    QTextBlock target =
-        this->document()->findBlockByNumber(this->selectRange.currentBlockNo);
-    if (!target.isValid())
-        target = this->document()->lastBlock();
+	QTextBlock target =
+	    this->document()->findBlockByNumber(this->selectRange.currentBlockNo);
+	if (!target.isValid())
+		target = this->document()->lastBlock();
 
-    const int newPosition =
-        clampDocPos(this->document(),
-                    target.position() + this->selectRange.currentposInBlock);
+	const int newPosition =
+	    clampDocPos(this->document(),
+		            target.position() + this->selectRange.currentposInBlock);
 
-    cursor.setPosition(newPosition);
-    this->setTextCursor(cursor);
+	cursor.setPosition(newPosition);
+	this->setTextCursor(cursor);
 
-    this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
-    if (!isTextCursorVisible())
-    {
-        this->ensureCursorVisible();
-    }
+	this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
+	if (!isTextCursorVisible())
+	{
+		this->ensureCursorVisible();
+	}
 }
 
 void MkEdit::updateRawDocument()
 {
-    switch (undoSnapshot.editType)
-    {
-    case EditType::undoRedo:
-        break;
-    case EditType::singleEdit:
-        if (undoSnapshot.selectRange.currentBlockNo ==
-            this->textCursor().blockNumber())
-        {
-            emit saveSingleRawBlock(textCursor().blockNumber());
-            return;
-        }
-        // fallthrough
-    case EditType::multiDelete:
-    case EditType::checkbox:
-    case EditType::enterPressed:
-    case EditType::multiEdit:
-        emit saveRawDocument();
-        break;
-    }
+	switch (undoSnapshot.editType)
+	{
+	case EditType::undoRedo:
+		break;
+	case EditType::singleEdit:
+		if (undoSnapshot.selectRange.currentBlockNo ==
+		    this->textCursor().blockNumber())
+		{
+			emit saveSingleRawBlock(textCursor().blockNumber());
+			return;
+		}
+		// fallthrough
+	case EditType::multiDelete:
+	case EditType::checkbox:
+	case EditType::enterPressed:
+	case EditType::multiEdit:
+		emit saveRawDocument();
+		break;
+	}
 }
 
 void MkEdit::fileSaveNow()
 {
-    fileSaveTimer.stop();
-    updateRawDocument();
-    postUndoSetup();
-    emit fileSaveRaw();
-    applyMkEffects(textCursor().blockNumber());
+	fileSaveTimer.stop();
+	updateRawDocument();
+	postUndoSetup();
+	emit fileSaveRaw();
+	applyMkEffects(textCursor().blockNumber());
 }
 
 void MkEdit::fileSaveWithScroll()
 {
-    fileSaveTimer.stop();
-    postUndoSetup();
-    emit fileSaveRaw();
+	fileSaveTimer.stop();
+	postUndoSetup();
+	emit fileSaveRaw();
 }
 
 bool MkEdit::isTextCursorVisible()
 {
-    return this->cursorRect().contains(getVisibleRect());
+	return this->cursorRect().contains(getVisibleRect());
 }
 
-bool MkEdit::isMouseOnCheckBox(QMouseEvent *e)
+bool MkEdit::isMouseOnCheckBox(QMouseEvent* e)
 {
-    const QPoint pointer = e->position().toPoint();
+	const QPoint pointer = e->position().toPoint();
 
-    QTextDocument *doc = this->document();
-    MkTextDocument *mkDoc = dynamic_cast<MkTextDocument *>(doc);
+	QTextDocument* doc = this->document();
+	MkTextDocument* mkDoc = dynamic_cast<MkTextDocument*>(doc);
 
-    if (nullptr == mkDoc)
-    {
-        return false;
-    }
+	if (nullptr == mkDoc)
+	{
+		return false;
+	}
 
-    QFontMetrics metrics(this->currentFont());
-    int width = metrics.horizontalAdvance(CHECKED_PIC);
-    int last = this->document()->lastBlock().position() +
-               this->document()->lastBlock().length();
+	QFontMetrics metrics(this->currentFont());
+	int width = metrics.horizontalAdvance(CHECKED_PIC);
+	int last = this->document()->lastBlock().position() +
+	           this->document()->lastBlock().length();
 
-    QTextCursor cursor(this->textCursor());
-    int checkPos;
-    QRect rect;
-    for (auto it = mkDoc->checkMarkPosBegin(); it != mkDoc->checkMarkPosEnd();
-         it++)
-    {
-        checkPos = this->document()->findBlockByNumber((*it).first).position() +
-                   (*it).second;
-        if (checkPos > last)
-        {
-            continue;
-        }
-        cursor.setPosition(checkPos);
-        rect = this->cursorRect(cursor);
-        rect.setWidth(width);
-        if (rect.contains(pointer))
-        {
-            disconnectSignals(true);
-            undoSnapshot.scrollValue = this->verticalScrollBar()->sliderPosition();
-            undoSnapshot.editType = EditType::checkbox;
-            preUndoSetup();
-            emit pushCheckBox(checkPos);
-            fileSaveWithScroll();
-            connectSignals(true);
+	QTextCursor cursor(this->textCursor());
+	int checkPos;
+	QRect rect;
+	for (auto it = mkDoc->checkMarkPosBegin(); it != mkDoc->checkMarkPosEnd();
+	     it++)
+	{
+		checkPos = this->document()->findBlockByNumber((*it).first).position() +
+		           (*it).second;
+		if (checkPos > last)
+		{
+			continue;
+		}
+		cursor.setPosition(checkPos);
+		rect = this->cursorRect(cursor);
+		rect.setWidth(width);
+		if (rect.contains(pointer))
+		{
+			disconnectSignals(true);
+			undoSnapshot.scrollValue =
+			    this->verticalScrollBar()->sliderPosition();
+			undoSnapshot.editType = EditType::checkbox;
+			preUndoSetup();
+			emit pushCheckBox(checkPos);
+			fileSaveWithScroll();
+			connectSignals(true);
 
-            return true;
-        }
-    }
+			return true;
+		}
+	}
 
-    int linkTextWidth = 0;
-    int linkStart, linkEnd;
-    for (auto it = mkDoc->linkPosBegin(); it != mkDoc->linkPosEnd(); ++it)
-    {
-        linkStart =
-            this->document()->findBlockByNumber(std::get<0>(*it)).position() +
-            std::get<1>(*it);
-        linkEnd =
-            this->document()->findBlockByNumber(std::get<0>(*it)).position() +
-            std::get<2>(*it);
+	int linkTextWidth = 0;
+	int linkStart, linkEnd;
+	for (auto it = mkDoc->linkPosBegin(); it != mkDoc->linkPosEnd(); ++it)
+	{
+		linkStart =
+		    this->document()->findBlockByNumber(std::get<0>(*it)).position() +
+		    std::get<1>(*it);
+		linkEnd =
+		    this->document()->findBlockByNumber(std::get<0>(*it)).position() +
+		    std::get<2>(*it);
 
-        if (linkStart > last || linkEnd > last)
-        {
-            continue;
-        }
-        cursor.setPosition(linkStart);
+		if (linkStart > last || linkEnd > last)
+		{
+			continue;
+		}
+		cursor.setPosition(linkStart);
 
-        const QString *linkTitle = std::get<3>(*it);
-        if (linkTitle && !linkTitle->isEmpty())
-        {
-            linkTextWidth = metrics.horizontalAdvance(*linkTitle);
-            rect = this->cursorRect(cursor);
-            rect.setWidth(linkTextWidth);
-            if (rect.contains(pointer))
-            {
-                emit pushLink(std::get<0>(*it), std::get<1>(*it));
-                return true;
-            }
-        }
-    }
+		const QString* linkTitle = std::get<3>(*it);
+		if (linkTitle && !linkTitle->isEmpty())
+		{
+			linkTextWidth = metrics.horizontalAdvance(*linkTitle);
+			rect = this->cursorRect(cursor);
+			rect.setWidth(linkTextWidth);
+			if (rect.contains(pointer))
+			{
+				emit pushLink(std::get<0>(*it), std::get<1>(*it));
+				return true;
+			}
+		}
+	}
 
-    return false;
+	return false;
 }
 
 void MkEdit::connectSignals(bool override)
 {
-    if (this->isDisconnectedViaHighPriority && !override)
-    {
-        return;
-    }
+	if (this->isDisconnectedViaHighPriority && !override)
+	{
+		return;
+	}
 
-    isDisconnectedViaHighPriority = false;
-    QObject::connect(this, &MkEdit::cursorPositionChanged, this,
-                     &MkEdit::cursorPositionChangedHandle);
+	isDisconnectedViaHighPriority = false;
+	QObject::connect(this, &MkEdit::cursorPositionChanged, this,
+	                 &MkEdit::cursorPositionChangedHandle);
 }
 
 void MkEdit::disconnectSignals(bool override)
 {
-    QObject::disconnect(this, &MkEdit::cursorPositionChanged, this,
-                        &MkEdit::cursorPositionChangedHandle);
-    if (override)
-    {
-        this->isDisconnectedViaHighPriority = true;
-    }
+	QObject::disconnect(this, &MkEdit::cursorPositionChanged, this,
+	                    &MkEdit::cursorPositionChangedHandle);
+	if (override)
+	{
+		this->isDisconnectedViaHighPriority = true;
+	}
 }
 
 void MkEdit::setEditState(bool edit)
 {
-    this->setReadOnly(!edit);
-    this->update();
+	this->setReadOnly(!edit);
+	this->update();
 }
 
 void MkEdit::contextMenuHandler(QPoint pos)
 {
-    contextMenuPos = pos;
-    QTextCursor cursor = this->cursorForPosition(contextMenuPos);
-    bool rightClockOnCodeBlock = false;
-    emit checkRightClockOnCodeBlock(cursor.blockNumber(),
-                                    rightClockOnCodeBlock);
+	contextMenuPos = pos;
+	QTextCursor cursor = this->cursorForPosition(contextMenuPos);
+	bool rightClockOnCodeBlock = false;
+	emit checkRightClockOnCodeBlock(cursor.blockNumber(),
+	                                rightClockOnCodeBlock);
 
-    QMenu menu(this);
-    if (rightClockOnCodeBlock)
-        menu.addAction(&selectBlockAction);
-    menu.addAction(&undoAction);
-    menu.addAction(&redoAction);
-    menu.addSeparator();
-    menu.addAction(&copyTextAction);
-    menu.addAction(&pasteTextAction);
-    menu.addAction(&deleteTextAction);
-    menu.addSeparator();
-    menu.addAction(&selectAllAction);
-    menu.addSeparator();
-    menu.addAction(&disableMarkdown);
-    menu.addAction(&lineWrapAction);
-    menu.addSeparator();
-    menu.addAction(&tableHoverAction);
-    menu.exec(viewport()->mapToGlobal(pos));
+	QMenu menu(this);
+	if (rightClockOnCodeBlock)
+		menu.addAction(&selectBlockAction);
+	menu.addAction(&undoAction);
+	menu.addAction(&redoAction);
+	menu.addSeparator();
+	menu.addAction(&copyTextAction);
+	menu.addAction(&pasteTextAction);
+	menu.addAction(&deleteTextAction);
+	menu.addSeparator();
+	menu.addAction(&selectAllAction);
+	menu.addSeparator();
+	menu.addAction(&disableMarkdown);
+	menu.addAction(&lineWrapAction);
+	menu.addSeparator();
+	menu.addAction(&tableHoverAction);
+	menu.exec(viewport()->mapToGlobal(pos));
 }
 
 void MkEdit::undoContextMenu()
 {
-    QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
-    keyPressEvent(&keyPress);
+	QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
+	keyPressEvent(&keyPress);
 }
 
 void MkEdit::redoContextMenu()
 {
-    QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
-    keyPressEvent(&keyPress);
+	QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
+	keyPressEvent(&keyPress);
 }
 
 void MkEdit::deleteContextMenu()
 {
-    QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
-    keyPressEvent(&keyPress);
+	QKeyEvent keyPress(QKeyEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
+	keyPressEvent(&keyPress);
 }
 
 void MkEdit::selectBlock()
 {
-    QTextCursor cursor = this->cursorForPosition(contextMenuPos);
-    int startPos = 0;
-    int endPos = 0;
+	QTextCursor cursor = this->cursorForPosition(contextMenuPos);
+	int startPos = 0;
+	int endPos = 0;
 
-    cursor.clearSelection();
-    this->setTextCursor(cursor);
+	cursor.clearSelection();
+	this->setTextCursor(cursor);
 
-    emit selectBlockCopy(cursor.blockNumber(), startPos, endPos);
+	emit selectBlockCopy(cursor.blockNumber(), startPos, endPos);
 
-    if (startPos == endPos)
-    {
-        return;
-    }
+	if (startPos == endPos)
+	{
+		return;
+	}
 
-    cursor.setPosition(startPos);
-    cursor.setPosition(endPos, QTextCursor::KeepAnchor);
+	cursor.setPosition(startPos);
+	cursor.setPosition(endPos, QTextCursor::KeepAnchor);
 
-    disconnectSignals(true);
-    {
-        this->setTextCursor(cursor);
-    }
-    connectSignals(true);
-    copy();
+	disconnectSignals(true);
+	{
+		this->setTextCursor(cursor);
+	}
+	connectSignals(true);
+	copy();
 }
 
 QColor MkEdit::blockColor() const { return codeBlockColor; }
 
-void MkEdit::blockColor(const QColor &color)
+void MkEdit::blockColor(const QColor& color)
 {
-    if (codeBlockColor != color)
-    {
-        codeBlockColor = color;
-        emit blockColorChanged(codeBlockColor);
+	if (codeBlockColor != color)
+	{
+		codeBlockColor = color;
+		emit blockColorChanged(codeBlockColor);
 
-        brushDefault.setColor(codeBlockColor);
-        brushDefault.setStyle(Qt::SolidPattern);
+		brushDefault.setColor(codeBlockColor);
+		brushDefault.setStyle(Qt::SolidPattern);
 
-        penCodeBlock.setColor(codeBlockColor);
-        penCodeBlock.setWidth(2);
+		penCodeBlock.setColor(codeBlockColor);
+		penCodeBlock.setWidth(2);
 
-        whitePen.setColor(palette.horizontalRule);
-        whitePen.setCapStyle(Qt::RoundCap);
-        whitePen.setWidth(1);
-        tableGridPen.setColor(palette.tableGrid);
+		whitePen.setColor(palette.horizontalRule);
+		whitePen.setCapStyle(Qt::RoundCap);
+		whitePen.setWidth(1);
+		tableGridPen.setColor(palette.tableGrid);
 
-        update();
-    }
+		update();
+	}
 }
 
-void MkEdit::insertFromMimeData(const QMimeData *source)
+void MkEdit::insertFromMimeData(const QMimeData* source)
 {
-    bool isBlock = false;
-    QTextCursor cursor = this->textCursor();
-    int cursorBlockNo = cursor.blockNumber();
-    int cursorPosInBlock = cursor.positionInBlock();
-    bool hasSelection = cursor.hasSelection();
+	bool isBlock = false;
+	QTextCursor cursor = this->textCursor();
+	int cursorBlockNo = cursor.blockNumber();
+	int cursorPosInBlock = cursor.positionInBlock();
+	bool hasSelection = cursor.hasSelection();
 
-    disconnectSignals(true);
-    emit checkIfCursorInBlock(isBlock, cursor);
+	disconnectSignals(true);
+	emit checkIfCursorInBlock(isBlock, cursor);
 
-    QString text = source->text();
-    matchCodeBlockRegex = regexCodeBlock.match(text);
+	QString text = source->text();
+	matchCodeBlockRegex = regexCodeBlock.match(text);
 
-    undoSnapshot.scrollValue = this->verticalScrollBar()->sliderPosition();
-    undoSnapshot.editType = EditType::multiEdit;
-    if (matchCodeBlockRegex.hasMatch())
-    {
-        emit removeAllMkData(cursor.blockNumber());
-        restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
-        cursor = this->textCursor();
-        preUndoSetup();
+	undoSnapshot.scrollValue = this->verticalScrollBar()->sliderPosition();
+	undoSnapshot.editType = EditType::multiEdit;
+	if (matchCodeBlockRegex.hasMatch())
+	{
+		emit removeAllMkData(cursor.blockNumber());
+		restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
+		cursor = this->textCursor();
+		preUndoSetup();
 
-        if (isBlock)
-        {
-            cursor.insertBlock();
-        }
-        cursor.insertText(text);
-    }
-    else
-    {
-        if (!isBlock)
-        {
-            emit removeAllMkData(this->textCursor().blockNumber());
-            restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
-            cursor = this->textCursor();
-            preUndoSetup();
+		if (isBlock)
+		{
+			cursor.insertBlock();
+		}
+		cursor.insertText(text);
+	}
+	else
+	{
+		if (!isBlock)
+		{
+			emit removeAllMkData(this->textCursor().blockNumber());
+			restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
+			cursor = this->textCursor();
+			preUndoSetup();
 
-            QString link = source->text();
-            matchUrl = regexUrl.match(link);
-            matchFolderFile = regexFolderFile.match(link);
-            if (matchUrl.hasMatch() && !link.contains(LINK_SYMBOL_URL_START))
-            {
-                int pos = cursor.position() + 1;
-                QString symbolsWithLink = QString(LINK_SYMBOL_TITLE_START) +
-                                          LINK_SYMBOL_MID + link +
-                                          LINK_SYMBOL_URL_END;
-                cursor.insertText(symbolsWithLink);
-                cursor.setPosition(pos);
-                this->setTextCursor(cursor);
-            }
-            else if (matchFolderFile.hasMatch() &&
-                     !link.contains(LINK_SYMBOL_URL_START))
-            {
-                int pos = cursor.position() + 1;
-                QString symbolsWithLink = QString(LINK_SYMBOL_TITLE_START) +
-                                          LINK_SYMBOL_MID + "file:///" + link +
-                                          LINK_SYMBOL_URL_END;
-                cursor.insertText(symbolsWithLink);
-                cursor.setPosition(pos);
-                this->setTextCursor(cursor);
-            }
-            else
-            {
-                QTextEdit::insertFromMimeData(source);
-            }
-        }
-        else
-        {
-            emit removeAllMkData(cursor.blockNumber());
-            restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
-            cursor = this->textCursor();
-            preUndoSetup();
+			QString link = source->text();
+			matchUrl = regexUrl.match(link);
+			matchFolderFile = regexFolderFile.match(link);
+			if (matchUrl.hasMatch() && !link.contains(LINK_SYMBOL_URL_START))
+			{
+				int pos = cursor.position() + 1;
+				QString symbolsWithLink = QString(LINK_SYMBOL_TITLE_START) +
+				                          LINK_SYMBOL_MID + link +
+				                          LINK_SYMBOL_URL_END;
+				cursor.insertText(symbolsWithLink);
+				cursor.setPosition(pos);
+				this->setTextCursor(cursor);
+			}
+			else if (matchFolderFile.hasMatch() &&
+			         !link.contains(LINK_SYMBOL_URL_START))
+			{
+				int pos = cursor.position() + 1;
+				QString symbolsWithLink = QString(LINK_SYMBOL_TITLE_START) +
+				                          LINK_SYMBOL_MID + "file:///" + link +
+				                          LINK_SYMBOL_URL_END;
+				cursor.insertText(symbolsWithLink);
+				cursor.setPosition(pos);
+				this->setTextCursor(cursor);
+			}
+			else
+			{
+				QTextEdit::insertFromMimeData(source);
+			}
+		}
+		else
+		{
+			emit removeAllMkData(cursor.blockNumber());
+			restoreTextCursor(cursorBlockNo, cursorPosInBlock, hasSelection);
+			cursor = this->textCursor();
+			preUndoSetup();
 
-            QTextEdit::insertFromMimeData(source);
-        }
-    }
-    this->selectRange.currentBlockNo = textCursor().blockNumber();
-    this->selectRange.currentposInBlock = textCursor().positionInBlock();
+			QTextEdit::insertFromMimeData(source);
+		}
+	}
+	this->selectRange.currentBlockNo = textCursor().blockNumber();
+	this->selectRange.currentposInBlock = textCursor().positionInBlock();
 
-    emit saveRawDocument();
-    postUndoSetup();
-    emit fileSaveRaw();
-    emit applyAllMkData(this->textCursor().blockNumber());
+	emit saveRawDocument();
+	postUndoSetup();
+	emit fileSaveRaw();
+	emit applyAllMkData(this->textCursor().blockNumber());
 
-    cursor = this->textCursor();
-    QTextBlock target =
-        this->document()->findBlockByNumber(this->selectRange.currentBlockNo);
-    if (!target.isValid())
-        target = this->document()->lastBlock();
-    int newPosition =
-        clampDocPos(this->document(),
-                    target.position() + this->selectRange.currentposInBlock);
-    cursor.setPosition(newPosition);
-    this->setTextCursor(cursor);
+	cursor = this->textCursor();
+	QTextBlock target =
+	    this->document()->findBlockByNumber(this->selectRange.currentBlockNo);
+	if (!target.isValid())
+		target = this->document()->lastBlock();
+	int newPosition =
+	    clampDocPos(this->document(),
+		            target.position() + this->selectRange.currentposInBlock);
+	cursor.setPosition(newPosition);
+	this->setTextCursor(cursor);
 
-    this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
-    if (!isTextCursorVisible())
-    {
-        this->ensureCursorVisible();
-    }
+	this->verticalScrollBar()->setSliderPosition(undoSnapshot.scrollValue);
+	if (!isTextCursorVisible())
+	{
+		this->ensureCursorVisible();
+	}
 
-    connectSignals(true);
+	connectSignals(true);
 }
 
-void MkEdit::mousePressEvent(QMouseEvent *e)
+void MkEdit::mousePressEvent(QMouseEvent* e)
 {
-    if (e->button() == Qt::RightButton && !this->textCursor().hasSelection())
-    {
-        const QPoint pos = e->position().toPoint();
-        this->setTextCursor(this->cursorForPosition(pos));
-    }
+	if (e->button() == Qt::RightButton && !this->textCursor().hasSelection())
+	{
+		const QPoint pos = e->position().toPoint();
+		this->setTextCursor(this->cursorForPosition(pos));
+	}
 
-    if (!isMouseOnCheckBox(e))
-    {
-        if (e->button() == Qt::LeftButton)
-        {
-            selectRange.isFirstMousePress = true;
-        }
+	if (!isMouseOnCheckBox(e))
+	{
+		if (e->button() == Qt::LeftButton)
+		{
+			selectRange.isFirstMousePress = true;
+		}
 
-        bool selectionState = textCursor().hasSelection();
-        isCursorChangedHandleTriggered = false;
-        QTextEdit::mousePressEvent(e);
-        if (selectionState != textCursor().hasSelection() &&
-            !isCursorChangedHandleTriggered)
-        {
-            cursorPositionChangedHandle();
-        }
-    }
+		bool selectionState = textCursor().hasSelection();
+		isCursorChangedHandleTriggered = false;
+		QTextEdit::mousePressEvent(e);
+		if (selectionState != textCursor().hasSelection() &&
+		    !isCursorChangedHandleTriggered)
+		{
+			cursorPositionChangedHandle();
+		}
+	}
 }
 
-void MkEdit::mouseMoveEvent(QMouseEvent *e)
+void MkEdit::mouseMoveEvent(QMouseEvent* e)
 {
-    QTextEdit::mouseMoveEvent(e);
+	QTextEdit::mouseMoveEvent(e);
 
-    const QPoint pointer = e->position().toPoint();
-    updateHoveredTableRow(pointer);
+	const QPoint pointer = e->position().toPoint();
+	updateHoveredTableRow(pointer);
 
-    QTextDocument *doc = this->document();
-    MkTextDocument *mkDoc = dynamic_cast<MkTextDocument *>(doc);
-    QFontMetrics metrics(this->currentFont());
+	QTextDocument* doc = this->document();
+	MkTextDocument* mkDoc = dynamic_cast<MkTextDocument*>(doc);
+	QFontMetrics metrics(this->currentFont());
 
-    if (nullptr == mkDoc)
-    {
-        this->viewport()->setCursor(Qt::CursorShape::IBeamCursor);
-        return;
-    }
+	if (nullptr == mkDoc)
+	{
+		this->viewport()->setCursor(Qt::CursorShape::IBeamCursor);
+		return;
+	}
 
-    int width = metrics.horizontalAdvance(CHECKED_PIC);
-    int last = this->document()->lastBlock().position() +
-               this->document()->lastBlock().length();
+	int width = metrics.horizontalAdvance(CHECKED_PIC);
+	int last = this->document()->lastBlock().position() +
+	           this->document()->lastBlock().length();
 
-    QTextCursor cursor(this->textCursor());
-    QRect rect;
-    int checkPos;
-    for (auto it = mkDoc->checkMarkPosBegin(); it != mkDoc->checkMarkPosEnd();
-         it++)
-    {
-        checkPos = this->document()->findBlockByNumber((*it).first).position() +
-                   (*it).second;
-        if ((checkPos > last))
-        {
-            continue;
-        }
-        cursor.setPosition(checkPos);
-        rect = this->cursorRect(cursor);
-        rect.setWidth(width);
-        if (rect.contains(pointer))
-        {
-            this->viewport()->setCursor(Qt::CursorShape::PointingHandCursor);
-            return;
-        }
-    }
+	QTextCursor cursor(this->textCursor());
+	QRect rect;
+	int checkPos;
+	for (auto it = mkDoc->checkMarkPosBegin(); it != mkDoc->checkMarkPosEnd();
+	     it++)
+	{
+		checkPos = this->document()->findBlockByNumber((*it).first).position() +
+		           (*it).second;
+		if ((checkPos > last))
+		{
+			continue;
+		}
+		cursor.setPosition(checkPos);
+		rect = this->cursorRect(cursor);
+		rect.setWidth(width);
+		if (rect.contains(pointer))
+		{
+			this->viewport()->setCursor(Qt::CursorShape::PointingHandCursor);
+			return;
+		}
+	}
 
-    int linkTextWidth = 0;
-    int linkStart, linkEnd;
+	int linkTextWidth = 0;
+	int linkStart, linkEnd;
 
-    for (auto it = mkDoc->linkPosBegin(); it != mkDoc->linkPosEnd(); ++it)
-    {
-        linkStart =
-            this->document()->findBlockByNumber(std::get<0>(*it)).position() +
-            std::get<1>(*it);
-        linkEnd =
-            this->document()->findBlockByNumber(std::get<0>(*it)).position() +
-            std::get<2>(*it);
+	for (auto it = mkDoc->linkPosBegin(); it != mkDoc->linkPosEnd(); ++it)
+	{
+		linkStart =
+		    this->document()->findBlockByNumber(std::get<0>(*it)).position() +
+		    std::get<1>(*it);
+		linkEnd =
+		    this->document()->findBlockByNumber(std::get<0>(*it)).position() +
+		    std::get<2>(*it);
 
-        if (linkStart > last || linkEnd > last)
-        {
-            continue;
-        }
-        cursor.setPosition(linkStart);
+		if (linkStart > last || linkEnd > last)
+		{
+			continue;
+		}
+		cursor.setPosition(linkStart);
 
-        const QString *linkTitle = std::get<3>(*it);
-        if (linkTitle && !linkTitle->isEmpty())
-        {
-            linkTextWidth = metrics.horizontalAdvance(*linkTitle);
-            rect = this->cursorRect(cursor);
-            rect.setWidth(linkTextWidth);
-            if (rect.contains(pointer))
-            {
-                this->viewport()->setCursor(
-                    Qt::CursorShape::PointingHandCursor);
-                return;
-            }
-        }
-    }
+		const QString* linkTitle = std::get<3>(*it);
+		if (linkTitle && !linkTitle->isEmpty())
+		{
+			linkTextWidth = metrics.horizontalAdvance(*linkTitle);
+			rect = this->cursorRect(cursor);
+			rect.setWidth(linkTextWidth);
+			if (rect.contains(pointer))
+			{
+				this->viewport()->setCursor(
+				    Qt::CursorShape::PointingHandCursor);
+				return;
+			}
+		}
+	}
 
-    this->viewport()->setCursor(Qt::CursorShape::IBeamCursor);
+	this->viewport()->setCursor(Qt::CursorShape::IBeamCursor);
 }
 
-void MkEdit::mouseDoubleClickEvent(QMouseEvent *e)
+void MkEdit::mouseDoubleClickEvent(QMouseEvent* e)
 {
-    if (!isMouseOnCheckBox(e))
-    {
-        QTextEdit::mouseDoubleClickEvent(e);
-    }
+	if (!isMouseOnCheckBox(e))
+	{
+		QTextEdit::mouseDoubleClickEvent(e);
+	}
 }
 
-void MkEdit::dragEnterEvent(QDragEnterEvent *e) {}
+void MkEdit::dragEnterEvent(QDragEnterEvent* e) {}
 
-void MkEdit::leaveEvent(QEvent *e)
+void MkEdit::leaveEvent(QEvent* e)
 {
-    clearHoveredTableRow();
-    QTextEdit::leaveEvent(e);
+	clearHoveredTableRow();
+	QTextEdit::leaveEvent(e);
 }
 
 QColor MkEdit::getTypeColor() const { return syntaxColor.type; }
@@ -1496,238 +1497,243 @@ QColor MkEdit::getKeywordColor() const { return syntaxColor.keyword; }
 
 QColor MkEdit::getSearchMatchColor() const { return syntaxColor.searchMatch; }
 
-void MkEdit::setTypeColor(const QColor &color) { syntaxColor.type = color; }
+void MkEdit::setTypeColor(const QColor& color) { syntaxColor.type = color; }
 
-void MkEdit::setMethodColor(const QColor &color) { syntaxColor.method = color; }
+void MkEdit::setMethodColor(const QColor& color) { syntaxColor.method = color; }
 
-void MkEdit::setArgumentColor(const QColor &color)
+void MkEdit::setArgumentColor(const QColor& color)
 {
-    syntaxColor.argument = color;
+	syntaxColor.argument = color;
 }
 
-void MkEdit::setCommentColor(const QColor &color)
+void MkEdit::setCommentColor(const QColor& color)
 {
-    syntaxColor.comment = color;
+	syntaxColor.comment = color;
 }
 
-void MkEdit::setQuoteColor(const QColor &color) { syntaxColor.quote = color; }
+void MkEdit::setQuoteColor(const QColor& color) { syntaxColor.quote = color; }
 
-void MkEdit::setSearchMatchColor(const QColor &color)
+void MkEdit::setSearchMatchColor(const QColor& color)
 {
-    syntaxColor.searchMatch = color;
+	syntaxColor.searchMatch = color;
 }
 
-void MkEdit::setKeywordColor(const QColor &color)
+void MkEdit::setKeywordColor(const QColor& color)
 {
-    syntaxColor.keyword = color;
-    emit syntaxColorUpdate(syntaxColor);
+	syntaxColor.keyword = color;
+	emit syntaxColorUpdate(syntaxColor);
 }
 
-void MkEdit::setDocument(QTextDocument *document)
+void MkEdit::setDocument(QTextDocument* document)
 {
-    disconnectSignals(true);
-    QTextEdit::setDocument(document);
-    connectSignals(true);
+	disconnectSignals(true);
+	QTextEdit::setDocument(document);
+	connectSignals(true);
 
-    if (auto *mkDoc = dynamic_cast<MkTextDocument *>(document))
-        mkDoc->setMarkdownPalette(palette);
+	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(document))
+		mkDoc->setMarkdownPalette(palette);
 }
 
 QString MkEdit::rawPlainText() const
 {
-    MkTextDocument *mkDoc = dynamic_cast<MkTextDocument *>(this->document());
-    if (nullptr == mkDoc)
-    {
-        return QTextEdit::toPlainText();
-    }
-    return mkDoc->rawText();
+	MkTextDocument* mkDoc = dynamic_cast<MkTextDocument*>(this->document());
+	if (nullptr == mkDoc)
+	{
+		return QTextEdit::toPlainText();
+	}
+	return mkDoc->rawText();
 }
 
 void MkEdit::setMkState(bool enable)
 {
-    if (enable)
-    {
-        disableMarkdown.setText("Disable Markdown");
-        emit setMarkdownStatus(true);
-    }
-    else
-    {
-        disableMarkdown.setText("Enable Markdown");
-        emit setMarkdownStatus(false);
-    }
+	if (enable)
+	{
+		disableMarkdown.setText("Disable Markdown");
+		emit setMarkdownStatus(true);
+	}
+	else
+	{
+		disableMarkdown.setText("Enable Markdown");
+		emit setMarkdownStatus(false);
+	}
 }
 
-void MkEdit::setFont(const QFont &font)
+void MkEdit::setFont(const QFont& font)
 {
-    QFont menuFont = font;
-    menuFont.setPointSize(10);
-    undoAction.setFont(menuFont);
-    redoAction.setFont(menuFont);
-    copyTextAction.setFont(menuFont);
-    pasteTextAction.setFont(menuFont);
-    deleteTextAction.setFont(menuFont);
-    selectAllAction.setFont(menuFont);
-    selectBlockAction.setFont(menuFont);
-    disableMarkdown.setFont(menuFont);
-    lineWrapAction.setFont(menuFont);
+	QFont menuFont = font;
+	menuFont.setPointSize(10);
+	undoAction.setFont(menuFont);
+	redoAction.setFont(menuFont);
+	copyTextAction.setFont(menuFont);
+	pasteTextAction.setFont(menuFont);
+	deleteTextAction.setFont(menuFont);
+	selectAllAction.setFont(menuFont);
+	selectBlockAction.setFont(menuFont);
+	disableMarkdown.setFont(menuFont);
+	lineWrapAction.setFont(menuFont);
 
-    QTextEdit::setFont(font);
+	QTextEdit::setFont(font);
 
-    // Re-measure table columns for the new font metrics.
-    if (auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document()))
-        mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
+	// Re-measure table columns for the new font metrics.
+	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
+		mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
 }
 
 void MkEdit::fileSaveHandle() { fileSaveWithScroll(); }
 
 void MkEdit::disableMarkdownInternal()
 {
-    QSettings settings("Remini", "Remini");
-    bool markdownStatus = settings.value(QString::fromLatin1(SettingsKeys::MarkdownEnabled), true).toBool();
-    setMkState(!markdownStatus);
-    settings.setValue(QString::fromLatin1(SettingsKeys::MarkdownEnabled), !markdownStatus);
+	QSettings settings("Remini", "Remini");
+	bool markdownStatus =
+	    settings.value(QString::fromLatin1(SettingsKeys::MarkdownEnabled), true)
+	        .toBool();
+	setMkState(!markdownStatus);
+	settings.setValue(QString::fromLatin1(SettingsKeys::MarkdownEnabled),
+	                  !markdownStatus);
 }
 
 void MkEdit::lineWrapHandler()
 {
-    if ("Enable line-wrap" == lineWrapAction.text())
-    {
-        this->setLineWrapMode(QTextEdit::WidgetWidth);
-        lineWrapAction.setText("Disable line-wrap");
-    }
-    else
-    {
-        this->setLineWrapMode(QTextEdit::NoWrap);
-        lineWrapAction.setText("Enable line-wrap");
-    }
+	if ("Enable line-wrap" == lineWrapAction.text())
+	{
+		this->setLineWrapMode(QTextEdit::WidgetWidth);
+		lineWrapAction.setText("Disable line-wrap");
+	}
+	else
+	{
+		this->setLineWrapMode(QTextEdit::NoWrap);
+		lineWrapAction.setText("Enable line-wrap");
+	}
 }
 
-void MkEdit::setLineWrap(bool enable){
-    if (enable)
-    {
-        this->setLineWrapMode(QTextEdit::WidgetWidth);
-        lineWrapAction.setText("Disable line-wrap");
-    }
-    else
-    {
-        this->setLineWrapMode(QTextEdit::NoWrap);
-        lineWrapAction.setText("Enable line-wrap");
-    }
+void MkEdit::setLineWrap(bool enable)
+{
+	if (enable)
+	{
+		this->setLineWrapMode(QTextEdit::WidgetWidth);
+		lineWrapAction.setText("Disable line-wrap");
+	}
+	else
+	{
+		this->setLineWrapMode(QTextEdit::NoWrap);
+		lineWrapAction.setText("Enable line-wrap");
+	}
 }
 
 void MkEdit::cursorPositionChangedHandle()
 {
-    isCursorChangedHandleTriggered = true;
-    QTextCursor cursor = this->textCursor();
+	isCursorChangedHandleTriggered = true;
+	QTextCursor cursor = this->textCursor();
 
-    if (selectRange.isFirstMousePress && !isShiftKeyPressed)
-    {
-        isCalcuatedForStartPos = false;
-        selectRange.isFirstMousePress = false;
-        if (!cursor.hasSelection())
-        {
-            selectRange.selectionFirstStartBlock = cursor.blockNumber();
-            selectRange.selectionFirstStartPosInBlock =
-                cursor.positionInBlock();
-        }
-        selectRange.selectionEndBlock = selectRange.selectionFirstStartBlock;
-        selectRange.selectionEndPosInBlock =
-            selectRange.selectionFirstStartPosInBlock;
-    }
+	if (selectRange.isFirstMousePress && !isShiftKeyPressed)
+	{
+		isCalcuatedForStartPos = false;
+		selectRange.isFirstMousePress = false;
+		if (!cursor.hasSelection())
+		{
+			selectRange.selectionFirstStartBlock = cursor.blockNumber();
+			selectRange.selectionFirstStartPosInBlock =
+			    cursor.positionInBlock();
+		}
+		selectRange.selectionEndBlock = selectRange.selectionFirstStartBlock;
+		selectRange.selectionEndPosInBlock =
+		    selectRange.selectionFirstStartPosInBlock;
+	}
 
-    if (!cursor.hasSelection())
-    {
-        selectRange.hasSelection = false;
-        selectRange.currentBlockNo = cursor.blockNumber();
-        selectRange.currentposInBlock = cursor.positionInBlock();
+	if (!cursor.hasSelection())
+	{
+		selectRange.hasSelection = false;
+		selectRange.currentBlockNo = cursor.blockNumber();
+		selectRange.currentposInBlock = cursor.positionInBlock();
 
-        selectRange.selectionEndBlock = selectRange.selectionFirstStartBlock;
-        selectRange.selectionEndPosInBlock =
-            selectRange.selectionFirstStartPosInBlock;
-    }
-    else
-    {
-        selectRange.hasSelection = true;
-        selectRange.selectionEndBlock = cursor.blockNumber();
-        selectRange.selectionEndPosInBlock = cursor.positionInBlock();
-    }
+		selectRange.selectionEndBlock = selectRange.selectionFirstStartBlock;
+		selectRange.selectionEndPosInBlock =
+		    selectRange.selectionFirstStartPosInBlock;
+	}
+	else
+	{
+		selectRange.hasSelection = true;
+		selectRange.selectionEndBlock = cursor.blockNumber();
+		selectRange.selectionEndPosInBlock = cursor.positionInBlock();
+	}
 
-    Connector connector(
-        std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
-        std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
-    emit cursorPosChanged(&selectRange, this->isReadOnly());
-    postCursorPosChangedSignal();
+	Connector connector(
+	    std::bind(&MkEdit::disconnectSignals, this, std::placeholders::_1),
+	    std::bind(&MkEdit::connectSignals, this, std::placeholders::_1));
+	emit cursorPosChanged(&selectRange, this->isReadOnly());
+	postCursorPosChangedSignal();
 }
 
-void MkEdit::setMarkdownPalette(const MarkdownPalette &newPalette)
+void MkEdit::setMarkdownPalette(const MarkdownPalette& newPalette)
 {
-    palette = newPalette;
+	palette = newPalette;
 
-    tableGridPen.setColor(palette.tableGrid);
-    hoverRowBrush = QBrush(palette.hoverRow);
-    hoverRowPen.setColor(palette.hoverRow);
+	tableGridPen.setColor(palette.tableGrid);
+	hoverRowBrush = QBrush(palette.hoverRow);
+	hoverRowPen.setColor(palette.hoverRow);
 
-    // Rendered colours are baked into character formats, so the document has
-    // to be re-rendered for the new theme to take effect.
-    if (auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document()))
-    {
-        mkDoc->setMarkdownPalette(palette);
-        mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
-    }
+	// Rendered colours are baked into character formats, so the document has
+	// to be re-rendered for the new theme to take effect.
+	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
+	{
+		mkDoc->setMarkdownPalette(palette);
+		mkDoc->applyAllMkDataHandle(this->textCursor().blockNumber());
+	}
 
-    this->viewport()->update();
+	this->viewport()->update();
 }
 
-const MarkdownPalette &MkEdit::markdownPalette() const { return palette; }
+const MarkdownPalette& MkEdit::markdownPalette() const { return palette; }
 
 void MkEdit::setTableHoverMode(int mode)
 {
-    tableHover = qBound(0, mode, 2);
-    tableHoverAction.setChecked(tableHover == 2);
+	tableHover = qBound(0, mode, 2);
+	tableHoverAction.setChecked(tableHover == 2);
 
-    QSettings settings("Remini", "Remini");
-    settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode), tableHover);
+	QSettings settings("Remini", "Remini");
+	settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode),
+	                  tableHover);
 
-    if (auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document()))
-        mkDoc->setHoverWholeTable(tableHover == 2);
+	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
+		mkDoc->setHoverWholeTable(tableHover == 2);
 
-    if (tableHover == 0)
-    {
-        clearHoveredTableRow();
-    }
-    else if (this->underMouse())
-    {
-        updateHoveredTableRow(
-            this->viewport()->mapFromGlobal(QCursor::pos()));
-    }
+	if (tableHover == 0)
+	{
+		clearHoveredTableRow();
+	}
+	else if (this->underMouse())
+	{
+		updateHoveredTableRow(this->viewport()->mapFromGlobal(QCursor::pos()));
+	}
 }
 
 int MkEdit::tableHoverMode() const { return tableHover; }
 
-int MkEdit::tableRowAt(const QPoint &viewportPos) const
+int MkEdit::tableRowAt(const QPoint& viewportPos) const
 {
-    const QTextCursor cursor = this->cursorForPosition(viewportPos);
-    const QTextBlock block = cursor.block();
-    if (!block.isValid())
-        return -1;
+	const QTextCursor cursor = this->cursorForPosition(viewportPos);
+	const QTextBlock block = cursor.block();
+	if (!block.isValid())
+		return -1;
 
-    return dynamic_cast<TableData *>(block.userData()) ? block.blockNumber()
-                                                       : -1;
+	return dynamic_cast<TableData*>(block.userData()) ? block.blockNumber()
+	                                                  : -1;
 }
 
-namespace {
+namespace
+{
 
 // Viewport rectangle occupied by one block.
-QRect blockViewportRect(const QTextEdit &edit, const QTextBlock &block)
+QRect blockViewportRect(const QTextEdit& edit, const QTextBlock& block)
 {
-    if (!block.isValid())
-        return QRect();
+	if (!block.isValid())
+		return QRect();
 
-    const QRectF bounding =
-        edit.document()->documentLayout()->blockBoundingRect(block);
-    const QPoint topLeft = edit.cursorRect(QTextCursor(block)).topLeft();
-    return QRect(topLeft, QSize(qMax(1, int(bounding.width())),
-                                qMax(1, int(bounding.height()))));
+	const QRectF bounding =
+	    edit.document()->documentLayout()->blockBoundingRect(block);
+	const QPoint topLeft = edit.cursorRect(QTextCursor(block)).topLeft();
+	return QRect(topLeft, QSize(qMax(1, int(bounding.width())),
+	                            qMax(1, int(bounding.height()))));
 }
 
 }  // namespace
@@ -1735,46 +1741,46 @@ QRect blockViewportRect(const QTextEdit &edit, const QTextBlock &block)
 // NOTE(limit): revealing a row swaps tabs for pipes, so the row's width changes
 // while it is revealed. The pointer is therefore tracked with hysteresis (stay
 // on the current row while it still contains the pointer) instead of a pure
-// hit-test. Making the geometry stable would require rendering the source row in
-// a fixed-width overlay.
+// hit-test. Making the geometry stable would require rendering the source row
+// in a fixed-width overlay.
 // TODO(remini): add a hover debounce delay if fast mouse movement over large
 // tables causes visible re-layout churn.
-void MkEdit::updateHoveredTableRow(const QPoint &viewportPos)
+void MkEdit::updateHoveredTableRow(const QPoint& viewportPos)
 {
-    if (tableHover == 0)
-        return;
+	if (tableHover == 0)
+		return;
 
-    auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document());
-    if (!mkDoc)
-        return;
+	auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document());
+	if (!mkDoc)
+		return;
 
-    // Hysteresis: revealing a row changes its height, so recomputing the row
-    // from the pointer alone would oscillate. Stay on the current row while the
-    // pointer is still inside it.
-    if (hoveredTableRow >= 0 &&
-        blockViewportRect(*this,
-                          this->document()->findBlockByNumber(hoveredTableRow))
-            .contains(viewportPos))
-    {
-        return;
-    }
+	// Hysteresis: revealing a row changes its height, so recomputing the row
+	// from the pointer alone would oscillate. Stay on the current row while the
+	// pointer is still inside it.
+	if (hoveredTableRow >= 0 &&
+	    blockViewportRect(*this,
+	                      this->document()->findBlockByNumber(hoveredTableRow))
+	        .contains(viewportPos))
+	{
+		return;
+	}
 
-    const int row = tableRowAt(viewportPos);
-    if (row == hoveredTableRow)
-        return;
+	const int row = tableRowAt(viewportPos);
+	if (row == hoveredTableRow)
+		return;
 
-    hoveredTableRow = row;
-    mkDoc->setHoveredBlock(row);
-    this->viewport()->update();
+	hoveredTableRow = row;
+	mkDoc->setHoveredBlock(row);
+	this->viewport()->update();
 }
 
 void MkEdit::clearHoveredTableRow()
 {
-    if (hoveredTableRow < 0)
-        return;
+	if (hoveredTableRow < 0)
+		return;
 
-    hoveredTableRow = -1;
-    if (auto *mkDoc = dynamic_cast<MkTextDocument *>(this->document()))
-        mkDoc->setHoveredBlock(-1);
-    this->viewport()->update();
+	hoveredTableRow = -1;
+	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
+		mkDoc->setHoveredBlock(-1);
+	this->viewport()->update();
 }

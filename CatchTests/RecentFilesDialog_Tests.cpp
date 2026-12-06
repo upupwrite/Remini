@@ -37,187 +37,187 @@
 
 TEST_CASE("selection when list is empty", "[RecentFilesDialog]")
 {
-    const int expectedRow = -1;
+	const int expectedRow = -1;
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    dialog->show();
+	dialog->show();
 
-    // Empty list: show() takes neither branch, so the current row stays
-    // at the QListWidget default of -1.
-    REQUIRE(listPtr->currentRow() == expectedRow);
+	// Empty list: show() takes neither branch, so the current row stays
+	// at the QListWidget default of -1.
+	REQUIRE(listPtr->currentRow() == expectedRow);
 
-    // No delete: the dialog owns listPtr from construction onwards.
+	// No delete: the dialog owns listPtr from construction onwards.
 }
 
 TEST_CASE("selection in 2nd item test", "[RecentFilesDialog]")
 {
-    const int expectedRow = 1;
+	const int expectedRow = 1;
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    listPtr->addItem("text1.txt");
-    listPtr->addItem("test2.txt");
-    dialog->show();
+	listPtr->addItem("text1.txt");
+	listPtr->addItem("test2.txt");
+	dialog->show();
 
-    // More than 1 item -> show() selects row 1.
-    REQUIRE(listPtr->currentRow() == expectedRow);
+	// More than 1 item -> show() selects row 1.
+	REQUIRE(listPtr->currentRow() == expectedRow);
 }
 
 TEST_CASE("selection in 2nd item and correct path test", "[RecentFilesDialog]")
 {
-    const QString expectedPath("path.txt");
+	const QString expectedPath("path.txt");
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    listPtr->addItem("text1.txt");
-    listPtr->addItem(expectedPath);
-    dialog->show();
+	listPtr->addItem("text1.txt");
+	listPtr->addItem(expectedPath);
+	dialog->show();
 
-    REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
+	REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
 }
 
 TEST_CASE("selection in 1st item and correct path test", "[RecentFilesDialog]")
 {
-    const QString expectedPath("path.txt");
+	const QString expectedPath("path.txt");
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    listPtr->addItem(expectedPath);  // row 0
-    listPtr->addItem("text2.txt");   // row 1
-    dialog->show();                  // selects row 1
+	listPtr->addItem(expectedPath);  // row 0
+	listPtr->addItem("text2.txt");   // row 1
+	dialog->show();                  // selects row 1
 
-    // Ctrl+Tab guarantees delivery to keyPressEvent. Row 1 -> 2 wraps to
-    // row 0, which is expectedPath.
-    QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
+	// Ctrl+Tab guarantees delivery to keyPressEvent. Row 1 -> 2 wraps to
+	// row 0, which is expectedPath.
+	QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
 
-    REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
+	REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
 }
 
 TEST_CASE("adding paths to the list", "[RecentFilesDialog]")
 {
-    const QString expectedPath("path.txt");
+	const QString expectedPath("path.txt");
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    // updateRecentFileHandle inserts at row 0.
-    dialog->updateRecentFileHandle(expectedPath);  // row 0
-    listPtr->addItem("text2.txt");                 // row 1
-    dialog->show();                                // selects row 1
+	// updateRecentFileHandle inserts at row 0.
+	dialog->updateRecentFileHandle(expectedPath);  // row 0
+	listPtr->addItem("text2.txt");                 // row 1
+	dialog->show();                                // selects row 1
 
-    QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
-    // Row 1 -> 2 wraps to row 0, which is expectedPath.
+	QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
+	// Row 1 -> 2 wraps to row 0, which is expectedPath.
 
-    REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
+	REQUIRE(dialog->getCurrentRelativeFile() == expectedPath);
 }
 
 TEST_CASE("adding path to the dialog using slots", "[RecentFilesDialog]")
 {
-    const QString item1 = "test1.txt";
+	const QString item1 = "test1.txt";
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    dialog->updateRecentFileHandle(item1);
-    dialog->show();
+	dialog->updateRecentFileHandle(item1);
+	dialog->show();
 
-    REQUIRE(dialog->getCurrentRelativeFile() == item1);
+	REQUIRE(dialog->getCurrentRelativeFile() == item1);
 }
 
 TEST_CASE("adding 2 paths to the dialog using slots with show()",
           "[RecentFilesDialog]")
 {
-    const QString item1 = "test1.txt";
-    const QString item2 = "test2.txt";
+	const QString item1 = "test1.txt";
+	const QString item2 = "test2.txt";
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    // FIX: the original test declared item2 but never inserted it, so it
-    // did not match its own name. Add both paths.
-    // After the two inserts the list is [test2.txt, test1.txt].
-    dialog->updateRecentFileHandle(item1);
-    dialog->updateRecentFileHandle(item2);
+	// FIX: the original test declared item2 but never inserted it, so it
+	// did not match its own name. Add both paths.
+	// After the two inserts the list is [test2.txt, test1.txt].
+	dialog->updateRecentFileHandle(item1);
+	dialog->updateRecentFileHandle(item2);
 
-    dialog->show();  // 2 items -> selects row 1, i.e. item1
+	dialog->show();  // 2 items -> selects row 1, i.e. item1
 
-    REQUIRE(dialog->getCurrentRelativeFile() == item1);
+	REQUIRE(dialog->getCurrentRelativeFile() == item1);
 }
 
 TEST_CASE("adding 2 paths to the dialog using slots without show()",
           "[RecentFilesDialog]")
 {
-    const QString item1 = "test1.txt";
-    const QString item2 = "test2.txt";
+	const QString item1 = "test1.txt";
+	const QString item2 = "test2.txt";
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    // updateRecentFileHandle selects row 0 itself. After both inserts the
-    // list is [test2.txt, test1.txt], so row 0 is item2.
-    dialog->updateRecentFileHandle(item1);
-    dialog->updateRecentFileHandle(item2);
+	// updateRecentFileHandle selects row 0 itself. After both inserts the
+	// list is [test2.txt, test1.txt], so row 0 is item2.
+	dialog->updateRecentFileHandle(item1);
+	dialog->updateRecentFileHandle(item2);
 
-    REQUIRE(dialog->getCurrentRelativeFile() == item2);
+	REQUIRE(dialog->getCurrentRelativeFile() == item2);
 }
 
 TEST_CASE("adding more paths to the dialog using slots", "[RecentFilesDialog]")
 {
-    const QString item1 = "test1.txt";
-    const QString item2 = "test2.txt";
-    const QString item3 = "test3.txt";
+	const QString item1 = "test1.txt";
+	const QString item2 = "test2.txt";
+	const QString item3 = "test3.txt";
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    // List after all three inserts: [test3.txt, test2.txt, test1.txt].
-    dialog->updateRecentFileHandle(item1);
-    dialog->updateRecentFileHandle(item2);
-    dialog->updateRecentFileHandle(item3);
+	// List after all three inserts: [test3.txt, test2.txt, test1.txt].
+	dialog->updateRecentFileHandle(item1);
+	dialog->updateRecentFileHandle(item2);
+	dialog->updateRecentFileHandle(item3);
 
-    dialog->show();  // selects row 1 = item2
+	dialog->show();  // selects row 1 = item2
 
-    // Ctrl+Tab: row 1 -> row 2 = item1.
-    QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
+	// Ctrl+Tab: row 1 -> row 2 = item1.
+	QTest::keyPress(dialog.data(), Qt::Key_Tab, Qt::ControlModifier);
 
-    REQUIRE(dialog->getCurrentRelativeFile() == item1);
+	REQUIRE(dialog->getCurrentRelativeFile() == item1);
 }
 
 TEST_CASE("cycling back to the last file", "[RecentFilesDialog]")
 {
-    const QString item1 = "test1.txt";
-    const QString item2 = "test2.txt";
-    const QString item3 = "test3.txt";
+	const QString item1 = "test1.txt";
+	const QString item2 = "test2.txt";
+	const QString item3 = "test3.txt";
 
-    QListWidget *listPtr = new QListWidget;
-    QScopedPointer<RecentFilesDialog> dialog(
-        new RecentFilesDialog(nullptr, listPtr));
+	QListWidget* listPtr = new QListWidget;
+	QScopedPointer<RecentFilesDialog> dialog(
+	    new RecentFilesDialog(nullptr, listPtr));
 
-    // List after all three inserts: [test3.txt, test2.txt, test1.txt].
-    dialog->updateRecentFileHandle(item1);
-    dialog->updateRecentFileHandle(item2);
-    dialog->updateRecentFileHandle(item3);
+	// List after all three inserts: [test3.txt, test2.txt, test1.txt].
+	dialog->updateRecentFileHandle(item1);
+	dialog->updateRecentFileHandle(item2);
+	dialog->updateRecentFileHandle(item3);
 
-    dialog->show();  // selects row 1 = item2
+	dialog->show();  // selects row 1 = item2
 
-    QTest::keyPress(dialog.data(), Qt::Key_Tab,
-                    Qt::ControlModifier);  // row 1 -> row 2 = item1
-    QTest::keyPress(dialog.data(), Qt::Key_Tab,
-                    Qt::ControlModifier);  // row 2 -> wraps to row 0 = item3
+	QTest::keyPress(dialog.data(), Qt::Key_Tab,
+	                Qt::ControlModifier);  // row 1 -> row 2 = item1
+	QTest::keyPress(dialog.data(), Qt::Key_Tab,
+	                Qt::ControlModifier);  // row 2 -> wraps to row 0 = item3
 
-    REQUIRE(dialog->getCurrentRelativeFile() == item3);
+	REQUIRE(dialog->getCurrentRelativeFile() == item3);
 }

@@ -9,22 +9,22 @@
 
 class IWindowApi : public QObject
 {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    IWindowApi(){};
-    virtual ~IWindowApi() = default;
-    virtual HHOOK SetWindowsHookExInvoke(int idHook, HOOKPROC lpfn,
-                                         HINSTANCE hmod, DWORD dwThreadId) = 0;
+	IWindowApi() {};
+	virtual ~IWindowApi() = default;
+	virtual HHOOK SetWindowsHookExInvoke(int idHook, HOOKPROC lpfn,
+	                                     HINSTANCE hmod, DWORD dwThreadId) = 0;
 
-    virtual LRESULT CallNextHookExInvoke(HHOOK hhk, int nCode, WPARAM wParam,
-                                         LPARAM lParam) = 0;
+	virtual LRESULT CallNextHookExInvoke(HHOOK hhk, int nCode, WPARAM wParam,
+	                                     LPARAM lParam) = 0;
 
-    virtual BOOL UnhookWindowsHookExInoke(HHOOK hhk) = 0;
+	virtual BOOL UnhookWindowsHookExInoke(HHOOK hhk) = 0;
 
-    virtual WId GetForegroundWindowInvoke() = 0;
+	virtual WId GetForegroundWindowInvoke() = 0;
 
 protected:
-    void cleanUp(){};
+	void cleanUp() {};
 };
 
 #endif  // IWINDOWAPI_H

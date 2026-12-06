@@ -10,27 +10,27 @@
 // carries no pointer back to either side, so both can consume it safely.
 struct SelectRange
 {
-    bool hasSelection = false;
-    bool isCheckBox = false;
-    int arrowBlock = NO_SELECTION_POS;
-    int arrowPosInBlock = NO_SELECTION_POS;
-    int currentposInBlock = NO_SELECTION_POS;
-    int currentBlockNo = NO_SELECTION_POS;
-    int selectionFirstStartBlock = NO_SELECTION_POS;
-    int selectionFirstStartPosInBlock = NO_SELECTION_POS;
-    int selectionEndBlock = NO_SELECTION_POS;
-    int selectionEndPosInBlock = NO_SELECTION_POS;
-    bool isFirstMousePress = false;
-    int scrollValue;
-    std::set<int> hideBlocks;
-    std::set<int> showBlocks;
+	bool hasSelection = false;
+	bool isCheckBox = false;
+	int arrowBlock = NO_SELECTION_POS;
+	int arrowPosInBlock = NO_SELECTION_POS;
+	int currentposInBlock = NO_SELECTION_POS;
+	int currentBlockNo = NO_SELECTION_POS;
+	int selectionFirstStartBlock = NO_SELECTION_POS;
+	int selectionFirstStartPosInBlock = NO_SELECTION_POS;
+	int selectionEndBlock = NO_SELECTION_POS;
+	int selectionEndPosInBlock = NO_SELECTION_POS;
+	bool isFirstMousePress = false;
+	int scrollValue;
+	std::set<int> hideBlocks;
+	std::set<int> showBlocks;
 };
 
 struct RawBlockInfo
 {
-    bool hasSelection = false;
-    int rawFirstBlock = NO_SELECTION_POS;
-    int rawEndBlock = NO_SELECTION_POS;
+	bool hasSelection = false;
+	int rawFirstBlock = NO_SELECTION_POS;
+	int rawEndBlock = NO_SELECTION_POS;
 };
 
 #endif  // SELECTRANGE_H

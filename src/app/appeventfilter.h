@@ -7,17 +7,17 @@
 
 class AppEventFilter : public QObject
 {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    explicit AppEventFilter(QObject *parent = nullptr);
+	explicit AppEventFilter(QObject* parent = nullptr);
 
-    bool eventFilter(QObject *obj, QEvent *event) override;
+	bool eventFilter(QObject* obj, QEvent* event) override;
 
 signals:
-    void openRecentFiles(bool show);
+	void openRecentFiles(bool show);
 
 private:
-    bool altPressed;
+	bool altPressed;
 };
 
 #endif  // APPEVENTFILTER_H

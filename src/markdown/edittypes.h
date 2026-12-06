@@ -5,12 +5,12 @@
 // how the pending change should be recorded and later restored.
 enum EditType
 {
-    undoRedo = 0,
-    singleEdit,
-    multiDelete,
-    checkbox,
-    enterPressed,
-    multiEdit,
+	undoRedo = 0,
+	singleEdit,
+	multiDelete,
+	checkbox,
+	enterPressed,
+	multiEdit,
 };
 
 #endif  // EDITTYPES_H

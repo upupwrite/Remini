@@ -43,27 +43,27 @@
 // ===========================================================================
 struct NavigationViewFixture
 {
-    QTemporaryDir tempDir;
-    QFileSystemModel fileModel;
-    NavigationProxyModel proxyModel;
-    NavigationView *view = nullptr;
+	QTemporaryDir tempDir;
+	QFileSystemModel fileModel;
+	NavigationProxyModel proxyModel;
+	NavigationView* view = nullptr;
 
-    explicit NavigationViewFixture(bool editable = true)
-    {
-        REQUIRE(tempDir.isValid());
+	explicit NavigationViewFixture(bool editable = true)
+	{
+		REQUIRE(tempDir.isValid());
 
-        // At least one entry so the tree has something to expand.
-        QDir(tempDir.path()).mkdir(QStringLiteral("subdir"));
+		// At least one entry so the tree has something to expand.
+		QDir(tempDir.path()).mkdir(QStringLiteral("subdir"));
 
-        view = new NavigationView(nullptr, editable);
+		view = new NavigationView(nullptr, editable);
 
-        fileModel.setRootPath(tempDir.path());
-        proxyModel.setSourceModel(&fileModel);
-        view->setModel(&proxyModel);
-        view->setRootIndex(proxyModel.setRootIndexFromPath(tempDir.path()));
-    }
+		fileModel.setRootPath(tempDir.path());
+		proxyModel.setSourceModel(&fileModel);
+		view->setModel(&proxyModel);
+		view->setRootIndex(proxyModel.setRootIndexFromPath(tempDir.path()));
+	}
 
-    ~NavigationViewFixture() { delete view; }
+	~NavigationViewFixture() { delete view; }
 };
 
 // ===========================================================================
@@ -71,35 +71,35 @@ struct NavigationViewFixture
 // ===========================================================================
 TEST_CASE("NavigationView Add file Test", "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int createFileCalls = 0;
-    QModelIndex receivedIndex;
-    QString receivedName;
+	int createFileCalls = 0;
+	QModelIndex receivedIndex;
+	QString receivedName;
 
-    QObject::connect(&view, &NavigationView::createFile,
-                     [&](QModelIndex &index, QString &name)
-                     {
-                         ++createFileCalls;
-                         receivedIndex = index;
-                         receivedName = name;
-                     });
+	QObject::connect(&view, &NavigationView::createFile,
+	                 [&](QModelIndex& index, QString& name)
+	                 {
+		                 ++createFileCalls;
+		                 receivedIndex = index;
+		                 receivedName = name;
+	                 });
 
-    int emptySearchCalls = 0;
-    QObject::connect(&view, &NavigationView::emptySearch,
-                     [&]() { ++emptySearchCalls; });
+	int emptySearchCalls = 0;
+	QObject::connect(&view, &NavigationView::emptySearch,
+	                 [&]() { ++emptySearchCalls; });
 
-    view.addFile();
+	view.addFile();
 
-    // With no model attached, lastClickedIndex is invalid. addFile() must
-    // still emit createFile exactly once, with an invalid index and an
-    // empty default name (the receiver is expected to fill both in).
-    REQUIRE(createFileCalls == 1);
-    REQUIRE_FALSE(receivedIndex.isValid());
-    REQUIRE(receivedName.isEmpty());
+	// With no model attached, lastClickedIndex is invalid. addFile() must
+	// still emit createFile exactly once, with an invalid index and an
+	// empty default name (the receiver is expected to fill both in).
+	REQUIRE(createFileCalls == 1);
+	REQUIRE_FALSE(receivedIndex.isValid());
+	REQUIRE(receivedName.isEmpty());
 
-    // addFile() always clears the search box first.
-    REQUIRE(emptySearchCalls == 1);
+	// addFile() always clears the search box first.
+	REQUIRE(emptySearchCalls == 1);
 }
 
 // ===========================================================================
@@ -107,30 +107,30 @@ TEST_CASE("NavigationView Add file Test", "[NavigationView]")
 // ===========================================================================
 TEST_CASE("NavigationView Add folder Test", "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int createFolderCalls = 0;
-    QModelIndex receivedIndex;
-    QString receivedName;
+	int createFolderCalls = 0;
+	QModelIndex receivedIndex;
+	QString receivedName;
 
-    QObject::connect(&view, &NavigationView::createFolder,
-                     [&](QModelIndex &index, QString &name)
-                     {
-                         ++createFolderCalls;
-                         receivedIndex = index;
-                         receivedName = name;
-                     });
+	QObject::connect(&view, &NavigationView::createFolder,
+	                 [&](QModelIndex& index, QString& name)
+	                 {
+		                 ++createFolderCalls;
+		                 receivedIndex = index;
+		                 receivedName = name;
+	                 });
 
-    int emptySearchCalls = 0;
-    QObject::connect(&view, &NavigationView::emptySearch,
-                     [&]() { ++emptySearchCalls; });
+	int emptySearchCalls = 0;
+	QObject::connect(&view, &NavigationView::emptySearch,
+	                 [&]() { ++emptySearchCalls; });
 
-    view.addFolder();
+	view.addFolder();
 
-    REQUIRE(createFolderCalls == 1);
-    REQUIRE_FALSE(receivedIndex.isValid());
-    REQUIRE(receivedName.isEmpty());
-    REQUIRE(emptySearchCalls == 1);
+	REQUIRE(createFolderCalls == 1);
+	REQUIRE_FALSE(receivedIndex.isValid());
+	REQUIRE(receivedName.isEmpty());
+	REQUIRE(emptySearchCalls == 1);
 }
 
 // ===========================================================================
@@ -139,15 +139,15 @@ TEST_CASE("NavigationView Add folder Test", "[NavigationView]")
 TEST_CASE("NavigationView setVaultHandler emits setVaultPath",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int setVaultPathCalls = 0;
-    QObject::connect(&view, &NavigationView::setVaultPath,
-                     [&]() { ++setVaultPathCalls; });
+	int setVaultPathCalls = 0;
+	QObject::connect(&view, &NavigationView::setVaultPath,
+	                 [&]() { ++setVaultPathCalls; });
 
-    view.setVaultHandler();
+	view.setVaultHandler();
 
-    REQUIRE(setVaultPathCalls == 1);
+	REQUIRE(setVaultPathCalls == 1);
 }
 
 // ===========================================================================
@@ -156,15 +156,15 @@ TEST_CASE("NavigationView setVaultHandler emits setVaultPath",
 TEST_CASE("NavigationView openFileFolder emits openLocation",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int openLocationCalls = 0;
-    QObject::connect(&view, &NavigationView::openLocation,
-                     [&](QModelIndex &) { ++openLocationCalls; });
+	int openLocationCalls = 0;
+	QObject::connect(&view, &NavigationView::openLocation,
+	                 [&](QModelIndex&) { ++openLocationCalls; });
 
-    view.openFileFolder();
+	view.openFileFolder();
 
-    REQUIRE(openLocationCalls == 1);
+	REQUIRE(openLocationCalls == 1);
 }
 
 // ===========================================================================
@@ -173,15 +173,15 @@ TEST_CASE("NavigationView openFileFolder emits openLocation",
 TEST_CASE("NavigationView copyFileFolderPath emits copyFolderFilePath",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int copyCalls = 0;
-    QObject::connect(&view, &NavigationView::copyFolderFilePath,
-                     [&](QModelIndex &) { ++copyCalls; });
+	int copyCalls = 0;
+	QObject::connect(&view, &NavigationView::copyFolderFilePath,
+	                 [&](QModelIndex&) { ++copyCalls; });
 
-    view.copyFileFolderPath();
+	view.copyFileFolderPath();
 
-    REQUIRE(copyCalls == 1);
+	REQUIRE(copyCalls == 1);
 }
 
 // ===========================================================================
@@ -190,18 +190,18 @@ TEST_CASE("NavigationView copyFileFolderPath emits copyFolderFilePath",
 TEST_CASE("NavigationView renameFile with no current index does nothing",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int renameCalls = 0;
-    QObject::connect(&view, &NavigationView::fileRenamed,
-                     [&](const QString &, const QString &, const QModelIndex &)
-                     { ++renameCalls; });
+	int renameCalls = 0;
+	QObject::connect(&view, &NavigationView::fileRenamed,
+	                 [&](const QString&, const QString&, const QModelIndex&)
+	                 { ++renameCalls; });
 
-    // No model, no current index -> renameFile() returns before calling
-    // edit() and before emitting anything.
-    view.renameFile();
+	// No model, no current index -> renameFile() returns before calling
+	// edit() and before emitting anything.
+	view.renameFile();
 
-    REQUIRE(renameCalls == 0);
+	REQUIRE(renameCalls == 0);
 }
 
 // ===========================================================================
@@ -210,15 +210,15 @@ TEST_CASE("NavigationView renameFile with no current index does nothing",
 TEST_CASE("NavigationView deleteFile with no selection emits nothing",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int deleteCalls = 0;
-    QObject::connect(&view, &NavigationView::deleteFileFolder,
-                     [&](QModelIndex &) { ++deleteCalls; });
+	int deleteCalls = 0;
+	QObject::connect(&view, &NavigationView::deleteFileFolder,
+	                 [&](QModelIndex&) { ++deleteCalls; });
 
-    view.deleteFile();
+	view.deleteFile();
 
-    REQUIRE(deleteCalls == 0);
+	REQUIRE(deleteCalls == 0);
 }
 
 // ===========================================================================
@@ -227,24 +227,24 @@ TEST_CASE("NavigationView deleteFile with no selection emits nothing",
 TEST_CASE("NavigationView Backspace key emits sendFocusToSearch",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    QWidget *receivedView = nullptr;
-    int sendFocusCalls = 0;
-    QObject::connect(&view, &NavigationView::sendFocusToSearch,
-                     [&](QWidget *v)
-                     {
-                         ++sendFocusCalls;
-                         receivedView = v;
-                     });
+	QWidget* receivedView = nullptr;
+	int sendFocusCalls = 0;
+	QObject::connect(&view, &NavigationView::sendFocusToSearch,
+	                 [&](QWidget* v)
+	                 {
+		                 ++sendFocusCalls;
+		                 receivedView = v;
+	                 });
 
-    QKeyEvent keyEvent(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
-    view.keyPressEvent(&keyEvent);
+	QKeyEvent keyEvent(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+	view.keyPressEvent(&keyEvent);
 
-    REQUIRE(sendFocusCalls == 1);
-    // NavigationView passes `this` as the argument, which lets the
-    // receiver distinguish "focus the search box" from other views.
-    REQUIRE(receivedView == &view);
+	REQUIRE(sendFocusCalls == 1);
+	// NavigationView passes `this` as the argument, which lets the
+	// receiver distinguish "focus the search box" from other views.
+	REQUIRE(receivedView == &view);
 }
 
 // ===========================================================================
@@ -252,18 +252,18 @@ TEST_CASE("NavigationView Backspace key emits sendFocusToSearch",
 // ===========================================================================
 TEST_CASE("NavigationView Enter key emits pressed", "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int pressedCalls = 0;
-    QObject::connect(&view, &NavigationView::pressed,
-                     [&](const QModelIndex &) { ++pressedCalls; });
+	int pressedCalls = 0;
+	QObject::connect(&view, &NavigationView::pressed,
+	                 [&](const QModelIndex&) { ++pressedCalls; });
 
-    QKeyEvent keyEvent(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
-    view.keyPressEvent(&keyEvent);
+	QKeyEvent keyEvent(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+	view.keyPressEvent(&keyEvent);
 
-    // Enter/Return emits the inherited pressed() signal regardless of
-    // whether currentIndex() is valid.
-    REQUIRE(pressedCalls == 1);
+	// Enter/Return emits the inherited pressed() signal regardless of
+	// whether currentIndex() is valid.
+	REQUIRE(pressedCalls == 1);
 }
 
 // ===========================================================================
@@ -272,15 +272,15 @@ TEST_CASE("NavigationView Enter key emits pressed", "[NavigationView]")
 TEST_CASE("NavigationView expandTimerHandler emits expansionComplete",
           "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    int expansionCompleteCalls = 0;
-    QObject::connect(&view, &NavigationView::expansionComplete,
-                     [&]() { ++expansionCompleteCalls; });
+	int expansionCompleteCalls = 0;
+	QObject::connect(&view, &NavigationView::expansionComplete,
+	                 [&]() { ++expansionCompleteCalls; });
 
-    view.expandTimerHandler();
+	view.expandTimerHandler();
 
-    REQUIRE(expansionCompleteCalls == 1);
+	REQUIRE(expansionCompleteCalls == 1);
 }
 
 // ===========================================================================
@@ -289,18 +289,18 @@ TEST_CASE("NavigationView expandTimerHandler emits expansionComplete",
 // ===========================================================================
 TEST_CASE("NavigationView rowClicked toggles expansion", "[NavigationView]")
 {
-    NavigationViewFixture fixture;
+	NavigationViewFixture fixture;
 
-    const QModelIndex root = fixture.view->rootIndex();
-    REQUIRE(root.isValid());
+	const QModelIndex root = fixture.view->rootIndex();
+	REQUIRE(root.isValid());
 
-    REQUIRE_FALSE(fixture.view->isExpanded(root));
+	REQUIRE_FALSE(fixture.view->isExpanded(root));
 
-    fixture.view->rowClicked(root);
-    REQUIRE(fixture.view->isExpanded(root));
+	fixture.view->rowClicked(root);
+	REQUIRE(fixture.view->isExpanded(root));
 
-    fixture.view->rowClicked(root);
-    REQUIRE_FALSE(fixture.view->isExpanded(root));
+	fixture.view->rowClicked(root);
+	REQUIRE_FALSE(fixture.view->isExpanded(root));
 }
 
 // ===========================================================================
@@ -310,15 +310,15 @@ TEST_CASE("NavigationView rowClicked toggles expansion", "[NavigationView]")
 // ===========================================================================
 TEST_CASE("NavigationView setRowsEditable does not crash", "[NavigationView]")
 {
-    NavigationView view;
+	NavigationView view;
 
-    view.setRowsEditable(true);
-    view.setRowsEditable(false);
-    view.setRowsEditable(true);
+	view.setRowsEditable(true);
+	view.setRowsEditable(false);
+	view.setRowsEditable(true);
 
-    // No getter exists; the point of this test is that repeated calls
-    // remain side-effect-free and safe.
-    SUCCEED();
+	// No getter exists; the point of this test is that repeated calls
+	// remain side-effect-free and safe.
+	SUCCEED();
 }
 
 // ===========================================================================
@@ -328,20 +328,20 @@ TEST_CASE("NavigationView setRowsEditable does not crash", "[NavigationView]")
 // ===========================================================================
 TEST_CASE("NavigationView closeEditor emits newFileCreated", "[NavigationView]")
 {
-    NavigationViewFixture fixture;
+	NavigationViewFixture fixture;
 
-    int newFileCreatedCalls = 0;
-    QObject::connect(fixture.view, &NavigationView::newFileCreated,
-                     [&](const QModelIndex &) { ++newFileCreatedCalls; });
+	int newFileCreatedCalls = 0;
+	QObject::connect(fixture.view, &NavigationView::newFileCreated,
+	                 [&](const QModelIndex&) { ++newFileCreatedCalls; });
 
-    QLineEdit editor;
-    editor.setText(QStringLiteral("renamed_by_test"));
+	QLineEdit editor;
+	editor.setText(QStringLiteral("renamed_by_test"));
 
-    // currentIndex() is invalid here, so the QModelIndex passed to
-    // newFileCreated will be invalid. The observable behaviour we care
-    // about is that closeEditor reads the editor text and emits the
-    // signal without crashing.
-    fixture.view->closeEditor(&editor, QAbstractItemDelegate::NoHint);
+	// currentIndex() is invalid here, so the QModelIndex passed to
+	// newFileCreated will be invalid. The observable behaviour we care
+	// about is that closeEditor reads the editor text and emits the
+	// signal without crashing.
+	fixture.view->closeEditor(&editor, QAbstractItemDelegate::NoHint);
 
-    REQUIRE(newFileCreatedCalls == 1);
+	REQUIRE(newFileCreatedCalls == 1);
 }

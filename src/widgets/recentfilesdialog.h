@@ -11,28 +11,28 @@ class QKeyEvent;
 
 class RecentFilesDialog : public QDialog
 {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    explicit RecentFilesDialog(QWidget *parent = nullptr,
-                               QListWidget *listWidget = nullptr);
-    ~RecentFilesDialog() override = default;
+	explicit RecentFilesDialog(QWidget* parent = nullptr,
+	                           QListWidget* listWidget = nullptr);
+	~RecentFilesDialog() override = default;
 
-    const QString getCurrentRelativeFile() const;
+	const QString getCurrentRelativeFile() const;
 
 public slots:
-    void updateRecentFileHandle(const QString &relativePath);
-    void removeRecentDeletedFileHandle(const QString &relativePath);
+	void updateRecentFileHandle(const QString& relativePath);
+	void removeRecentDeletedFileHandle(const QString& relativePath);
 
 protected:
-    void keyPressEvent(QKeyEvent *event) override;
+	void keyPressEvent(QKeyEvent* event) override;
 
 public:
-    void show();
+	void show();
 
 private:
-    QVBoxLayout *layout = nullptr;
-    QListWidget *listWidget = nullptr;
-    QString currentPath;
+	QVBoxLayout* layout = nullptr;
+	QListWidget* listWidget = nullptr;
+	QString currentPath;
 };
 
 #endif  // RECENTFILESDIALOG_H

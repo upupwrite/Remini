@@ -5,7 +5,7 @@
 
 int main(int argc, char** argv)
 {
-    int _argc = 0;
-    QApplication app(_argc, nullptr);
-    return Catch::Session().run(argc, argv);
+	int _argc = 0;
+	QApplication app(_argc, nullptr);
+	return Catch::Session().run(argc, argv);
 }
