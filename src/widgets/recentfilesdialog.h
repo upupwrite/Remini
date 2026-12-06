@@ -1,6 +1,10 @@
 #ifndef RECENTFILESDIALOG_H
 #define RECENTFILESDIALOG_H
 
+#include <qdialog.h>
+#include <qdialogbuttonbox.h>
+#include <qtmetamacros.h>
+
 #include <QDialog>
 #include <QString>
 
@@ -29,8 +33,12 @@ protected:
 public:
 	void show();
 
+private slots:
+	void accept() override;
+
 private:
 	QVBoxLayout* layout = nullptr;
+	QDialogButtonBox* btn_dialog = nullptr;
 	QListWidget* listWidget = nullptr;
 	QString currentPath;
 };

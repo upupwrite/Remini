@@ -176,9 +176,6 @@ void MainWindow::keyReleaseEvent(QKeyEvent* event)
 #ifdef Q_OS_LINUX
 	const bool isX11 = QGuiApplication::platformName().contains(
 	    QStringLiteral("xcb"), Qt::CaseInsensitive);
-	const int leftShiftCode = isX11 ? LEFT_SHIFT_KEY_X11 : LEFT_SHIFT_KEY;
-	const int rightShiftCode = isX11 ? RIGHT_SHIFT_KEY_X11 : RIGHT_SHIFT_KEY;
-#else
 	const int leftShiftCode = LEFT_SHIFT_KEY;
 	const int rightShiftCode = RIGHT_SHIFT_KEY;
 #endif

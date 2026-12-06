@@ -1,5 +1,8 @@
 #include "recentfilesdialog.h"
 
+#include <qabstractbutton.h>
+#include <qdialogbuttonbox.h>
+
 #include <QFileIconProvider>
 #include <QKeyEvent>
 #include <QListWidget>
@@ -26,11 +29,28 @@ RecentFilesDialog::RecentFilesDialog(QWidget* parent, QListWidget* listWidget)
 	listWidget->setParent(this);
 
 	layout = new QVBoxLayout(this);
-	this->setWindowFlags(Qt::FramelessWindowHint | Qt::ToolTip);
+	btn_dialog = new QDialogButtonBox(
+	    QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+	// this->setWindowFlags(Qt::FramelessWindowHint | Qt::ToolTip);
 
 	this->listWidget = listWidget;
 	layout->addWidget(listWidget);
+	layout->addWidget(btn_dialog);
 	listWidget->setSelectionMode(QAbstractItemView::SingleSelection);
+
+	connect(btn_dialog, &QDialogButtonBox::clicked, this,
+	        [this](QAbstractButton* button)
+	        {
+		        if (btn_dialog->standardButton(button) == QDialogButtonBox::Ok)
+		        {
+			        accept();
+		        }
+		        else if (btn_dialog->standardButton(button) ==
+				         QDialogButtonBox::Cancel)
+		        {
+			        reject();
+		        }
+	        });
 }
 
 // ---------------------------------------------------------------------------

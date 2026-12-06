@@ -25,10 +25,8 @@
 // platform plugin name ("xcb" -> X11, "wayland" -> Wayland).
 // ---------------------------------------------------------------------------
 #ifdef Q_OS_LINUX
-#define LEFT_SHIFT_KEY 42       // Wayland / evdev
-#define RIGHT_SHIFT_KEY 54      // Wayland / evdev
-#define LEFT_SHIFT_KEY_X11 50   // X11 / xkb
-#define RIGHT_SHIFT_KEY_X11 62  // X11 / xkb
+#define LEFT_SHIFT_KEY 42   // Wayland / evdev
+#define RIGHT_SHIFT_KEY 54  // Wayland / evdev
 #else
 #define LEFT_SHIFT_KEY 42
 #define RIGHT_SHIFT_KEY 54
