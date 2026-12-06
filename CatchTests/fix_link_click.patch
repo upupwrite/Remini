@@ -1,0 +1,36 @@
+--- a/CatchTests/MkEdit_Tests.cpp
++++ b/CatchTests/MkEdit_Tests.cpp
+@@ -2282,7 +2282,22 @@
+ 		    pressedPosInBlock = posInBlock;
+ 	    });
+ 
+-	QPoint firstLinkPoint(25, 11);
++	// Hard-coded pixel points are not portable: Windows and Linux use
++	// different default fonts, so the same (x,y) can land on different
++	// characters. Derive click positions from the document layout instead.
++	edit.resize(400, 80);
++	edit.show();
++	QApplication::processEvents();
++
++	auto clickPosForChar = [&edit](int posInBlock) {
++		QTextCursor cursor = edit.textCursor();
++		cursor.setPosition(posInBlock);
++		edit.setTextCursor(cursor);
++		QApplication::processEvents();
++		return edit.cursorRect().center();
++	};
++
++	QPoint firstLinkPoint = clickPosForChar(0);
+ 	QTest::mousePress(edit.viewport(), Qt::LeftButton, Qt::NoModifier,
+ 	                  firstLinkPoint);
+ 	REQUIRE(pressedBlockNo == 0);
+@@ -2291,7 +2306,8 @@
+ 	pressedBlockNo = -1;
+ 	pressedPosInBlock = -1;
+ 
+-	QPoint secondLinkPoint(50, 13);
++	// Visible text is "google yahoo"; the second link starts at index 7.
++	QPoint secondLinkPoint = clickPosForChar(7);
+ 	QTest::mousePress(edit.viewport(), Qt::LeftButton, Qt::NoModifier,
+ 	                  secondLinkPoint);
+ 	REQUIRE(pressedBlockNo == 0);
