@@ -92,11 +92,11 @@ jobs:
       run: |
         $testDir = Join-Path $env:GITHUB_WORKSPACE "Build\CatchTests\Release"
         if (-not (Test-Path $testDir)) {
-          Write-Error "CatchTests build output not found at $testDir (is BUILD_TESTING=ON enabled?)"
+          Write-Error "CatchTests build output not found at ${testDir} (is BUILD_TESTING=ON enabled?)"
           exit 1
         }
 
-        Write-Host "Contents of $testDir:"
+        Write-Host "Contents of ${testDir}:"
         Get-ChildItem $testDir
 
         $env:PATH = "$env:QT_DIR\bin;$env:PATH"
