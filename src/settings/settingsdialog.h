@@ -39,6 +39,7 @@ private slots:
     void updateWeightHandler(const int index);
     void saveSettingsHandler();
     void removeAllSettingsHandler();
+    void resetToDefaultsHandler();
 public slots:
     void syntaxColorUpdateHandler(HighlightColor& colors);
     void show();

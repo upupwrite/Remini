@@ -59,6 +59,11 @@ SettingsDialog::SettingsDialog(QWidget* parent)
     ui->setupUi(this);
     this->setWindowModality(Qt::WindowModal);
 
+    // Keep the navigation list and the page stack in sync from the start:
+    // every list row maps 1:1 to the page with the same index.
+    ui->listWidget->setCurrentRow(0);
+    ui->stackedWidget->setCurrentIndex(0);
+
     previewDocument.setPlainText(previewText);
     previewHighligher.setDocument(&this->previewDocument);
     ui->txt_preview->setDocument(&this->previewDocument);
@@ -106,6 +111,9 @@ SettingsDialog::SettingsDialog(QWidget* parent)
     QObject::connect(ui->btn_vaultRootPath, &QPushButton::pressed, this,
                      &SettingsDialog::executeFolderDialog);
 
+    QObject::connect(ui->btn_resetSettings, &QPushButton::clicked, this,
+                     &SettingsDialog::resetToDefaultsHandler);
+
     QObject::connect(this, &SettingsDialog::syntaxColorUpdate,
                      &previewHighligher,
                      &Highlighter::syntaxColorUpdateHandler);
@@ -146,25 +154,50 @@ SettingsDialog::~SettingsDialog() { delete ui; }
 
 void SettingsDialog::setFont(const QFont& font)
 {
-    ui->btn_dialog->setFont(font);
-    ui->cmb_mkState->setFont(font);
-    ui->lbl_lineWrap->setFont(font);
-    ui->cmb_lineWrap->setFont(font);
-    ui->cmb_font->setFont(font);
-    ui->lbl_font->setFont(font);
-    ui->lbl_font_size->setFont(font);
-    ui->ledit_font_size->setFont(font);
-    ui->edit_vaultRootPath->setFont(font);
-    ui->lbl_vaultRootPath->setFont(font);
-    ui->btn_vaultRootPath->setFont(font);
-    ui->lbl_markdown->setFont(font);
+    // Navigation
+    ui->listWidget->setFont(font);
+
+    // Appearance page
+    ui->grp_theme->setFont(font);
     ui->lbl_theme->setFont(font);
     ui->cmb_theme->setFont(font);
+    ui->grp_typography->setFont(font);
+    ui->lbl_font->setFont(font);
+    ui->cmb_font->setFont(font);
+    ui->lbl_font_size->setFont(font);
+    ui->ledit_font_size->setFont(font);
+    ui->btn_plus->setFont(font);
+    ui->btn_minus->setFont(font);
     ui->lbl_weight->setFont(font);
     ui->cmb_weight->setFont(font);
     ui->lbl_stretch->setFont(font);
     ui->cmb_stretch->setFont(font);
+    ui->grp_preview->setFont(font);
     ui->lbl_preview->setFont(font);
+
+    // Editor page
+    ui->grp_editing->setFont(font);
+    ui->lbl_lineWrap->setFont(font);
+    ui->cmb_lineWrap->setFont(font);
+    ui->lbl_markdown->setFont(font);
+    ui->cmb_mkState->setFont(font);
+    ui->lbl_tableHover->setFont(font);
+    ui->cmb_tableHover->setFont(font);
+    ui->lbl_editorHint->setFont(font);
+
+    // Files page
+    ui->grp_workspace->setFont(font);
+    ui->lbl_vaultRootPath->setFont(font);
+    ui->edit_vaultRootPath->setFont(font);
+    ui->btn_vaultRootPath->setFont(font);
+    ui->lbl_filesHint->setFont(font);
+
+    // Advanced page
+    ui->grp_maintenance->setFont(font);
+    ui->lbl_resetHint->setFont(font);
+    ui->btn_resetSettings->setFont(font);
+
+    // Dialog buttons
     ui->btn_dialog->setFont(font);
     ui->btn_dialog->button(QDialogButtonBox::Ok)->setFont(font);
     ui->btn_dialog->button(QDialogButtonBox::Cancel)->setFont(font);
@@ -293,6 +326,16 @@ void SettingsDialog::removeAllSettingsHandler()
     QSettings settings("Remini", "Remini");
     settings.clear();
     settings.sync();
+}
+
+void SettingsDialog::resetToDefaultsHandler()
+{
+    // Clearing QSettings drops every stored value; show() then repopulates
+    // the dialog from those (now empty) keys, so each control falls back to
+    // its documented default. The dialog stays open so the user can review
+    // the result and decide whether to keep it with OK.
+    removeAllSettingsHandler();
+    show();
 }
 
 void SettingsDialog::saveSettingsHandler()

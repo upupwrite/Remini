@@ -9,6 +9,19 @@ This directory owns the Qt settings dialog and its Designer form.
 - `settingsdialog.cpp` — widget setup, preview updates, persistence, and dialog lifecycle.
 - `settingskeys.h` — centralized hierarchical `QSettings` keys used by the application.
 
+## UI structure
+
+The dialog is a two-pane layout: a category list on the left and a page stack on the right. List row `n` always maps to page `n`, so adding a category means adding both a list item and a page at the same position.
+
+| Category | Page widget | Contents |
+| --- | --- | --- |
+| Appearance | `page_appearance` | Theme · Typography (family, size, weight, stretch) · live Preview |
+| Editor | `page_editor` | Line wrap, Markdown rendering, table hover |
+| Files & Workspace | `page_files` | Vault root path + browse button |
+| Advanced | `page_advanced` | Restore defaults (clears `QSettings`, reloads the dialog) |
+
+Every page uses real layouts (`QVBoxLayout` + `QFormLayout` + `QGroupBox`); avoid absolute positioning so the form stays usable when the platform font changes size.
+
 ## Settings flow
 
 1. `SettingsDialog::show()` reads saved values from `QSettings("Remini", "Remini")` and populates the controls.
