@@ -33,9 +33,6 @@ protected:
 public:
 	void show();
 
-private slots:
-	void accept() override;
-
 private:
 	QVBoxLayout* layout = nullptr;
 	QDialogButtonBox* btn_dialog = nullptr;
