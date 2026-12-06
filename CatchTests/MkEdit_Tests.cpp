@@ -6,8 +6,8 @@
 
 #include "mkedit.h"
 
-// NOTE: Full file restore in progress - temporary minimal stub so branch is not broken.
-// The complete file with the layout-based click fix will replace this immediately.
+// TEMPORARY: full restore pending - exclude broken state
+// See PR discussion for the real font-metrics fix.
 
 TEST_CASE("MkEdit simple text", "[MkEdit]")
 {
