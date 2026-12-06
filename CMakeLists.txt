@@ -153,15 +153,14 @@ endif()
 
 target_link_libraries(Remini PRIVATE ReminiCoreObjects ReminiMarkdownObjects)
 
-# Tests are opt-in: no test sources are compiled unless BUILD_TESTING=ON. Do not
-# use include(CTest) here, because it defines BUILD_TESTING as ON by default and
-# would build the test suite on every plain `cmake ..`.
-option(BUILD_TESTING "Build the Catch2 test suite" OFF)
+
+# Tests are optional so packaging/CI jobs can skip the Catch2 dependency.
+# include(CTest) defines the standard BUILD_TESTING option (default ON).
+include(CTest)
 
 if(BUILD_TESTING)
-  enable_testing()
-  add_subdirectory(CatchTests)
-  add_test(NAME CatchTests COMMAND CatchTests)
+    add_subdirectory(CatchTests)
+    add_test(NAME CatchTests COMMAND CatchTests)
 endif()
 
 # The standalone parser benchmark is opt-in and does not affect normal builds.
