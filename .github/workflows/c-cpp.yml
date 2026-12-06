@@ -31,6 +31,9 @@ jobs:
 
     env:
       QT_DIR: ${{ github.workspace }}\Remini\Qt\6.5.0\msvc2019_64
+      # CatchTests constructs a QApplication; headless runners need the
+      # offscreen QPA plugin (same as the Linux CI job).
+      QT_QPA_PLATFORM: offscreen
 
     steps:
     - name: Checkout Repo
