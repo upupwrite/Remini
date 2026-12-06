@@ -1,1 +1,1 @@
-LOADING_FROM_DISK
+@/home/workdir/artifacts/MkEdit_Tests.cpp
