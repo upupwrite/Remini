@@ -178,6 +178,9 @@ void MainWindow::keyReleaseEvent(QKeyEvent* event)
 	    QStringLiteral("xcb"), Qt::CaseInsensitive);
 	const int leftShiftCode = LEFT_SHIFT_KEY;
 	const int rightShiftCode = RIGHT_SHIFT_KEY;
+#else
+	const int leftShiftCode = LEFT_SHIFT_KEY;
+	const int rightShiftCode = RIGHT_SHIFT_KEY;
 #endif
 
 	if (scan == rightShiftCode)
