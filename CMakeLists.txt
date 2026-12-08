@@ -137,6 +137,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_libraries(ReminiCoreObjects PUBLIC X11::X11)
 endif()
 
+set_target_properties(ReminiMarkdownObjects ReminiCoreObjects PROPERTIES
+    AUTOMOC_UNITY_BUILD OFF
+    OPTIMIZE_DEPENDENCIES ON
+)
+
 set_target_properties(ReminiCoreObjects PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
