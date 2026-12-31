@@ -159,8 +159,11 @@ endif()
 target_link_libraries(Remini PRIVATE ReminiCoreObjects ReminiMarkdownObjects)
 
 
-# Tests are optional so packaging/CI jobs can skip the Catch2 dependency.
-# include(CTest) defines the standard BUILD_TESTING option (default ON).
+# Tests are opt-in so normal builds do not require Catch2 or compile any test
+# targets (including MarkdownParsingTests). Define BUILD_TESTING before
+# include(CTest) so the standard CTest option defaults to OFF.
+option(BUILD_TESTING "Build the test suites (MarkdownParsingTests and CatchTests)"
+       OFF)
 include(CTest)
 
 if(BUILD_TESTING)

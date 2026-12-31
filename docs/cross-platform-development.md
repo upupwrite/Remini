@@ -19,7 +19,7 @@ A successful build on one platform does not guarantee that platform-specific int
 - CMake compatible with the version required by the project.
 - Qt 6 Widgets and the Qt development tools needed by the project's CMake configuration.
 - Git.
-- Catch2 dependencies/configuration used by the `CatchTests` target, if running the test suite.
+- Catch2 dependencies/configuration used by the test targets, if configuring with `-DBUILD_TESTING=ON`.
 
 Use a Qt installation whose compiler kit matches your selected compiler. For example, use the MSVC Qt kit with MSVC on Windows; do not mix it with a MinGW kit.
 
@@ -49,9 +49,12 @@ Replace the example path with the actual Qt kit directory on your machine.
 
 ## Tests
 
-Build the test target and run the tests using the generated build system. With a single-configuration generator:
+Tests are disabled by default. Configure with `-DBUILD_TESTING=ON`, then build
+the test targets and run them using the generated build system. With a
+single-configuration generator:
 
 ```sh
+cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```

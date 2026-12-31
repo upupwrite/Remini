@@ -52,33 +52,25 @@ for the full matrix, verified examples, and limitations.
 ## Quick start
 
 ```sh
-# build (tests are on by default; Catch2 is fetched automatically)
+# build the application only (tests and benchmarks are off by default)
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 
 # run the app
 ./build/Remini
-
-# run the tests
-QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ```
 
-Application-only build without the test dependency:
+Tests and benchmarks are enabled by two opt-in CMake options:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+# build and run tests (MarkdownParsingTests and CatchTests)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel
+QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+
+# build the Markdown parser benchmark
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DREMINI_BUILD_BENCHMARKS=ON
+cmake --build build --target MarkdownParserBenchmark --parallel
 ```
-
-## Download
-
-Tagged releases (`v*`) are built by
-[`.github/workflows/package.yml`](.github/workflows/package.yml):
-
-| Platform | Artifact |
-| --- | --- |
-| Windows | `Remini-<version>-win64.zip` (portable, Qt DLLs included) |
-| Debian / Ubuntu | `Remini-<version>-amd64.deb` |
-| Arch Linux | `remini-<version>-1-x86_64.pkg.tar.zst` |
 
 ![remini3](https://github.com/AngryFender/Remini/assets/29480834/7626110f-b6c6-415a-986d-b18c2f6cc8ba)

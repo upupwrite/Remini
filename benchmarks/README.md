@@ -11,12 +11,13 @@ make normal CI pass/fail decisions.
 Configure from the repository root:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DREMINI_BUILD_BENCHMARKS=ON -DBUILD_TESTING=OFF
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DREMINI_BUILD_BENCHMARKS=ON
 cmake --build build --target MarkdownParserBenchmark --parallel
 ```
 
-The target uses the same Qt version selected by the main project and does not
-require Catch2. MD4C is fetched at the pinned `v0.6.0` tag and compiled as a
+Benchmarks are disabled by default and enabled only by
+`-DREMINI_BUILD_BENCHMARKS=ON`. The target uses the same Qt version selected by
+the main project and does not require Catch2. MD4C is fetched at the pinned `v0.6.0` tag and compiled as a
 private static benchmark dependency; it is not linked into Remini. This requires
 network access on the first configure. Disable the comparison with
 `-DREMINI_BENCHMARK_WITH_MD4C=OFF`. A Release build is recommended.

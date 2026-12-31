@@ -51,21 +51,30 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x.x/<kit>
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `BUILD_TESTING` | `ON` | Provided by `include(CTest)`. `OFF` skips both `MarkdownParsingTests` and `CatchTests`, which also drops the Catch2 dependency. |
+| `BUILD_TESTING` | `OFF` | Builds both `MarkdownParsingTests` and `CatchTests`; when off, no test targets are compiled and Catch2 is not resolved. |
+| `REMINI_BUILD_BENCHMARKS` | `OFF` | Builds the `MarkdownParserBenchmark` target and its dependencies (including the pinned MD4C fetch unless disabled). |
 | `CMAKE_BUILD_TYPE` | empty | `Debug`, `Release`, `RelWithDebInfo`, `MinSizeRel` (single-config generators only). |
 | `CMAKE_PREFIX_PATH` | empty | Where to find Qt and (optionally) Catch2. |
 | `CMAKE_DISABLE_FIND_PACKAGE_Catch2` | `OFF` | Force the bundled `FetchContent` path even if Catch2 is installed. Useful for testing the fallback. |
 | `FETCHCONTENT_SOURCE_DIR_CATCH2` | empty | Point at a local Catch2 checkout to avoid any download (offline builds, mirrors). |
 | `REMINI_CATCH2_TAG` | `v3.7.1` | Git tag used by the automatic Catch2 fetch (set inside `CatchTests/CMakeLists.txt`). |
 
-### Application-only build (no tests, no Catch2)
+### Default application build (no tests, no benchmarks)
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-This is what the packaging jobs use.
+Both test and benchmark targets are opt-in:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=ON -DREMINI_BUILD_BENCHMARKS=ON
+cmake --build build --parallel
+```
+
+Packaging jobs explicitly keep `-DBUILD_TESTING=OFF` and leave benchmarks off.
 
 ---
 
@@ -82,10 +91,11 @@ single-header (`catch.hpp`) is no longer usable.
 2. Otherwise `FetchContent` clones the pinned tag `v3.7.1` into
    `build/_deps/catch2-src` and builds only the library.
 
-So a fresh clone builds and tests with no manual step:
+After enabling tests, a fresh clone builds them with no additional manual
+Catch2 step:
 
 ```sh
-cmake -S . -B build
+cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --parallel
 ```
 
@@ -127,6 +137,9 @@ delete it (`rm -rf build`) so the stale cache does not resurrect the old paths.
 
 ## 4. Running the tests
 
+Tests are not built by default; configure with `-DBUILD_TESTING=ON` first.
+Then run:
+
 ```sh
 ctest --test-dir build --output-on-failure
 ```
@@ -157,7 +170,7 @@ CI sets `QT_QPA_PLATFORM=offscreen` at job level.
 ### Windows (MSVC)
 
 ```powershell
-cmake -S . -B Build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B Build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build Build --config Release
 cd Build\CatchTests\Release
 .\MarkdownParsingTests.exe

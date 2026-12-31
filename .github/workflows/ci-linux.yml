@@ -49,6 +49,7 @@ jobs:
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DBUILD_TESTING=ON \
             -DREMINI_BUILD_BENCHMARKS=ON
 
       # Ninja is a single-config generator; do NOT pass --config here.
