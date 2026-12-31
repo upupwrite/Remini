@@ -51,7 +51,7 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x.x/<kit>
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `BUILD_TESTING` | `ON` | Provided by `include(CTest)`. `OFF` skips `CatchTests` entirely, which also drops the Catch2 dependency. |
+| `BUILD_TESTING` | `ON` | Provided by `include(CTest)`. `OFF` skips both `MarkdownParsingTests` and `CatchTests`, which also drops the Catch2 dependency. |
 | `CMAKE_BUILD_TYPE` | empty | `Debug`, `Release`, `RelWithDebInfo`, `MinSizeRel` (single-config generators only). |
 | `CMAKE_PREFIX_PATH` | empty | Where to find Qt and (optionally) Catch2. |
 | `CMAKE_DISABLE_FIND_PACKAGE_Catch2` | `OFF` | Force the bundled `FetchContent` path even if Catch2 is installed. Useful for testing the fallback. |
@@ -131,20 +131,22 @@ delete it (`rm -rf build`) so the stale cache does not resurrect the old paths.
 ctest --test-dir build --output-on-failure
 ```
 
-or run the binary directly for filtering and richer output:
+or run the binaries directly for filtering and richer output:
 
 ```sh
-./build/CatchTests/CatchTests                     # everything
-./build/CatchTests/CatchTests "[MkTextDocument]"  # parsing
-./build/CatchTests/CatchTests "[MkEdit]"          # editing
-./build/CatchTests/CatchTests --list-tests        # all test names
-./build/CatchTests/CatchTests "MkEdit pressing*"  # by name pattern
+./build/CatchTests/MarkdownParsingTests                     # parser module only
+./build/CatchTests/MarkdownParsingTests "[MarkdownParser]"  # parser focus
+./build/CatchTests/CatchTests                               # GUI/integration suite
+./build/CatchTests/CatchTests "[MkTextDocument]"            # document behaviour
+./build/CatchTests/CatchTests "[MkEdit]"                    # editing
+./build/CatchTests/CatchTests --list-tests                  # all test names
+./build/CatchTests/CatchTests "MkEdit pressing*"            # by name pattern
 ```
 
-### Headless environments
-
-The test binary constructs a `QApplication`, so a display server (or the
-offscreen platform plugin) is required:
+`MarkdownParsingTests` covers the text-level parsing module
+(`MarkdownParser`/`FormatData`) and does not construct a `QApplication`.
+`CatchTests` remains the GUI/integration suite and constructs a `QApplication`,
+so it requires a display server (or the offscreen platform plugin):
 
 ```sh
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
@@ -158,6 +160,7 @@ CI sets `QT_QPA_PLATFORM=offscreen` at job level.
 cmake -S . -B Build -DCMAKE_BUILD_TYPE=Release
 cmake --build Build --config Release
 cd Build\CatchTests\Release
+.\MarkdownParsingTests.exe
 .\CatchTests.exe
 ```
 
@@ -173,7 +176,7 @@ cd Build\CatchTests\Release
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/c-cpp.yml` | push / PR to `master` | Windows (MSVC 2022, Qt 6.5.0): build, `windeployqt`, run `CatchTests.exe`. |
+| `.github/workflows/c-cpp.yml` | push / PR to `master` | Windows (MSVC 2022, Qt 6.5.0): build, `windeployqt`, run `MarkdownParsingTests.exe` and `CatchTests.exe`. |
 | `.github/workflows/ci-linux.yml` | push / PR to `main`/`master` | Ubuntu 24.04, Debug **and** Release matrix: configure with Ninja, build, `ctest`. |
 | `.github/workflows/package.yml` | tag `v*` | Builds release packages for Windows, Debian, and Arch Linux and attaches them to the GitHub Release. |
 

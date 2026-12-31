@@ -992,9 +992,10 @@ formats, so switching the theme only requires a re-render
 Tests live in `CatchTests/` and are the executable specification of this
 document.
 
-| File | Covers |
+| Target / file | Covers |
 | --- | --- |
-| `mktextdocument_tests.cpp` | Parsing: headings, emphasis, code spans, links, checkboxes, blockquotes, images, tables, raw round-trip, mask maths |
+| `MarkdownParsingTests` / `markdownparser_tests.cpp` | Text-level parsing module in isolation: inline constructs, escapes, code spans, links, tables, masks (no `QApplication`) |
+| `mktextdocument_tests.cpp` | Document integration: headings, emphasis, code spans, links, checkboxes, blockquotes, images, tables, raw round-trip, mask maths |
 | `MkEdit_Tests.cpp` | Editing: key handling, Enter/Ctrl+Enter (quote/list/table continuation), Tab, paste, undo/redo, caret placement, checkbox clicks |
 | `editcommand_tests.cpp` | `EditCommand` in isolation (no editor widget) |
 | `NavigationView_Tests.cpp` | File tree behaviour |
@@ -1003,7 +1004,10 @@ document.
 Useful filters:
 
 ```sh
-# everything parsing-related
+# parser module in isolation (no display server needed)
+./build/CatchTests/MarkdownParsingTests "[MarkdownParser]"
+
+# document-level parsing/rendering integration
 ./build/CatchTests/CatchTests "[MkTextDocument]"
 
 # editing behaviour

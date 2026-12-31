@@ -21,4 +21,9 @@ contract does not create an implementation dependency from parsing to
 rendering. Keep source offsets and masks in the original QString coordinate
 system. Do not introduce an intermediate UTF-8/UTF-16 position map.
 
+The module's tests live in `CatchTests/markdownparser_tests.cpp` and build as
+the dedicated `MarkdownParsingTests` executable. That target does not link Qt
+Widgets or construct a `QApplication`, so parser tests can run headless and
+independently of the GUI suite.
+
 Comments in this module must be written in English.

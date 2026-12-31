@@ -38,8 +38,26 @@ else()
     message(STATUS "Using installed Catch2 ${Catch2_VERSION}")
 endif()
 
+# The Markdown parsing module is text-only and does not need Qt Widgets,
+# QApplication, or a display server. Keep its tests in a separate executable so
+# parser regressions can be built and run independently from the GUI suite.
+add_executable(MarkdownParsingTests
+    markdown_parsing_main.cpp
+    markdownparser_tests.cpp
+)
+
+target_include_directories(MarkdownParsingTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(MarkdownParsingTests PRIVATE
+    ReminiMarkdownObjects
+    Catch2::Catch2
+)
+
 # Application sources are compiled once by ReminiCoreObjects (see the top-level
-# CMakeLists.txt). This target only builds the test translation units.
+# CMakeLists.txt). This target only builds the GUI/integration test translation
+# units; parser-only tests live in MarkdownParsingTests above.
 add_executable(CatchTests
     main.cpp
     MkEdit_Tests.cpp
@@ -47,7 +65,6 @@ add_executable(CatchTests
     editcommand_tests.cpp
     NavigationView_Tests.cpp
     RecentFilesDialog_Tests.cpp
-    markdownparser_tests.cpp
 )
 
 target_include_directories(CatchTests PRIVATE

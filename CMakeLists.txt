@@ -165,6 +165,7 @@ include(CTest)
 
 if(BUILD_TESTING)
     add_subdirectory(CatchTests)
+    add_test(NAME MarkdownParsingTests COMMAND MarkdownParsingTests)
     add_test(NAME CatchTests COMMAND CatchTests)
 endif()
 

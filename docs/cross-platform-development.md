@@ -56,7 +56,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-If the project exposes the CatchTests executable directly but does not register it with CTest in your configuration, run that executable from the build output directory. Check the CI workflow for the authoritative target names and current supported toolchain.
+If the project exposes the test executables directly (`MarkdownParsingTests` and `CatchTests`) but does not register them with CTest in your configuration, run those executables from the build output directory. Check the CI workflow for the authoritative target names and current supported toolchain. `MarkdownParsingTests` covers text-level parsing and does not require a display server; `CatchTests` constructs a `QApplication` and does.
 
 When changing Markdown parsing or rendering, add regression tests for both the intended syntax and nearby invalid syntax. Prefer deterministic tests that do not require a display server unless the behavior under test is explicitly UI/platform integration.
 

@@ -73,9 +73,10 @@ jobs:
         & "$env:QT_DIR\bin\windeployqt.exe" --no-translations "Build\benchmarks\Release\MarkdownParserBenchmark.exe"
 
     # ---------------------------------------------------------------------
-    # Test target name is `CatchTests` (defined in CatchTests/CMakeLists.txt
-    # via `project(CatchTests)` + `add_executable(${PROJECT_NAME} ...)`),
-    # NOT `ReminiTests`. `Remini` is the main application target.
+    # Test targets are `MarkdownParsingTests` (text-level parser module, no
+    # QApplication) and `CatchTests` (document/editor GUI integration), both
+    # defined in CatchTests/CMakeLists.txt. `Remini` is the main application
+    # target.
     #
     # The test suite is opt-in (BUILD_TESTING=ON is passed at configure time
     # above); without it no CatchTests target exists and the working directory
@@ -101,6 +102,9 @@ jobs:
 
         $env:PATH = "$env:QT_DIR\bin;$env:PATH"
         & "$env:QT_DIR\bin\windeployqt.exe" --no-translations (Join-Path $testDir "CatchTests.exe")
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        & (Join-Path $testDir "MarkdownParsingTests.exe")
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         & (Join-Path $testDir "CatchTests.exe")

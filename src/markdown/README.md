@@ -67,8 +67,11 @@ when extending this pipeline.
 
 ## Tests
 
+The parsing module has its own target, `MarkdownParsingTests`, which does not
+construct a `QApplication`. The remaining suites live in `CatchTests`.
+
 ```sh
-./build/CatchTests/CatchTests "[MarkdownParser]"
+./build/CatchTests/MarkdownParsingTests "[MarkdownParser]"
 ./build/CatchTests/CatchTests "[MkTextDocument]"
 ./build/CatchTests/CatchTests "[MkEdit]"
 ./build/CatchTests/CatchTests "[Table]"

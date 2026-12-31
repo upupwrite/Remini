@@ -102,10 +102,10 @@ When a Markdown case fails, use this workflow:
 
 ### A. Reproduce in a failing test
 
-Most parser regressions should be captured in `CatchTests` before modifying the parser. The relevant test groups include:
+Most parser regressions should be captured in the dedicated `MarkdownParsingTests` target before modifying the parser; document and editor integration regressions belong in `CatchTests`. The relevant test groups include:
 
 ```sh
-./build/CatchTests/CatchTests "[MarkdownParser]"
+./build/CatchTests/MarkdownParsingTests "[MarkdownParser]"
 ./build/CatchTests/CatchTests "[MkTextDocument]"
 ./build/CatchTests/CatchTests "[MkEdit]"
 ```
@@ -187,13 +187,13 @@ If you are touching parser behavior, read in this order:
 3. `src/markdown/formatdata.cpp` — mask and offset bookkeeping.
 4. `src/markdown/markdownrenderer.cpp` — how fragment symbols become visible formatting.
 5. `src/markdown/mktextdocument.cpp` — raw/save and render lifecycle.
-6. `CatchTests` — executable examples of expected behavior.
+6. `CatchTests/markdownparser_tests.cpp` (`MarkdownParsingTests`) — parser-module unit tests; `CatchTests` holds document/editor integration tests.
 
 ## 9. Quick test commands
 
 ```sh
-# run parser-focused tests
-./build/CatchTests/CatchTests "[MarkdownParser]"
+# run parser-focused tests (no QApplication/display server required)
+./build/CatchTests/MarkdownParsingTests "[MarkdownParser]"
 
 # run document-level round-trip tests
 ./build/CatchTests/CatchTests "[MkTextDocument]"

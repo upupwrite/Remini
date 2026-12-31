@@ -42,7 +42,8 @@ Related documents:
 - `src/widgets/` — reusable dialogs and controls.
 - `src/platform/` — operating-system integration, including global hotkeys.
 - `resources/` — Qt resources and image assets.
-- `CatchTests/` — automated tests.
+- `CatchTests/` — automated tests: `MarkdownParsingTests` for the text-level parsing
+  module (no QApplication) and `CatchTests` for document/editor GUI integration.
 
 ## Markdown pipeline boundaries
 
