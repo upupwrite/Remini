@@ -74,6 +74,7 @@ SettingsDialog::SettingsDialog(QWidget* parent)
 	// every list row maps 1:1 to the page with the same index.
 	ui->listWidget->setCurrentRow(0);
 	ui->stackedWidget->setCurrentIndex(0);
+	updateSidebarWidth();
 
 	previewDocument.setPlainText(previewText);
 	previewHighligher.setDocument(&this->previewDocument);
@@ -213,10 +214,15 @@ void SettingsDialog::setFont(const QFont& font)
 	ui->btn_dialog->button(QDialogButtonBox::Ok)->setFont(font);
 	ui->btn_dialog->button(QDialogButtonBox::Cancel)->setFont(font);
 
-	// Ensure the longest category label fits even with platform-specific
-	// font metrics instead of clipping inside the old fixed-width sidebar.
+	updateSidebarWidth();
+}
+
+void SettingsDialog::updateSidebarWidth()
+{
+	// Size the sidebar from the category text so it neither clips long labels
+	// nor reserves a fixed pixel width that starves the page on narrow screens.
 	const int categoryWidth = ui->listWidget->sizeHintForColumn(0) + 32;
-	ui->listWidget->setMinimumWidth(qMax(160, categoryWidth));
+	ui->listWidget->setFixedWidth(qMax(160, categoryWidth));
 }
 
 void SettingsDialog::executeFolderDialog()

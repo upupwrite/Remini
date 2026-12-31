@@ -44,6 +44,8 @@ public slots:
 	void show();
 
 private:
+	void updateSidebarWidth();
+
 	Ui::SettingsDialog* ui;
 	HighlightColor previewColors;
 	MkTextDocument previewDocument;

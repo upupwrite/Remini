@@ -222,8 +222,20 @@ inline const QString& lightTheme()
 	    "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {"
 	    "    background: none;"
 	    "}"
+	    "QGroupBox {"
+	    "    border: 1px solid #E3DED7;"
+	    "    border-radius: 6px;"
+	    "    margin-top: 1.4em;"
+	    "    padding-top: 0.4em;"
+	    "    color: #1F2328;"
+	    "}"
+	    "QGroupBox::title {"
+	    "    subcontrol-origin: margin;"
+	    "    subcontrol-position: top center;"
+	    "    padding: 0 4px;"
+	    "}"
 	    "QStatusBar { background-color: #FBFAF8; color: #6B7280; }"
-	    "QWidget { border-style: none; }");
+	    "QFrame { border-style: none; }");
 	return s;
 }
 
@@ -362,8 +374,20 @@ inline const QString& darkTheme()
 	    "QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {"
 	    "    background: none;"
 	    "}"
+	    "QGroupBox {"
+	    "    border: 1px solid #2C313A;"
+	    "    border-radius: 6px;"
+	    "    margin-top: 1.4em;"
+	    "    padding-top: 0.4em;"
+	    "    color: #E7E9EC;"
+	    "}"
+	    "QGroupBox::title {"
+	    "    subcontrol-origin: margin;"
+	    "    subcontrol-position: top center;"
+	    "    padding: 0 4px;"
+	    "}"
 	    "QStatusBar { background-color: #15171C; color: #9BA3AE; }"
-	    "QWidget { border-style: none; }");
+	    "QFrame { border-style: none; }");
 	return s;
 }
 
