@@ -2289,12 +2289,12 @@ TEST_CASE("MkEdit link mouse click with undo/redo", "[MkEdit]")
 	edit.show();
 	QApplication::processEvents();
 
+	// Use a detached cursor: moving the editor's real cursor into the link
+	// block would reveal its Markdown source and remove link hit-test positions.
 	auto clickPosForChar = [&edit](int posInBlock) {
-		QTextCursor cursor = edit.textCursor();
+		QTextCursor cursor(edit.document());
 		cursor.setPosition(posInBlock);
-		edit.setTextCursor(cursor);
-		QApplication::processEvents();
-		return edit.cursorRect().center();
+		return edit.cursorRect(cursor).center();
 	};
 
 	QPoint firstLinkPoint = clickPosForChar(0);
