@@ -105,19 +105,19 @@ void ViewsHandler::initViews(Ui::MainWindow& ui)
 
 	frameSearchFileTree = ui.uiFrameFileTree;
 	frameSearchTextTree = ui.uiFrameSearchTree;
-	viewTextSearchEdit = ui.uiSearchText;
-	viewTextSearchTree = ui.uiSearchTree;
-	viewTextSearchTree->setRowsEditable(false);
-	viewTextSearchCount = ui.uiTextSearchCount;
+	viewFullTextSearchInput = ui.uiSearchText;
+	viewFullTextSearchTree = ui.uiSearchTree;
+	viewFullTextSearchTree->setRowsEditable(false);
+	viewFullTextSearchCount = ui.uiTextSearchCount;
 
-	viewTextSearchEdit->setPlaceholderText(QStringLiteral("Search Texts..."));
+	viewFullTextSearchInput->setPlaceholderText(QStringLiteral("Search Texts..."));
 
 	QList<int> sizes;
 	sizes << NAVIGATION_RATIO << EDITOR_RATIO;
 	ui.splitter->setSizes(sizes);
 	ui.splitter->setCollapsible(1, false);
 
-	viewSearch = ui.uiSearch;
+	viewFileNameSearch = ui.uiSearch;
 	viewTree = ui.uiTreeView;
 	viewText = ui.uiTextView;
 	viewTitle = ui.uiTitle;
@@ -128,7 +128,7 @@ void ViewsHandler::initViews(Ui::MainWindow& ui)
 	QIcon SettingsIcon(QStringLiteral(":/icons/settings.png"));
 	viewSettingBtn->setIcon(SettingsIcon);
 
-	viewSearch->setPlaceholderText(QStringLiteral("Search Files..."));
+	viewFileNameSearch->setPlaceholderText(QStringLiteral("Search Files..."));
 	initTreeView();
 
 	recentFileDocumentMap.insert(
@@ -252,7 +252,7 @@ void ViewsHandler::initConnection()
 	QObject::connect(viewText, &MkEdit::escapeFocus, this,
 	                 &ViewsHandler::sendFocusToSearchHandler);
 
-	QObject::connect(viewSearch, &QLineEdit::textChanged, this,
+	QObject::connect(viewFileNameSearch, &QLineEdit::textChanged, this,
 	                 &ViewsHandler::searchFileHandle);
 
 	QObject::connect(&modelTree, &QFileSystemModel::directoryLoaded, this,
@@ -282,7 +282,7 @@ void ViewsHandler::initConnection()
 	QObject::connect(viewText, &MkEdit::checkIfCursorInBlock, this,
 	                 &ViewsHandler::checkIfCursorInBlockHandler);
 
-	QObject::connect(viewSearch, &QLineEdit::returnPressed, this,
+	QObject::connect(viewFileNameSearch, &QLineEdit::returnPressed, this,
 	                 &ViewsHandler::fileSearchReturnPressedHandler);
 
 	QObject::connect(viewTree, &NavigationView::emptySearch, this,
@@ -293,19 +293,19 @@ void ViewsHandler::initConnection()
 
 	connectDocument();
 
-	QObject::connect(viewTextSearchEdit, &QLineEdit::textChanged, this,
+	QObject::connect(viewFullTextSearchInput, &QLineEdit::textChanged, this,
 	                 &ViewsHandler::textSearchChangedHandler);
 
-	QObject::connect(viewTextSearchEdit, &QLineEdit::returnPressed, this,
+	QObject::connect(viewFullTextSearchInput, &QLineEdit::returnPressed, this,
 	                 &ViewsHandler::textSearchReturnPressedHandler);
 
 	QObject::connect(&textSearchWorker, &TextSearchWorker::updateTextSearchView,
 	                 this, &ViewsHandler::updateTextSearchViewHandler);
 
-	QObject::connect(viewTextSearchTree, &NavigationView::pressed, this,
+	QObject::connect(viewFullTextSearchTree, &NavigationView::pressed, this,
 	                 &ViewsHandler::textSearchResultPositionSelected);
 
-	QObject::connect(viewTextSearchTree, &NavigationView::sendFocusToSearch,
+	QObject::connect(viewFullTextSearchTree, &NavigationView::sendFocusToSearch,
 	                 this, &ViewsHandler::sendFocusToSearchHandler);
 
 	QObject::connect(viewTree, &NavigationView::sendFocusToSearch, this,
@@ -495,10 +495,10 @@ void ViewsHandler::updateUiSettingsHandler(const QFont& font)
 	fontView.setHintingPreference(QFont::HintingPreference::PreferNoHinting);
 
 	viewTree->setFont(fontView);
-	viewSearch->setFont(fontView);
-	viewTextSearchCount->setFont(fontView);
-	viewTextSearchEdit->setFont(fontView);
-	viewTextSearchTree->setFont(fontView);
+	viewFileNameSearch->setFont(fontView);
+	viewFullTextSearchCount->setFont(fontView);
+	viewFullTextSearchInput->setFont(fontView);
+	viewFullTextSearchTree->setFont(fontView);
 	settingsDialog->setFont(fontView);
 
 	if (initTreeView(vaultPath))
@@ -742,16 +742,16 @@ void ViewsHandler::textSearchChangedHandler(const QString& text)
 void ViewsHandler::updateTextSearchViewHandler(QStandardItemModel* model,
                                                int matchCount)
 {
-	viewTextSearchCount->setText(QString::number(matchCount));
+	viewFullTextSearchCount->setText(QString::number(matchCount));
 
-	viewTextSearchTree->setModel(model);
+	viewFullTextSearchTree->setModel(model);
 	if (model->rowCount() <= 2)
-		viewTextSearchTree->expandAll();
+		viewFullTextSearchTree->expandAll();
 }
 
 void ViewsHandler::textSearchResultPositionSelected(const QModelIndex& index)
 {
-	QModelIndex parentIndex = viewTextSearchTree->model()->parent(index);
+	QModelIndex parentIndex = viewFullTextSearchTree->model()->parent(index);
 	QString filePath = parentIndex.data(Qt::UserRole).toString();
 	int searchTextLength = index.data(Qt::UserRole).toInt();
 	int blockNumber = index.data(Qt::UserRole + 1).toInt();
@@ -763,20 +763,20 @@ void ViewsHandler::textSearchResultPositionSelected(const QModelIndex& index)
 
 void ViewsHandler::sendFocusToSearchHandler(QWidget* view)
 {
-	if (view == viewTextSearchTree)
+	if (view == viewFullTextSearchTree)
 	{
-		this->viewTextSearchEdit->selectAll();
-		this->viewTextSearchEdit->setFocus();
+		this->viewFullTextSearchInput->selectAll();
+		this->viewFullTextSearchInput->setFocus();
 	}
 	else if (view == viewTree)
 	{
-		this->viewSearch->selectAll();
-		this->viewSearch->setFocus();
+		this->viewFileNameSearch->selectAll();
+		this->viewFileNameSearch->setFocus();
 	}
 	else if (view == viewText)
 	{
 		if (!frameSearchTextTree->isHidden())
-			viewTextSearchTree->setFocus();
+			viewFullTextSearchTree->setFocus();
 		else if (!frameSearchFileTree->isHidden())
 			viewTree->setFocus();
 	}
@@ -784,7 +784,7 @@ void ViewsHandler::sendFocusToSearchHandler(QWidget* view)
 
 void ViewsHandler::textSearchReturnPressedHandler()
 {
-	this->viewTextSearchTree->setFocus();
+	this->viewFullTextSearchTree->setFocus();
 }
 
 void ViewsHandler::fileSearchReturnPressedHandler()
@@ -792,7 +792,7 @@ void ViewsHandler::fileSearchReturnPressedHandler()
 	this->viewTree->setFocus();
 }
 
-void ViewsHandler::emptySearchHandler() { this->viewSearch->clear(); }
+void ViewsHandler::emptySearchHandler() { this->viewFileNameSearch->clear(); }
 
 void ViewsHandler::openRecentFilesDialogHandle(bool show)
 {
@@ -840,12 +840,12 @@ void ViewsHandler::startTextSearchInAllFilesHandle()
 {
 	frameSearchFileTree->hide();
 
-	highlighter.updateSearchText(viewTextSearchEdit->text());
+	highlighter.updateSearchText(viewFullTextSearchInput->text());
 	frameSearchTextTree->show();
 
-	viewTextSearchEdit->show();
-	viewTextSearchTree->show();
-	viewTextSearchEdit->setFocus();
+	viewFullTextSearchInput->show();
+	viewFullTextSearchTree->show();
+	viewFullTextSearchInput->setFocus();
 }
 
 void ViewsHandler::startFileSearchHandle()
@@ -853,7 +853,7 @@ void ViewsHandler::startFileSearchHandle()
 	frameSearchTextTree->hide();
 	highlighter.updateSearchText(QString());
 	frameSearchFileTree->show();
-	viewSearch->setFocus();
+	viewFileNameSearch->setFocus();
 }
 
 void ViewsHandler::sendFocusToNavigationViewHandler()
@@ -861,7 +861,7 @@ void ViewsHandler::sendFocusToNavigationViewHandler()
 	if (!frameSearchFileTree->isHidden())
 		viewTree->setFocus();
 	else
-		viewTextSearchTree->setFocus();
+		viewFullTextSearchTree->setFocus();
 }
 
 void ViewsHandler::editLockHandle()

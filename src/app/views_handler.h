@@ -102,15 +102,19 @@ private:
 	QLabel* viewTitle;
 	QToolButton* viewSettingBtn;
 	SettingsDialog* settingsDialog;
-	QLineEdit* viewSearch;
+	// File-name search input (ui.uiSearch).
+	QLineEdit* viewFileNameSearch;
 	NavigationView* viewTree;
 	QFileInfo fileInfo;
 	QDialog fileDeleteConfirm;
 	QFrame* frameSearchTextTree;
 	QFrame* frameSearchFileTree;
-	QLineEdit* viewTextSearchEdit;
-	NavigationView* viewTextSearchTree;
-	QLabel* viewTextSearchCount;
+	// Full-text search input (ui.uiSearchText).
+	QLineEdit* viewFullTextSearchInput;
+	// Full-text search result tree (ui.uiSearchTree).
+	NavigationView* viewFullTextSearchTree;
+	// Full-text search match count (ui.uiTextSearchCount).
+	QLabel* viewFullTextSearchCount;
 	ToggleButton* viewToggleBtnEdit;
 
 	QFont fontBase;
