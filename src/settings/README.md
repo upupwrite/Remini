@@ -20,7 +20,7 @@ The dialog is a two-pane layout: a category list on the left and a page stack on
 | Files & Workspace | `page_files` | Vault root path + browse button |
 | Advanced | `page_advanced` | Restore defaults (clears `QSettings`, reloads the dialog) |
 
-Every page uses real layouts (`QVBoxLayout` + `QFormLayout` + `QGroupBox`); avoid absolute positioning so the form stays usable when the platform font changes size.
+Every page uses real layouts (`QVBoxLayout` + `QFormLayout` + `QGroupBox`); avoid absolute positioning so the form stays usable when the platform font changes size. The page stack is wrapped in a transparent `QScrollArea`, the sidebar width follows the category font metrics, and controls no longer carry fixed pixel widths. The dialog starts with a modest resizable geometry and is clamped to the current screen's available area when shown, which keeps it usable across Windows/Linux/macOS styles, display scaling, and larger UI fonts.
 
 ## Settings flow
 

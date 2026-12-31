@@ -4,7 +4,10 @@
 
 #include <QDir>
 #include <QFileDialog>
+#include <QGuiApplication>
 #include <QIntValidator>
+#include <QScreen>
+#include <QScrollArea>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QStringList>
@@ -58,6 +61,14 @@ SettingsDialog::SettingsDialog(QWidget* parent)
 {
 	ui->setupUi(this);
 	this->setWindowModality(Qt::WindowModal);
+
+	// The page stack lives inside a transparent scroll area so tall pages stay
+	// reachable on small or high-DPI screens without clipping the dialog.
+	ui->scrollArea_pages->viewport()->setAutoFillBackground(false);
+	if (QWidget* contents = ui->scrollArea_pages->widget())
+		contents->setAutoFillBackground(false);
+	ui->stackedWidget->setSizePolicy(QSizePolicy::Expanding,
+	                                 QSizePolicy::Preferred);
 
 	// Keep the navigation list and the page stack in sync from the start:
 	// every list row maps 1:1 to the page with the same index.
@@ -201,6 +212,11 @@ void SettingsDialog::setFont(const QFont& font)
 	ui->btn_dialog->setFont(font);
 	ui->btn_dialog->button(QDialogButtonBox::Ok)->setFont(font);
 	ui->btn_dialog->button(QDialogButtonBox::Cancel)->setFont(font);
+
+	// Ensure the longest category label fits even with platform-specific
+	// font metrics instead of clipping inside the old fixed-width sidebar.
+	const int categoryWidth = ui->listWidget->sizeHintForColumn(0) + 32;
+	ui->listWidget->setMinimumWidth(qMax(160, categoryWidth));
 }
 
 void SettingsDialog::executeFolderDialog()
@@ -634,6 +650,24 @@ void SettingsDialog::show()
 	previewFont.setStretch(stretch);
 	ui->txt_preview->setFont(previewFont);
 	ui->txt_preview->update();
+
+	// Fit the initial size inside the current screen's available area. The
+	// scroll area inside the dialog keeps every control reachable when the
+	// window manager or platform scaling leaves less space than requested.
+	QScreen* targetScreen = this->screen();
+	if (!targetScreen)
+		targetScreen = QGuiApplication::primaryScreen();
+	if (targetScreen)
+	{
+		const QRect available = targetScreen->availableGeometry();
+		const int targetWidth =
+		    qMin(this->width(),
+		         qMax(this->minimumWidth(), available.width() - 48));
+		const int targetHeight =
+		    qMin(this->height(),
+		         qMax(this->minimumHeight(), available.height() - 96));
+		this->resize(targetWidth, targetHeight);
+	}
 
 	// Finally, show the dialog.
 	QDialog::show();
