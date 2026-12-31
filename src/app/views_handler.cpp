@@ -1,5 +1,10 @@
 #include "views_handler.h"
 
+#include <qcoreevent.h>
+#include <qevent.h>
+#include <qnamespace.h>
+#include <qobject.h>
+
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
@@ -143,6 +148,9 @@ void ViewsHandler::initViews(Ui::MainWindow& ui)
 
 	viewText->setEditState(viewToggleBtnEdit->getState());
 	viewText->setFocusPolicy(Qt::StrongFocus);
+
+	viewFullTextSearchInput->installEventFilter(this);
+	viewFullTextSearchTree->installEventFilter(this);
 
 	initFontDefault();
 }
@@ -867,4 +875,34 @@ void ViewsHandler::sendFocusToNavigationViewHandler()
 void ViewsHandler::editLockHandle()
 {
 	viewToggleBtnEdit->setChecked(!viewToggleBtnEdit->getState());
+}
+
+void ViewsHandler::exitTextSearchInAllFilesHandle()
+{
+	if (searchThread.isRunning())
+	{
+		searchThread.quit();
+	}
+	QSignalBlocker blocker(viewFullTextSearchInput);
+	viewFullTextSearchInput->clear();
+	viewFullTextSearchTree->setModel(nullptr);
+	viewFullTextSearchCount->clear();
+	startFileSearchHandle();
+}
+
+bool ViewsHandler::eventFilter(QObject* watched, QEvent* event)
+{
+	if (event->type() == QEvent::KeyPress)
+	{
+		QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
+		if (keyEvent->key() == Qt::Key_Escape)
+		{
+			if (watched == viewFullTextSearchInput || watched == viewFullTextSearchTree)
+			{
+				exitTextSearchInAllFilesHandle();
+				return true;
+			}
+		}
+	}
+	return QObject::eventFilter(watched, event);
 }

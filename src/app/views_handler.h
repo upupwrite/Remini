@@ -4,6 +4,8 @@
 #include <mktextdocument.h>
 #include <navigationmodel.h>
 #include <navigationview.h>
+#include <qcoreevent.h>
+#include <qobject.h>
 #include <startuptext.h>
 #include <theme.h>
 
@@ -14,6 +16,7 @@
 #include <QFileSystemModel>
 #include <QFont>
 #include <QFrame>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -177,6 +180,10 @@ private slots:
 	void textSearchReturnPressedHandler();
 	void fileSearchReturnPressedHandler();
 	void emptySearchHandler();
+	void exitTextSearchInAllFilesHandle();
+
+protected:
+	bool eventFilter(QObject* watche, QEvent* event) override;
 };
 
 #endif  // VIEWS_HANDLER_H
