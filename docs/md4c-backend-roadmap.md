@@ -85,13 +85,13 @@ categories; CI/build results must confirm this gate.
   backend.
 - Keep all MD4C headers, flags, and callbacks inside the dedicated MD4C backend
   translation unit; do not add MD4C dependencies to `MarkdownParser`.
-- Use MD4C as the active backend when available for common inline emphasis,
-  strong, strikethrough, and code-span parsing.
+- Use MD4C as the active backend when available for ATX headings and common
+  inline emphasis, strong, strikethrough, and code-span parsing.
 - Map callback text to source positions within the current block's `QString`.
   If mapping is ambiguous, discard the partial MD4C result and fall back to the
   native parser for that block.
-- Keep links, images, headings, block structures, tables, and existing-result
-  updates on the native path until their source-range contracts are covered.
+- Keep links, images, non-ATX heading structures, block structures, tables, and
+  existing-result updates on the native path until their source-range contracts are covered.
 - Do not generate HTML or construct a heavyweight DOM tree.
 
 **Exit criteria:** MD4C-backed inline formatting passes parity tests and the
