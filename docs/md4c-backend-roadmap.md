@@ -123,7 +123,10 @@ editor contract is migrated.
 #### Table migration policy
 
 Pipe tables remain document-level structures; they must not be parsed one line
-at a time by MD4C.
+at a time by MD4C. The first implementation step now adds `TableSourceMapper`,
+which returns exact QString cell ranges for one raw row and rejects unmatched
+inline-code delimiter runs. It is not yet wired into table rendering or MD4C
+semantic validation.
 
 1. Keep `BlockStructureScanner` responsible for finding the complete table
    range (header, delimiter, and body rows) and for excluding table-like text
@@ -131,11 +134,12 @@ at a time by MD4C.
 2. Pass the complete raw table source to MD4C with GFM table support enabled.
    Use its table/row/cell events to validate semantic structure, header/body
    roles, column count, and alignment.
-3. Add a dedicated `TableSourceMapper` over the original `QString` rows.
-   It identifies cell boundaries using unescaped pipes outside code spans,
-   handles optional outer pipes and cell whitespace, and returns exact
-   per-row/per-cell source ranges. It does not build a document-wide encoding
-   offset map.
+3. Use the new dedicated `TableSourceMapper` over the original `QString`
+   rows. It identifies cell boundaries using unescaped pipes outside matching
+   code spans, handles optional outer pipes and cell whitespace, and returns
+   exact per-row/per-cell source ranges. It does not build a document-wide
+   encoding offset map. Additions are currently unit-tested but not yet wired
+   into table rendering or the document scanner.
 4. Initially keep inline formatting inside cells on the existing native
    per-cell path. MD4C table events should not be used to guess inline source
    ranges. Migrate inline cell syntax only after the inline source mapper has
