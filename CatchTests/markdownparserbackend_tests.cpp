@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <tuple>
 
 #include <catch2/catch_all.hpp>
 
@@ -20,14 +21,14 @@ bool hasFormat(const FormatData& data, FragmentData::FormatSymbol expected)
 	return false;
 }
 
-QVector<QVector<int>> formatRanges(const FormatData& data)
+QVector<std::tuple<int, int, int>> formatRanges(const FormatData& data)
 {
-	QVector<QVector<int>> ranges;
+	QVector<std::tuple<int, int, int>> ranges;
 	for (auto it = const_cast<FormatData&>(data).formats_begin();
 	     it != const_cast<FormatData&>(data).formats_end(); ++it)
 	{
-		ranges.append({static_cast<int>((*it)->getStatus()),
-		               (*it)->getStart(), (*it)->getEnd()});
+		ranges.append(std::make_tuple(static_cast<int>((*it)->getStatus()),
+		                              (*it)->getStart(), (*it)->getEnd()));
 	}
 	std::sort(ranges.begin(), ranges.end());
 	return ranges;
