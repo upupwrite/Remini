@@ -13,14 +13,20 @@ The first component extraction is in place:
 - `MarkdownTableSerializer` converts edited cell content to canonical GFM
   source, escapes pipes outside inline code, preserves column alignment, and
   rejects multiline or ambiguous code-span content instead of guessing.
+- `MarkdownTableInteraction` contains the UI-independent cell-navigation
+  policy. It skips the delimiter row, handles forward/backward movement, and
+  reports when forward navigation needs a new body row. It is currently a
+  tested policy component; `MkEdit` does not yet route Tab through it.
 - The existing `TableData` remains a compatibility adapter for the current
   document-block formatting pipeline. The model is not yet the editor's
   persistent state and the renderer does not yet own cell text layout.
 
 Still pending before switching to a fully independent WYSIWYG table editor:
-cell interaction and focus management, model-to-source serialization,
-atomic table undo/redo, clipboard operations, and integration of a native
-Qt table editing surface. These are intentionally not claimed as complete.
+cell focus integration, model-to-source synchronization, atomic table undo/redo,
+clipboard operations, and integration of a native Qt table editing surface.
+The navigation policy is implemented and unit-tested, but it is not yet wired
+into the widget's keyboard event path. These are intentionally not claimed as
+complete.
 
 ## Goals
 
@@ -61,7 +67,7 @@ The parser/model/renderer/serializer remain separate. The QTextTable is a view/e
 ## Interaction model
 
 - Hovering a table only paints hover feedback; it never changes Markdown visibility or table geometry.
-- Moving the cursor into a cell keeps the formatted table visible.
+- Moving the actual text cursor into a table row can reveal that row for the existing source-based edit path; pointer hover alone does not reveal pipe syntax.
 - A cell is edited as ordinary text in the existing QTextEdit. Inline Markdown formatting is represented by QTextCharFormat in the cell.
 - Structural operations (insert/delete row or column) are explicit table commands. They update the model, QTextTable, source serializer, and undo snapshot as one transaction.
 - Clicking outside the table returns to ordinary Markdown block behavior.
@@ -79,9 +85,9 @@ Do not calculate one global UTF-8-to-UTF-16 map. Keep mappings local to each sou
 
 ## Incremental rollout
 
-### Phase A — stable visual interaction (current)
+### Phase A — stable visual interaction (incremental)
 
-Keep the existing row-based QTextDocument representation. Never reveal table source on hover or when the cursor enters a table. Paint hover feedback in the viewport without changing layout. This removes the current source-reveal/reflow behavior while preserving the existing editing and undo machinery.
+Keep the existing row-based QTextDocument representation. Pointer hover paints feedback in the viewport without changing layout or revealing pipe syntax. Cursor entry still uses the existing source-based row editing path, so the active row may reveal its Markdown. This is a compatibility stage, not the final WYSIWYG interaction model.
 
 ### Phase B — table model and layout
 
@@ -112,7 +118,8 @@ Only after round-trip, cursor, clipboard, and undo tests pass should the tab-sto
 
 ## Explicit TODOs / non-goals for the first rollout
 
-- TODO: implement MarkdownTableModel and the independent layout object.
+- TODO: connect MarkdownTableInteraction to the widget's Tab / Shift+Tab event path after cell source-to-view cursor mapping is available.
+- TODO: implement the independent table layout object.
 - TODO: implement QTextTable rendering and per-cell QTextCharFormat population.
 - TODO: implement a source-preserving cell serializer before enabling QTextTable editing.
 - TODO: implement atomic table edit commands and logical cell anchors.
