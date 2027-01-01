@@ -2,10 +2,10 @@
 
 ## Goal
 
-Introduce MD4C as an optional Markdown parser backend without replacing Remini's
-editor-specific parsing and rendering pipeline in one change. The native parser
-remains the default until the MD4C backend passes the compatibility and
-performance gates described below.
+Introduce MD4C as the primary semantic parser for supported Markdown syntax,
+while keeping Remini's editor-specific source mapping and rendering pipeline
+independent. The native parser remains an isolated compatibility fallback for
+syntax whose source ranges cannot yet be mapped safely.
 
 This is an incremental migration plan. Each implementation phase should be
 reviewable and testable on its own.
@@ -76,27 +76,33 @@ still required before considering the phase validated.**
 new parity tests compare the complete source mask and representative format
 categories; CI/build results must confirm this gate.
 
-### Phase 2 — MD4C dependency and callback adapter
+### Phase 2 — MD4C backend and isolated source adapter
 
-- Add MD4C as an optional dependency, using a reproducible version/tag.
-- Prefer an installed package when available; provide an explicit opt-in
-  fallback for fetching/building the dependency. Normal builds must remain
-  offline-capable.
-- Implement an MD4C callback adapter that collects semantic block/span/text
-  events into a compact Remini-owned result.
-- Do not generate HTML and do not construct a heavyweight DOM tree.
-- Validate callback lifetime, nesting, UTF-8 input requirements, error
-  handling, and extension flags.
+**Status: initial implementation committed; CI validation pending.**
 
-**Exit criteria:** MD4C can parse isolated fixtures and report stable semantic
-events without being used by the editor.
+- Detect an installed MD4C library without requiring a network fetch. When it
+  is absent or disabled, the application continues to build with the native
+  backend.
+- Keep all MD4C headers, flags, and callbacks inside the dedicated MD4C backend
+  translation unit; do not add MD4C dependencies to `MarkdownParser`.
+- Use MD4C as the active backend when available for common inline emphasis,
+  strong, strikethrough, and code-span parsing.
+- Map callback text to source positions within the current block's `QString`.
+  If mapping is ambiguous, discard the partial MD4C result and fall back to the
+  native parser for that block.
+- Keep links, images, headings, block structures, tables, and existing-result
+  updates on the native path until their source-range contracts are covered.
+- Do not generate HTML or construct a heavyweight DOM tree.
 
-### Phase 3 — Source-range and feature compatibility
+**Exit criteria:** MD4C-backed inline formatting passes parity tests and the
+native fallback remains exact for unsupported syntax.
 
-- Verify which MD4C callbacks expose source positions and their exact units and
-  boundary semantics against the pinned MD4C header and implementation.
-- Add explicit range-validity metadata; do not fabricate exact marker ranges
-  from semantic events.
+### Phase 3 — Expand MD4C feature coverage and source compatibility
+
+- Extend the source adapter to links, images, headings, escapes, task-list
+  markers, and supported block-level constructs without guessing ranges.
+- Use MD4C-provided offsets only where the pinned API documents their units and
+  boundary semantics; keep all Qt-facing indices in `QString` coordinates.
 - Compare support for headings, emphasis, links, images, code spans, escapes,
   strikethrough, tables, blockquotes, and fenced code blocks.
 - Keep native parsing for editor operations whose required source ranges cannot
@@ -135,8 +141,8 @@ change raw Markdown or editing semantics.
 
 ## Initial feature policy
 
-MD4C is initially an alternative semantic parser, not a wholesale replacement
-for every editor scanner. In particular, table layout, multi-block ownership,
+MD4C is the preferred semantic parser for supported syntax, not a wholesale
+replacement for every editor scanner. In particular, table layout, multi-block ownership,
 image restoration, cursor mapping, and edit commands remain Remini-owned until
 dedicated compatibility tests prove otherwise.
 
