@@ -67,6 +67,8 @@ The table component is being extracted incrementally:
   validated source rows and exact row-local cell ranges.
 - `tables/markdowntablerenderer.{h,cpp}` owns table-grid and hover-row
   painting; `MkEdit` delegates that drawing and supplies viewport state.
+- `tables/markdowntableserializer.{h,cpp}` serializes edited cell contents
+  back to canonical GFM while preserving alignment and safely escaping pipes.
 - `TableData` remains a compatibility adapter for existing inline formatting
   and source reveal until cell interaction, serialization, and undo/redo move
   into the component.
