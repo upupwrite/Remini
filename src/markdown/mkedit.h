@@ -165,12 +165,11 @@ private:
 	QRegularExpressionMatch matchCodeBlockRegex;
 
 	QRect getVisibleRect();
-	// Draws the borders and column separators of one table, skipping the rows
-	// that currently show their Markdown source.
+	// Delegates table-grid painting to the independent table renderer.
 	void paintTable(QPainter* painter, TableData* table, int scrollPos,
 	                int fontSize);
 
-	// Table row under the pointer, or -1. Used by the hover reveal.
+	// Table row under the pointer, or -1. Used for hover highlighting.
 	int tableRowAt(const QPoint& viewportPos) const;
 	void updateHoveredTableRow(const QPoint& viewportPos);
 	void clearHoveredTableRow();
