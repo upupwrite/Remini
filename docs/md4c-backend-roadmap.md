@@ -58,6 +58,9 @@ migration are agreed before parser code is moved.
 
 ### Phase 1 — Backend interface and native adapter
 
+**Status: implemented in the Phase 1 follow-up commit; build/test execution is
+still required before considering the phase validated.**
+
 - Introduce a small backend contract for parsing a source block and returning
   Remini-owned parse results.
 - Wrap the existing parser as the native backend without changing its parsing
@@ -69,7 +72,9 @@ migration are agreed before parser code is moved.
 - Add tests proving native-backend output is identical to the current parser
   for the existing parser test corpus.
 
-**Exit criteria:** all existing tests pass and native output is unchanged.
+**Exit criteria:** all existing tests pass and native output is unchanged. The
+new parity tests compare the complete source mask and representative format
+categories; CI/build results must confirm this gate.
 
 ### Phase 2 — MD4C dependency and callback adapter
 
