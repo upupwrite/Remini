@@ -123,6 +123,8 @@ set(REMINI_CORE_SOURCES
     ${APP_DIR}/startuptext.h
     ${APP_DIR}/theme.h
     ${MARKDOWN_DIR}/mkedit.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablerenderer.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablerenderer.h
     ${MARKDOWN_DIR}/mkedit.h
     ${MARKDOWN_DIR}/highlighter.cpp
     ${MARKDOWN_DIR}/highlighter.h
