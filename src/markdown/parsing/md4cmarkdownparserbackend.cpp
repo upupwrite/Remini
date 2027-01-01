@@ -207,8 +207,6 @@ int enterBlock(MD_BLOCKTYPE type, void* detail, void* userData)
 		    !applyAtxHeading(*context.source, heading->level, context.output,
 		                     context.cursor))
 			context.unsupported = true;
-		else
-			context.cursor = context.cursor;
 		return 0;
 	}
 
