@@ -345,19 +345,37 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 		return 0;
 	}
 
+	if (expectedLength <= 0 || frame.sourceStart < 0 ||
+	    frame.contentStart != frame.sourceStart + expectedLength ||
+	    context.cursor < frame.contentStart ||
+	    context.cursor > source.size())
+	{
+		context.unsupported = true;
+		return 0;
+	}
+
+	const int closingEnd = context.cursor + expectedLength - 1;
+	if (closingEnd >= source.size())
+	{
+		context.unsupported = true;
+		return 0;
+	}
+
 	if (type == MD_SPAN_CODE)
 	{
-		context.output->addMaskRange(frame.sourceStart, context.cursor + expectedLength - 1);
+		context.output->addMaskRange(frame.sourceStart, closingEnd);
 		context.output->addFormat(frame.contentStart, context.cursor - 1,
 		                          QStringLiteral(CODE_SPAN_SYMBOL));
 	}
 	else
 	{
-		context.output->addFormat(frame.sourceStart,
-		                          context.cursor + expectedLength - 1,
-		                          formatSymbol);
+		context.output->addFormat(frame.sourceStart, closingEnd, formatSymbol);
 	}
+
 	context.cursor += expectedLength;
+	// A nested span's closing delimiter is still part of its parent's content.
+	for (SpanFrame& parent : context.spans)
+		parent.contentEnd = context.cursor - 1;
 	return 0;
 }
 
