@@ -30,8 +30,10 @@ cell formatting, existing result objects, and any failed mapping fall back to
 the native backend for that block. `BlockStructureScanner` now passes each
 complete table source to the isolated MD4C validator. The validator compares
 MD4C column/row counts and per-cell alignments with the source mapper; its
-result is recorded on `BlockStructure::md4cValidated`. Rendering and cell
-formatting still use Remini's native table pipeline.
+result and exact per-row cell ranges are retained on
+`BlockStructure::md4cValidated` / `BlockStructure::sourceTable`. The ranges are
+row-local QString offsets; rendering and cell formatting still use Remini's
+native table pipeline.
 
 Editor syntax helpers such as fence detection, table detection, and blockquote
 continuation remain on `MarkdownParser`; they are not backend-specific parsing
