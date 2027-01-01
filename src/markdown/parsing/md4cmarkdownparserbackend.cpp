@@ -379,8 +379,8 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	// can silently bind repeated text to a later occurrence and skip syntax.
 	// Any entity normalization or source transformation that prevents an exact
 	// match is intentionally delegated to the native backend.
-	if (context.cursor < 0 ||
-	    context.cursor + decoded.size() > context.source->size() ||
+	if (context.cursor < 0 || context.cursor > context.source->size() ||
+	    decoded.size() > context.source->size() - context.cursor ||
 	    context.source->mid(context.cursor, decoded.size()) != decoded)
 	{
 		context.unsupported = true;
