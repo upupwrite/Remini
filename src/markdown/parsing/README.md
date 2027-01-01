@@ -3,8 +3,8 @@
 This directory contains the Markdown parsing pipeline and its parse-result
 types.
 
-- `markdownparser.{h,cpp}` contains the existing native parser and editor
-  syntax helpers for headings, emphasis, links, images, and table rows.
+- `markdownparser.{h,cpp}` contains the native compatibility parser and
+  editor syntax helpers for headings, links, images, and table rows.
 - `markdownparserbackend.{h,cpp}` defines the backend contract, native
   adapter, and document-facing parse service.
 - `md4cmarkdownparserbackend.{h,cpp}` contains the isolated MD4C callback
