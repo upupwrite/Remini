@@ -13,12 +13,21 @@ struct TableSourceRow
 	bool valid = false;
 };
 
-// Maps one raw GFM table row without rewriting its source. Pipes inside
-// escaped text or matching inline-code spans are not cell separators.
+struct TableSourceTable
+{
+	QVector<TableSourceRow> rows;
+	QVector<int> alignments;
+	int columnCount = 0;
+	bool valid = false;
+};
+
+// Maps raw GFM table source without rewriting it. Pipes inside escaped text
+// or matching inline-code spans are not cell separators.
 class TableSourceMapper final
 {
 public:
 	static TableSourceRow mapRow(const QString& source);
+	static TableSourceTable mapTable(const QString& source);
 };
 
 #endif  // TABLESOURCEMAPPER_H
