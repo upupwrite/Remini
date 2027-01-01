@@ -312,7 +312,7 @@ TEST_CASE("MD4C backend preserves native source ranges across Unicode and entiti
 {
 	const QStringList sources = {
 	    QString::fromUtf8("**東京** and 😀 and **東京**"),
-	    QStringLiteral("A &amp; B and &quot;quoted&quot; text"),
+	    QStringLiteral("**A &amp; B** and &quot;quoted&quot; text"),
 	    QStringLiteral("Nested **bold *italic* text** remains mapped"),
 	    QStringLiteral("Repeated **same** text and **same** text"),
 	};
