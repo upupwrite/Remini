@@ -2,6 +2,7 @@
 
 #include "markdown/tables/markdowntablemodel.h"
 #include "markdown/tables/markdowntableinteraction.h"
+#include "markdown/tables/markdowntablelayout.h"
 #include "markdown/tables/markdowntableserializer.h"
 
 TEST_CASE("MarkdownTableModel preserves source cell ranges and alignment",
@@ -141,4 +142,54 @@ TEST_CASE("MarkdownTableInteraction requests first body row and rejects invalid 
     REQUIRE_FALSE(MarkdownTableInteraction::move(model, {0, 0}, true, &result));
     REQUIRE_FALSE(MarkdownTableInteraction::move(model, {1, 0}, false, &result));
     REQUIRE_FALSE(MarkdownTableInteraction::move(model, {-1, 0}, false, &result));
+}
+
+TEST_CASE("MarkdownTableLayout computes cell geometry and hit testing",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| name | value |",
+        "| --- | ---: |",
+        "| short | a longer value |",
+        "| x | y |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12)));
+    REQUIRE(layout.isValid());
+    REQUIRE(layout.width() > 0.0);
+    REQUIRE(layout.height() > 0.0);
+
+    const QRectF headerCell = layout.cellRect(0, 0);
+    const QRectF bodyCell = layout.cellRect(2, 1);
+    REQUIRE(headerCell.isValid());
+    REQUIRE(bodyCell.isValid());
+    REQUIRE(bodyCell.left() > headerCell.left());
+    REQUIRE(layout.cellRect(1, 0).isNull());
+
+    MarkdownTableLayout::CellPosition position;
+    const QPointF bodyCellCenter = bodyCell.center();
+    REQUIRE(layout.hitTest(bodyCellCenter, &position));
+    REQUIRE(position.row == 2);
+    REQUIRE(position.column == 1);
+    REQUIRE_FALSE(layout.hitTest(QPointF(-1.0, 0.0), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(layout.width(), 0.0), &position));
+}
+
+TEST_CASE("MarkdownTableLayout rejects invalid input without replacing layout",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {"| a |", "| --- |", "| b |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont()));
+    const qreal previousWidth = layout.width();
+    REQUIRE_FALSE(layout.rebuild(MarkdownTableModel{}, QFont()));
+    REQUIRE(layout.isValid());
+    REQUIRE(layout.width() == previousWidth);
 }
