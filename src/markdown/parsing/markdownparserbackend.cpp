@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "formatdata.h"
+#include "md4cmarkdownparserbackend.h"
 
 FormatData* NativeMarkdownParserBackend::parseBlock(
     const QString& text, FormatData* existing, bool tableRow,
@@ -12,7 +13,11 @@ FormatData* NativeMarkdownParserBackend::parseBlock(
 }
 
 MarkdownParseService::MarkdownParseService()
+    #ifdef REMINI_HAS_MD4C
+    : MarkdownParseService(std::make_unique<Md4cMarkdownParserBackend>())
+#else
     : MarkdownParseService(std::make_unique<NativeMarkdownParserBackend>())
+#endif
 {
 }
 
