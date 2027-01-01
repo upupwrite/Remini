@@ -19,13 +19,12 @@ The document layer uses `MarkdownParseService` for block parsing. When MD4C >= 0
 `Md4cMarkdownParserBackend`. Otherwise it selects the native backend. Normal
 builds do not fetch dependencies. The MD4C adapter currently owns ATX heading and common inline emphasis, strong,
 strikethrough, and code-span parsing when its callback text can be mapped
-unambiguously to the source `QString`. Supported GFM task-list items also use
-MD4C's documented task-marker byte offset, validated and converted from the
-current block's UTF-8 prefix into a `QString` index. Only the checkbox spelling
-already understood by Remini's renderer (`- [x] ` / `- [ ] `) is delegated.
-Ambiguous delimiter runs, links, images, other task-list spellings, block
-structures, table rows, existing result objects, and any failed mapping fall
-back to the native backend for that block.
+unambiguously to the source `QString`. Task-list items deliberately fall back to the native parser because the
+editor's checkbox metadata has additional rendering, cursor, and undo/redo
+contracts that MD4C's task marker alone does not satisfy.
+Ambiguous delimiter runs, links, images, all task-list items, block structures,
+table rows, existing result objects, and any failed mapping fall back to the
+native backend for that block.
 
 Editor syntax helpers such as fence detection, table detection, and blockquote
 continuation remain on `MarkdownParser`; they are not backend-specific parsing
