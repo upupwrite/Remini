@@ -24,6 +24,7 @@ struct SpanFrame
 struct ParseContext
 {
 	const QString* source = nullptr;
+	const QByteArray* utf8Source = nullptr;
 	FormatData* output = nullptr;
 	QVector<SpanFrame> spans;
 	int cursor = 0;
@@ -108,6 +109,19 @@ bool applyAtxHeading(const QString& source, unsigned level,
 	return true;
 }
 
+int utf8OffsetToQStringIndex(const QByteArray& source, MD_OFFSET offset)
+{
+	if (offset > static_cast<MD_OFFSET>(source.size()))
+		return -1;
+
+	const QByteArray prefix = source.left(static_cast<int>(offset));
+	const QString decoded = QString::fromUtf8(prefix);
+	if (decoded.toUtf8() != prefix)
+		return -1;
+
+	return decoded.size();
+}
+
 int enterBlock(MD_BLOCKTYPE type, void* detail, void* userData)
 {
 	auto& context = *static_cast<ParseContext*>(userData);
@@ -120,7 +134,40 @@ int enterBlock(MD_BLOCKTYPE type, void* detail, void* userData)
 			context.unsupported = true;
 		return 0;
 	}
-	if (type != MD_BLOCK_DOC && type != MD_BLOCK_P)
+
+	if (type == MD_BLOCK_LI)
+	{
+		const auto* item = static_cast<const MD_BLOCK_LI_DETAIL*>(detail);
+		if (!item || !item->is_task)
+			return 0;
+
+		const int taskMark = utf8OffsetToQStringIndex(
+		    *context.utf8Source, item->task_mark_offset);
+		const int markerStart = taskMark - 3;
+		const QString& source = *context.source;
+
+		// Remini's checkbox renderer currently recognizes the '- [x] '
+		// spelling. Keep other valid MD4C task-list spellings on the native
+		// path rather than emitting metadata the editor cannot render.
+		if (taskMark < 3 || taskMark + 2 >= source.size() ||
+		    source.mid(markerStart, 3) != QStringLiteral("- [") ||
+		    source.at(taskMark) != QChar(item->task_mark) ||
+		    source.at(taskMark + 1) != QLatin1Char(']') ||
+		    source.at(taskMark + 2) != QLatin1Char(' '))
+		{
+			context.unsupported = true;
+			return 0;
+		}
+
+		const QString symbol = item->task_mark == QLatin1Char(' ')
+		                           ? QStringLiteral(UNCHECKED_SYMBOL_END)
+		                           : QStringLiteral(CHECKED_SYMBOL_END);
+		context.output->addFormat(markerStart, taskMark + 2, symbol);
+		return 0;
+	}
+
+	if (type != MD_BLOCK_DOC && type != MD_BLOCK_P &&
+	    type != MD_BLOCK_UL && type != MD_BLOCK_OL)
 		context.unsupported = true;
 	return 0;
 }
@@ -309,6 +356,7 @@ FormatData* Md4cMarkdownParserBackend::parseBlock(
 
 		ParseContext context;
 		context.source = &text;
+		context.utf8Source = &utf8;
 		context.output = candidate.get();
 
 		MD_PARSER parser = {};
