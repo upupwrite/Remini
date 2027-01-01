@@ -74,7 +74,8 @@ jobs:
           -DQt6_DIR="$env:QT_DIR" `
           -DBUILD_TESTING=ON `
           -DREMINI_BUILD_BENCHMARKS=ON `
-          -DREMINI_FETCH_MD4C=ON
+          -DREMINI_FETCH_MD4C=ON `
+          -DFETCHCONTENT_BASE_DIR="$env:RUNNER_TEMP\cmake-fetch-content"
 
     - name: Build the Qt project with CMake
       run: cmake --build Build --config Release --parallel 2
