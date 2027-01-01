@@ -7,6 +7,7 @@
 #include "parsing/markdownparser.h"
 #include "parsing/markdownparserbackend.h"
 #include "parsing/md4cmarkdownparserbackend.h"
+#include "parsing/tablesourcemapper.h"
 
 namespace
 {
@@ -141,3 +142,49 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	REQUIRE(formatRanges(*fallback) == formatRanges(nativeFallback));
 }
 #endif
+
+TEST_CASE("TableSourceMapper preserves exact cell source ranges",
+          "[TableSourceMapper][MarkdownParserBackend]")
+{
+	const QString source =
+	    QStringLiteral("| left | `a|b` | escaped \\| pipe |  |");
+	const TableSourceRow mapped = TableSourceMapper::mapRow(source);
+
+	REQUIRE(mapped.valid);
+	REQUIRE(mapped.cells.size() == 4);
+	REQUIRE(source.mid(mapped.cells.at(0).first,
+	                   mapped.cells.at(0).second - mapped.cells.at(0).first) ==
+	        QStringLiteral("left"));
+	REQUIRE(source.mid(mapped.cells.at(1).first,
+	                   mapped.cells.at(1).second - mapped.cells.at(1).first) ==
+	        QStringLiteral("`a|b`"));
+	REQUIRE(source.mid(mapped.cells.at(2).first,
+	                   mapped.cells.at(2).second - mapped.cells.at(2).first) ==
+	        QStringLiteral("escaped \\| pipe"));
+	REQUIRE(mapped.cells.at(3).first == mapped.cells.at(3).second);
+}
+
+TEST_CASE("TableSourceMapper rejects ambiguous inline code delimiters",
+          "[TableSourceMapper][MarkdownParserBackend]")
+{
+	const TableSourceRow mapped =
+	    TableSourceMapper::mapRow(QStringLiteral("| text | `unclosed |"));
+	REQUIRE_FALSE(mapped.valid);
+	REQUIRE(mapped.cells.isEmpty());
+}
+
+TEST_CASE("TableSourceMapper supports CJK and supplementary-plane text",
+          "[TableSourceMapper][MarkdownParserBackend]")
+{
+	const QString source = QString::fromUtf8("| 東京 | 😀 | end |");
+	const TableSourceRow mapped = TableSourceMapper::mapRow(source);
+
+	REQUIRE(mapped.valid);
+	REQUIRE(mapped.cells.size() == 3);
+	REQUIRE(source.mid(mapped.cells.at(0).first,
+	                   mapped.cells.at(0).second - mapped.cells.at(0).first) ==
+	        QStringLiteral("東京"));
+	REQUIRE(source.mid(mapped.cells.at(1).first,
+	                   mapped.cells.at(1).second - mapped.cells.at(1).first) ==
+	        QString::fromUtf8("😀"));
+}
