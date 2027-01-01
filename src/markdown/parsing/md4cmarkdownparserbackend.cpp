@@ -400,7 +400,8 @@ bool Md4cMarkdownParserBackend::validateTable(
 		return false;
 
 	const QByteArray utf8 = source.toUtf8();
-	if (utf8.size() > static_cast<int>(std::numeric_limits<MD_SIZE>::max()))
+	if (static_cast<quint64>(utf8.size()) >
+	    static_cast<quint64>(std::numeric_limits<MD_SIZE>::max()))
 		return false;
 
 	TableValidationContext context;
