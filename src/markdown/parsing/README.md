@@ -95,3 +95,8 @@ The preferred long-term rendered editor is Qt's native QTextTable inside the exi
 TODO(remini): replace tab-stop-based column layout with a table layout object that computes per-column widths and applies left/center/right alignment.
 TODO(remini): add dedicated cell-level undo commands before enabling structural row/column insertion and deletion.
 TODO(remini): add interaction tests for hover, cursor entry, selection, and source round-tripping before enabling a separate table widget.
+
+
+### Strict MD4C source mapping
+
+MD4C text callbacks are mapped sequentially at the current `QString` cursor. The adapter does not search forward for matching text or skip arbitrary delimiter characters. Span entry and exit callbacks must match the exact opening and closing delimiter runs; otherwise the entire MD4C candidate is discarded and the native backend handles the block. This intentionally sends entity normalization and other source transformations to the fallback path rather than guessing editor offsets.
