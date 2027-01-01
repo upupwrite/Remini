@@ -102,7 +102,7 @@ TEST_CASE("MarkdownTableInteraction navigates cells and skips delimiter row",
         "| 3 | 4 |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join('\\n')), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableInteraction::MoveResult result;
     REQUIRE(MarkdownTableInteraction::move(model, {0, 0}, false, &result));
@@ -131,7 +131,7 @@ TEST_CASE("MarkdownTableInteraction requests first body row and rejects invalid 
     const QStringList source = {"| a | b |", "| --- | --- |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join('\\n')), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableInteraction::MoveResult result;
     REQUIRE(MarkdownTableInteraction::move(model, {0, 1}, false, &result));
