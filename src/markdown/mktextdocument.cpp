@@ -1377,6 +1377,31 @@ void MkTextDocument::undoStackPush(const EditSnapshot& snapshot)
 	undoStack.push(new EditCommand(this, snapshot));
 }
 
+bool MkTextDocument::pushTableEditUndo(const QString& before,
+                                       int cursorBlock,
+                                       int cursorPosition)
+{
+	const QString after = rawDocument.toPlainText();
+	if (before == after || cursorBlock < 0 || cursorPosition < 0)
+		return false;
+
+	EditSnapshot snapshot;
+	snapshot.editType = multiEdit;
+	snapshot.oldText = before;
+	snapshot.blockNo = cursorBlock;
+	snapshot.posInBlock = cursorPosition;
+	snapshot.selectRange.currentBlockNo = cursorBlock;
+	snapshot.selectRange.currentposInBlock = cursorPosition;
+	snapshot.selectRange.arrowPosInBlock = cursorPosition;
+	snapshot.selectRange.hasSelection = false;
+
+	// EditCommand captures the current raw document as the redo snapshot.
+	// Pushing it therefore makes a whole-table source replacement atomic while
+	// keeping the existing document-owned QUndoStack as the single history.
+	undoStackPush(snapshot);
+	return true;
+}
+
 void MkTextDocument::undoStackUndo(EditRestore& restore)
 {
 	restore = EditRestore{};
