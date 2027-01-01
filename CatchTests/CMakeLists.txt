@@ -44,6 +44,7 @@ endif()
 add_executable(MarkdownParsingTests
     markdown_parsing_main.cpp
     markdownparser_tests.cpp
+    markdownparserbackend_tests.cpp
 )
 
 target_include_directories(MarkdownParsingTests PRIVATE
