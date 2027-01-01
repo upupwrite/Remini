@@ -404,7 +404,7 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 			fresh->addMaskRange(0, textLength - 1);
 		else
 			parser.parseBlock(block.text(), fresh, true, false,
-\t\t\t                   &fresh->getSourceCellRanges());
+			                   &fresh->getSourceCellRanges());
 	}
 	else
 	{
@@ -521,7 +521,7 @@ void MkTextDocument::identifyUserData()
 			}
 
 			parser.parseBlock(block.text(), table, true, false,
-\t\t\t                   &table->getSourceCellRanges());
+			                   &table->getSourceCellRanges());
 			continue;
 		}
 
