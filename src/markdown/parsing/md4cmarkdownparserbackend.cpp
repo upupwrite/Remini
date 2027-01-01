@@ -357,7 +357,10 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 
 	if (type == MD_SPAN_CODE)
 	{
-		context.output->addMaskRange(frame.sourceStart, closingEnd);
+		// Only the delimiters are hidden; the code content remains visible.
+		context.output->addMaskRange(frame.sourceStart,
+		                             frame.contentStart - 1);
+		context.output->addMaskRange(closingStart, closingEnd);
 		context.output->addFormat(frame.contentStart, closingStart - 1,
 		                          QStringLiteral(CODE_SPAN_SYMBOL));
 	}
