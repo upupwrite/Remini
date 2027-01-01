@@ -188,3 +188,59 @@ TEST_CASE("TableSourceMapper supports CJK and supplementary-plane text",
 	                   mapped.cells.at(1).second - mapped.cells.at(1).first) ==
 	        QString::fromUtf8("😀"));
 }
+
+TEST_CASE("TableSourceMapper maps a complete CRLF table",
+          "[TableSourceMapper][MarkdownParserBackend]")
+{
+	const QString source = QString::fromUtf8(
+	    "| Name | Value | Note |\\r\\n"
+	    "| :--- | :---: | ---: |\\r\\n"
+	    "| 東京 | `x|y` | escaped \\| pipe |\\r\\n"
+	    "| 😀 | 42 | end |\\r\\n");
+	const TableSourceTable mapped = TableSourceMapper::mapTable(source);
+
+	REQUIRE(mapped.valid);
+	REQUIRE(mapped.columnCount == 3);
+	REQUIRE(mapped.rows.size() == 4);
+	REQUIRE(mapped.alignments == QVector<int>{1, 2, 3});
+	const auto cell = mapped.rows.at(2).cells.at(1);
+	REQUIRE(source.mid(cell.first, cell.second - cell.first) ==
+	        QStringLiteral("`x|y`"));
+}
+
+TEST_CASE("TableSourceMapper rejects inconsistent table widths",
+          "[TableSourceMapper][MarkdownParserBackend]")
+{
+	const TableSourceTable mapped = TableSourceMapper::mapTable(
+	    QStringLiteral("| A | B |\\n| --- | --- |\\n| only one cell |"));
+	REQUIRE_FALSE(mapped.valid);
+	REQUIRE(mapped.rows.isEmpty());
+}
+
+#ifdef REMINI_HAS_MD4C
+TEST_CASE("MD4C validates complete table semantics and source ranges",
+          "[MarkdownParserBackend][MD4C][Table]")
+{
+	const QString source = QString::fromUtf8(
+	    "| Name | Value | Note |\\r\\n"
+	    "| :--- | :---: | ---: |\\r\\n"
+	    "| 東京 | `x|y` | escaped \\| pipe |\\r\\n"
+	    "| 😀 | 42 | end |\\r\\n");
+
+	TableSourceTable mapped;
+	REQUIRE(Md4cMarkdownParserBackend::validateTable(source, &mapped));
+	REQUIRE(mapped.valid);
+	REQUIRE(mapped.columnCount == 3);
+	REQUIRE(mapped.rows.size() == 4);
+	REQUIRE(mapped.alignments == QVector<int>{1, 2, 3});
+}
+
+TEST_CASE("MD4C rejects non-table and ambiguous table source",
+          "[MarkdownParserBackend][MD4C][Table]")
+{
+	REQUIRE_FALSE(Md4cMarkdownParserBackend::validateTable(
+	    QStringLiteral("This is not a table.")));
+	REQUIRE_FALSE(Md4cMarkdownParserBackend::validateTable(
+	    QStringLiteral("| A | B |\\n| --- | --- |\\n| `broken | value |")));
+}
+#endif
