@@ -9,8 +9,9 @@ types.
   adapter, and document-facing parse service.
 - `md4cmarkdownparserbackend.{h,cpp}` contains the isolated MD4C callback
   adapter and its conservative source-range bridge.
-- `tablesourcemapper.{h,cpp}` maps raw table rows to exact QString cell ranges,
-  rejecting ambiguous inline-code delimiters.
+- `tablesourcemapper.{h,cpp}` maps complete raw tables to exact per-row
+  QString cell ranges and delimiter-row alignments, rejecting ambiguous
+  inline-code delimiters and inconsistent column counts.
 - `blockstructure.{h,cpp}` identifies document-level Markdown structures
   such as fenced code blocks and GFM tables.
 - `formatdata.{h,cpp}` stores the parsed fragments, source-character mask,
@@ -24,9 +25,13 @@ strikethrough, and code-span parsing when its callback text can be mapped
 unambiguously to the source `QString`. Task-list items deliberately fall back to the native parser because the
 editor's checkbox metadata has additional rendering, cursor, and undo/redo
 contracts that MD4C's task marker alone does not satisfy.
-Ambiguous delimiter runs, links, images, all task-list items, block structures,
-table rows, existing result objects, and any failed mapping fall back to the
-native backend for that block.
+Ambiguous delimiter runs, links, images, all task-list items, inline table
+cell formatting, existing result objects, and any failed mapping fall back to
+the native backend for that block. `BlockStructureScanner` now passes each
+complete table source to the isolated MD4C validator. The validator compares
+MD4C column/row counts and per-cell alignments with the source mapper; its
+result is recorded on `BlockStructure::md4cValidated`. Rendering and cell
+formatting still use Remini's native table pipeline.
 
 Editor syntax helpers such as fence detection, table detection, and blockquote
 continuation remain on `MarkdownParser`; they are not backend-specific parsing
