@@ -56,7 +56,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	// the state that activating the menu item will switch to.
 	disableMarkdown.setText("Disable Markdown");
 	lineWrapAction.setText("Disable line-wrap");
-	tableHoverAction.setText("Reveal Whole Table on Hover");
+	tableHoverAction.setText("Highlight Table Row on Hover");
 	tableHoverAction.setCheckable(true);
 
 	connect(&undoAction, &QAction::triggered, this, &MkEdit::undoContextMenu);
@@ -73,7 +73,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	connect(&lineWrapAction, &QAction::triggered, this,
 	        &MkEdit::lineWrapHandler);
 	connect(&tableHoverAction, &QAction::triggered, this,
-	        [this](bool checked) { setTableHoverMode(checked ? 2 : 1); });
+	        [this](bool checked) { setTableHoverMode(checked ? 1 : 0); });
 	connect(this, &MkEdit::customContextMenuRequested, this,
 	        &MkEdit::contextMenuHandler);
 
@@ -90,7 +90,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	this->setUndoRedoEnabled(false);
 	preUndoSetup();
 
-	// Hover reveal is per-editor state, persisted across restarts.
+	// Table row highlighting is per-editor state, persisted across restarts.
 	QSettings startupSettings("Remini", "Remini");
 	setTableHoverMode(
 	    startupSettings
@@ -1695,15 +1695,13 @@ const MarkdownPalette& MkEdit::markdownPalette() const { return palette; }
 
 void MkEdit::setTableHoverMode(int mode)
 {
-	tableHover = qBound(0, mode, 2);
-	tableHoverAction.setChecked(tableHover == 2);
+	tableHover = mode == 0 ? 0 : 1;
+	tableHoverAction.setChecked(tableHover != 0);
 
 	QSettings settings("Remini", "Remini");
 	settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode),
 	                  tableHover);
 
-	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
-		mkDoc->setHoverWholeTable(tableHover == 2);
 
 	if (tableHover == 0)
 	{
@@ -1778,7 +1776,6 @@ void MkEdit::updateHoveredTableRow(const QPoint& viewportPos)
 		return;
 
 	hoveredTableRow = row;
-	mkDoc->setHoveredBlock(row);
 	this->viewport()->update();
 }
 
@@ -1788,7 +1785,5 @@ void MkEdit::clearHoveredTableRow()
 		return;
 
 	hoveredTableRow = -1;
-	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
-		mkDoc->setHoveredBlock(-1);
 	this->viewport()->update();
 }
