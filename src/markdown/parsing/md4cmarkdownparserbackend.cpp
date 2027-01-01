@@ -55,7 +55,7 @@ bool applyAtxHeading(const QString& source, unsigned level,
 	if (markerEnd - indent != static_cast<int>(level) ||
 	    (markerEnd < source.size() &&
 	     source.at(markerEnd) != QLatin1Char(' ') &&
-	     source.at(markerEnd) != QLatin1Char('\\t')))
+	     source.at(markerEnd) != QChar(0x09)))
 		return false;
 
 	QString symbol;
@@ -73,7 +73,7 @@ bool applyAtxHeading(const QString& source, unsigned level,
 	contentStart = markerEnd;
 	while (contentStart < source.size() &&
 	       (source.at(contentStart) == QLatin1Char(' ') ||
-	        source.at(contentStart) == QLatin1Char('\\t')))
+	        source.at(contentStart) == QChar(0x09)))
 		++contentStart;
 
 	output->addFormat(0, contentStart - 1, symbol);
@@ -81,7 +81,7 @@ bool applyAtxHeading(const QString& source, unsigned level,
 	int contentEnd = source.size() - 1;
 	while (contentEnd >= contentStart &&
 	       (source.at(contentEnd) == QLatin1Char(' ') ||
-	        source.at(contentEnd) == QLatin1Char('\\t')))
+	        source.at(contentEnd) == QChar(0x09)))
 		--contentEnd;
 
 	if (contentEnd >= contentStart &&
