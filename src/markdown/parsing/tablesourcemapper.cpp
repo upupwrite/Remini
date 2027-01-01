@@ -1,5 +1,7 @@
 #include "tablesourcemapper.h"
 
+#include <QStringList>
+
 namespace
 {
 int delimiterRunLength(const QString& source, int position, QChar delimiter)
@@ -95,5 +97,61 @@ TableSourceRow TableSourceMapper::mapRow(const QString& source)
 	}
 	result.cells.append(trimRange(source, cellStart, rowEnd));
 	result.valid = !result.cells.isEmpty();
+	return result;
+}
+
+TableSourceTable TableSourceMapper::mapTable(const QString& source)
+{
+	TableSourceTable result;
+	if (source.isEmpty())
+		return result;
+
+	QStringList lines = source.split(QLatin1Char('\\n'));
+	if (source.endsWith(QLatin1Char('\\n')) && !lines.isEmpty())
+		lines.removeLast();
+	if (lines.size() < 2)
+		return result;
+
+	for (QString& line : lines)
+	{
+		if (line.endsWith(QLatin1Char('\\r')))
+			line.chop(1);
+		if (line.trimmed().isEmpty())
+			return TableSourceTable{};
+		TableSourceRow row = mapRow(line);
+		if (!row.valid)
+			return TableSourceTable{};
+		if (result.columnCount == 0)
+			result.columnCount = row.cells.size();
+		else if (row.cells.size() != result.columnCount)
+			return TableSourceTable{};
+		result.rows.append(row);
+	}
+
+	// The second row is the GFM delimiter row. Keep its alignment in a small
+	// backend-neutral representation so MD4C can validate it independently.
+	const QString& delimiterLine = lines.at(1);
+	const TableSourceRow& delimiterRow = result.rows.at(1);
+	for (const auto& range : delimiterRow.cells)
+	{
+		QString marker = delimiterLine.mid(range.first, range.second - range.first);
+		const bool left = marker.startsWith(QLatin1Char(':'));
+		const bool right = marker.endsWith(QLatin1Char(':'));
+		if (left)
+			marker.remove(0, 1);
+		if (right && !marker.isEmpty())
+			marker.chop(1);
+		if (marker.isEmpty())
+			return TableSourceTable{};
+		for (QChar character : marker)
+		{
+			if (character != QLatin1Char('-'))
+				return TableSourceTable{};
+		}
+		const int alignment = left && right ? 2 : (left ? 1 : (right ? 3 : 0));
+		result.alignments.append(alignment);
+	}
+
+	result.valid = result.alignments.size() == result.columnCount;
 	return result;
 }
