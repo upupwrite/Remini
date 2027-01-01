@@ -303,3 +303,58 @@ TEST_CASE("BlockStructureScanner ignores table-like text inside fenced code",
 	REQUIRE(structures.size() == 1);
 	REQUIRE(structures.first().kind == BlockStructure::Kind::CodeFence);
 }
+
+
+#ifdef REMINI_HAS_MD4C
+TEST_CASE("MD4C backend preserves native source ranges across Unicode and entities",
+          "[MarkdownParserBackend][MD4C][Regression]")
+{
+	const QStringList sources = {
+	    QString::fromUtf8("**東京** and 😀 and **東京**"),
+	    QStringLiteral("A &amp; B and &quot;quoted&quot; text"),
+	    QStringLiteral("Nested **bold *italic* text** remains mapped"),
+	    QStringLiteral("Repeated **same** text and **same** text"),
+	};
+
+	Md4cMarkdownParserBackend backend;
+	MarkdownParser nativeParser;
+
+	for (const QString& source : sources)
+	{
+		std::unique_ptr<FormatData> actual(backend.parseBlock(source));
+		FormatData expected;
+		nativeParser.parseBlock(source, &expected);
+
+		INFO(source.toStdString());
+		REQUIRE(actual);
+		REQUIRE(actual->getMask().size() == source.size());
+		REQUIRE(actual->getMask() == expected.getMask());
+		REQUIRE(formatRanges(*actual) == formatRanges(expected));
+	}
+}
+
+TEST_CASE("MD4C backend discards partial output for unsupported constructs",
+          "[MarkdownParserBackend][MD4C][Regression]")
+{
+	const QStringList sources = {
+	    QStringLiteral("[link](https://example.com) and **bold**"),
+	    QStringLiteral("![image](image.png) and ~~deleted~~"),
+	    QStringLiteral("<https://example.com> and *italic*"),
+	};
+
+	Md4cMarkdownParserBackend backend;
+	MarkdownParser nativeParser;
+
+	for (const QString& source : sources)
+	{
+		std::unique_ptr<FormatData> actual(backend.parseBlock(source));
+		FormatData expected;
+		nativeParser.parseBlock(source, &expected);
+
+		INFO(source.toStdString());
+		REQUIRE(actual);
+		REQUIRE(actual->getMask() == expected.getMask());
+		REQUIRE(formatRanges(*actual) == formatRanges(expected));
+	}
+}
+#endif
