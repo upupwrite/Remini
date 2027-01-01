@@ -125,3 +125,20 @@ Only after round-trip, cursor, clipboard, and undo tests pass should the tab-sto
 - TODO: implement atomic table edit commands and logical cell anchors.
 - TODO: keep merged cells and multi-paragraph cells out of scope; GFM pipe tables do not define them.
 - TODO: do not remove the native row renderer until the full test matrix passes.
+
+
+### Atomic table edit history bridge
+
+`MkTextDocument::pushTableEditUndo()` now provides the transaction boundary for
+future table-cell editing. A table component captures the complete raw Markdown
+before editing, applies the serialized replacement to the document, and commits
+the before-snapshot through this method. The existing document-owned
+`QUndoStack` remains the only undo history; no parallel table stack is created.
+The command captures the already-applied raw source as its redo snapshot, so one
+table operation is undone or redone as one full-source transaction.
+
+This is an integration seam, not a completed WYSIWYG editor. The caller must
+still provide a valid logical cursor anchor and must only call the method after
+the source replacement has been applied successfully. Cell-to-document cursor
+mapping, selection, clipboard operations, and live `QTextTable` editing remain
+separate follow-up work.
