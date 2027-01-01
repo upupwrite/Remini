@@ -375,6 +375,15 @@ TEST_CASE("MD4C source mapping does not skip ordinary source characters",
 	    QStringLiteral("**bold** then `code` then ~~deleted~~"),
 	    QStringLiteral("**outer *inner* tail**"),
 	    QStringLiteral("**outer *inner***"),
+	    QStringLiteral("**outer `code` tail**"),
+	    QStringLiteral("before \\*escaped marker\\* and **strong**"),
+	    QStringLiteral("___triple underscore___"),
+	    QStringLiteral("~~deleted *with emphasis*~~"),
+	    QStringLiteral("``code with ` inside```"),
+	    QStringLiteral("**bold** followed by punctuation!"),
+	    QStringLiteral("A <https://example.com> autolink then *italic*"),
+	    QStringLiteral("> quoted **bold** text"),
+	    QStringLiteral("- list item with ~~deletion~~"),
 	};
 
 	Md4cMarkdownParserBackend backend;
