@@ -9,6 +9,7 @@
 #include "parsing/blockstructure.h"
 #include "parsing/markdownparser.h"
 #include "rendering/markdownrenderer.h"
+#include "tabledata.h"
 
 // ---------------------------------------------------------------------------
 // File-local helpers
@@ -480,6 +481,19 @@ void MkTextDocument::identifyUserData()
 			table->setColumnWidths(structure->columnWidths);
 			table->setTabStops(tableTabStops(structure->columnWidths));
 			table->setTableRange(structure->firstBlock, structure->lastBlock);
+
+			// MD4C validation is all-or-nothing. Keep row-local QString ranges
+			// only when the complete table was validated; native parsing remains
+			// responsible for rendering and editing every cell.
+			const int sourceRowIndex = blockNo - structure->firstBlock;
+			if (structure->md4cValidated && structure->sourceTable.valid &&
+			    sourceRowIndex >= 0 &&
+			    sourceRowIndex < structure->sourceTable.rows.size())
+			{
+				table->setSourceCellRanges(
+				    structure->sourceTable.rows.at(sourceRowIndex).cells);
+			}
+
 			block.setUserData(table);
 
 			const int textLength = block.text().size();
