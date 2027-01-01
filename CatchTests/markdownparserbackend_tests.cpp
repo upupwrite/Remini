@@ -194,10 +194,10 @@ TEST_CASE("TableSourceMapper maps a complete CRLF table",
           "[TableSourceMapper][MarkdownParserBackend]")
 {
 	const QString source = QString::fromUtf8(
-	    "| Name | Value | Note |\\r\\n"
-	    "| :--- | :---: | ---: |\\r\\n"
-	    "| 東京 | `x|y` | escaped \\| pipe |\\r\\n"
-	    "| 😀 | 42 | end |\\r\\n");
+	    "| Name | Value | Note |\r\n"
+	    "| :--- | :---: | ---: |\r\n"
+	    "| 東京 | `x|y` | escaped \\| pipe |\r\n"
+	    "| 😀 | 42 | end |\r\n");
 	const TableSourceTable mapped = TableSourceMapper::mapTable(source);
 
 	REQUIRE(mapped.valid);
@@ -213,7 +213,7 @@ TEST_CASE("TableSourceMapper rejects inconsistent table widths",
           "[TableSourceMapper][MarkdownParserBackend]")
 {
 	const TableSourceTable mapped = TableSourceMapper::mapTable(
-	    QStringLiteral("| A | B |\\n| --- | --- |\\n| only one cell |"));
+	    QStringLiteral("| A | B |\n| --- | --- |\n| only one cell |"));
 	REQUIRE_FALSE(mapped.valid);
 	REQUIRE(mapped.rows.isEmpty());
 }
@@ -223,10 +223,10 @@ TEST_CASE("MD4C validates complete table semantics and source ranges",
           "[MarkdownParserBackend][MD4C][Table]")
 {
 	const QString source = QString::fromUtf8(
-	    "| Name | Value | Note |\\r\\n"
-	    "| :--- | :---: | ---: |\\r\\n"
-	    "| 東京 | `x|y` | escaped \\| pipe |\\r\\n"
-	    "| 😀 | 42 | end |\\r\\n");
+	    "| Name | Value | Note |\r\n"
+	    "| :--- | :---: | ---: |\r\n"
+	    "| 東京 | `x|y` | escaped \\| pipe |\r\n"
+	    "| 😀 | 42 | end |\r\n");
 
 	TableSourceTable mapped;
 	REQUIRE(Md4cMarkdownParserBackend::validateTable(source, &mapped));
@@ -242,7 +242,7 @@ TEST_CASE("MD4C rejects non-table and ambiguous table source",
 	REQUIRE_FALSE(Md4cMarkdownParserBackend::validateTable(
 	    QStringLiteral("This is not a table.")));
 	REQUIRE_FALSE(Md4cMarkdownParserBackend::validateTable(
-	    QStringLiteral("| A | B |\\n| --- | --- |\\n| `broken | value |")));
+	    QStringLiteral("| A | B |\n| --- | --- |\n| `broken | value |")));
 }
 #endif
 
@@ -251,9 +251,9 @@ TEST_CASE("BlockStructureScanner validates complete tables with MD4C",
 {
 	QTextDocument document;
 	document.setPlainText(QString::fromUtf8(
-	    "| Name | Value |\\n"
-	    "| :--- | ---: |\\n"
-	    "| 東京 | 42 |\\n"));
+	    "| Name | Value |\n"
+	    "| :--- | ---: |\n"
+	    "| 東京 | 42 |\n"));
 
 	const QVector<BlockStructure> structures =
 	    BlockStructureScanner(document).scan();
