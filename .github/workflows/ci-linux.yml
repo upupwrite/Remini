@@ -37,6 +37,7 @@ jobs:
             ninja-build \
             pkg-config \
             libx11-dev \
+            libmd4c-dev \
             libxkbcommon-dev \
             libgl1-mesa-dev \
             libglu1-mesa-dev \
