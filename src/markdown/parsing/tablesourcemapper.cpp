@@ -71,12 +71,19 @@ TableSourceRow TableSourceMapper::mapRow(const QString& source)
 	if (codeDelimiterLength != 0 || separators.isEmpty())
 		return result;
 
+	int firstContent = 0;
+	while (firstContent < source.size() && source.at(firstContent).isSpace())
+		++firstContent;
+	int lastContent = source.size() - 1;
+	while (lastContent >= firstContent && source.at(lastContent).isSpace())
+		--lastContent;
+
 	int rowStart = 0;
 	int rowEnd = source.size();
-	if (!separators.isEmpty() && separators.first() == 0)
-		rowStart = 1;
-	if (!separators.isEmpty() && separators.last() == source.size() - 1)
-		rowEnd = source.size() - 1;
+	if (separators.first() == firstContent)
+		rowStart = separators.first() + 1;
+	if (separators.last() == lastContent)
+		rowEnd = separators.last();
 
 	int cellStart = rowStart;
 	for (int separator : separators)
