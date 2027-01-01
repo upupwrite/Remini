@@ -20,7 +20,7 @@ public:
 	                               FormatData* existing = nullptr,
 	                               bool tableRow = false,
 	                               bool tableDelimiter = false,
-	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr)
+	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr) = 0;
 };
 
 // Adapter around the existing parser. This keeps the current implementation
