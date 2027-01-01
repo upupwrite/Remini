@@ -1,6 +1,6 @@
 #include "md4cmarkdownparserbackend.h"
 
-#include <limits>
+#include <memory>
 
 #include <QByteArray>
 #include <QVector>
@@ -103,7 +103,9 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 			return 0;
 		}
 		expectedLength = 1;
-		formatSymbol = QStringLiteral(ITALIC_SYMBOL_A);
+		formatSymbol = marker == QLatin1Char('_')
+		                  ? QStringLiteral(ITALIC_SYMBOL_U)
+		                  : QStringLiteral(ITALIC_SYMBOL_A);
 		break;
 	case MD_SPAN_STRONG:
 		if (frame.sourceStart >= source.size())
@@ -118,7 +120,9 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 			return 0;
 		}
 		expectedLength = 2;
-		formatSymbol = QStringLiteral(BOLD_SYMBOL_A);
+		formatSymbol = marker == QLatin1Char('_')
+		                  ? QStringLiteral(BOLD_SYMBOL_U)
+		                  : QStringLiteral(BOLD_SYMBOL_A);
 		break;
 	case MD_SPAN_DEL:
 		marker = QLatin1Char('~');
@@ -207,17 +211,16 @@ FormatData* Md4cMarkdownParserBackend::parseBlock(
 	// Existing FormatData may already contain renderer-owned state. Keep the
 	// native update path for that case until the result contract supports
 	// transactional replacement.
-	if (!existing && !tableRow && !tableDelimiter &&
-	    text.size() <= static_cast<int>(std::numeric_limits<MD_SIZE>::max()))
+	if (!existing && !tableRow && !tableDelimiter)
 	{
 		const QByteArray utf8 = text.toUtf8();
-		FormatData candidate;
-		candidate.setMaskSize(text.size());
-		candidate.setOriginalText(text);
+		auto candidate = std::make_unique<FormatData>();
+		candidate->setMaskSize(text.size());
+		candidate->setOriginalText(text);
 
 		ParseContext context;
 		context.source = &text;
-		context.output = &candidate;
+		context.output = candidate.get();
 
 		MD_PARSER parser = {};
 		parser.abi_version = 0;
@@ -234,8 +237,8 @@ FormatData* Md4cMarkdownParserBackend::parseBlock(
 		    &context);
 		if (result == 0 && !context.unsupported && context.spans.isEmpty())
 		{
-			if (!candidate.isEmpty() || candidate.hasMaskedCharacters())
-				return new FormatData(candidate);
+			if (!candidate->isEmpty() || candidate->hasMaskedCharacters())
+				return candidate.release();
 			return nullptr;
 		}
 	}
