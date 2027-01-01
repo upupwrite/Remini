@@ -55,3 +55,37 @@ TEST_CASE("MarkdownTableModel rejects inconsistent or invalid source",
 	    TableSourceTable{}, &model));
 	REQUIRE_FALSE(model.isValid());
 }
+
+TEST_CASE("MarkdownTableSerializer escapes pipes and preserves alignment",
+          "[MarkdownTable][Serializer]")
+{
+	const QStringList source = {
+	    "| old | code |",
+	    "| :--- | ---: |",
+	    "| value | `x|y` |"};
+	MarkdownTableModel model;
+	REQUIRE(MarkdownTableModel::fromSource(
+	    source, TableSourceMapper::mapTable(source.join('\n')), &model));
+
+	QString markdown;
+	REQUIRE(MarkdownTableSerializer::serialize(
+	    model, {{{"new|value", "`p|q`"}, {"", "tail"}}}, &markdown));
+	REQUIRE(markdown ==
+	        "| new\\|value | `p|q` |\n| :--- | ---: |\n|  | tail |");
+}
+
+TEST_CASE("MarkdownTableSerializer rejects ambiguous cell content",
+          "[MarkdownTable][Serializer]")
+{
+	const QStringList source = {"| a |", "| --- |", "| b |"};
+	MarkdownTableModel model;
+	REQUIRE(MarkdownTableModel::fromSource(
+	    source, TableSourceMapper::mapTable(source.join('\n')), &model));
+
+	QString markdown = "unchanged";
+	REQUIRE_FALSE(MarkdownTableSerializer::serialize(
+	    model, {{{"unclosed ` code"}}}, &markdown));
+	REQUIRE(markdown == "unchanged");
+	REQUIRE_FALSE(MarkdownTableSerializer::serialize(
+	    model, {{{"multi\nline"}}}, &markdown));
+}
