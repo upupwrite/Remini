@@ -80,9 +80,11 @@ categories; CI/build results must confirm this gate.
 
 **Status: initial implementation committed; CI validation pending.**
 
-- Detect an installed MD4C library without requiring a network fetch. When it
-  is absent or disabled, the application continues to build with the native
-  backend.
+- Prefer an installed MD4C >= 0.5.0 package. Older releases contain known
+  CommonMark/GFM parsing bugs fixed upstream.
+- Provide an explicit `REMINI_FETCH_MD4C=ON` option pinned to v0.6.0; normal
+  builds remain offline-capable and use the native backend when no suitable
+  package is available.
 - Keep all MD4C headers, flags, and callbacks inside the dedicated MD4C backend
   translation unit; do not add MD4C dependencies to `MarkdownParser`.
 - Use MD4C as the active backend when available for ATX headings and common
