@@ -248,15 +248,29 @@ void MkTextDocument::refreshVisibleBlocks()
 	// Everything is rendered unless the cursor, the selection, or the mouse
 	// asks for the source of a block.
 	QSet<int> visible;
+	auto addVisibleBlock = [&](int blockNumber)
+	{
+		const QTextBlock block = this->findBlockByNumber(blockNumber);
+		if (!block.isValid())
+			return;
+
+		// Tables stay in their rendered cell view while the cursor moves
+		// through them. Revealing pipe syntax on hover or focus makes
+		// column geometry jump and turns cell editing into source editing.
+		if (dynamic_cast<TableData*>(block.userData()))
+			return;
+
+		visible.insert(blockNumber);
+	};
 	if (this->selectRange.hasSelection)
 	{
 		for (int num = this->selectRange.selectionFirstStartBlock;
 		     num <= this->selectRange.selectionEndBlock; ++num)
-			visible.insert(num);
+			addVisibleBlock(num);
 	}
 	else
 	{
-		visible.insert(this->selectRange.currentBlockNo);
+		addVisibleBlock(this->selectRange.currentBlockNo);
 	}
 
 	cursorVisibleBlocks.clear();
@@ -271,21 +285,6 @@ void MkTextDocument::refreshVisibleBlocks()
 		cursorVisibleBlocks.insert(this->selectRange.currentBlockNo);
 	}
 
-	if (hoveredBlockNo >= 0)
-	{
-		auto* table = dynamic_cast<TableData*>(
-		    this->findBlockByNumber(hoveredBlockNo).userData());
-		if (table && hoverWholeTable)
-		{
-			for (int num = table->getTableStartBlock();
-			     num <= table->getTableEndBlock(); ++num)
-				visible.insert(num);
-		}
-		else if (table)
-		{
-			visible.insert(hoveredBlockNo);
-		}
-	}
 
 	this->selectRange.showBlocks.clear();
 	this->selectRange.hideBlocks.clear();

@@ -57,3 +57,23 @@ Widgets or construct a `QApplication`, so parser tests can run headless and
 independently of the GUI suite.
 
 Comments in this module must be written in English.
+
+
+## WYSIWYG table interaction (incremental rollout)
+
+Table rows remain rendered while the pointer or text cursor moves through them. Hover feedback is a viewport paint operation and must not reveal Markdown pipes or change row geometry. The raw Markdown document remains the persistence source; TableData and validated row-local source ranges are metadata for editing and source synchronization.
+
+The next architectural step is a dedicated table editing model and controller, not replacing the source document with HTML:
+
+- Keep Markdown source as the single persisted representation.
+- Parse a complete table into a table model (header, delimiter alignment, body rows, and cell source spans).
+- Render the model through a stable table layout with per-column geometry, alignment, and row hit-testing.
+- Edit a cell through a cell editor that owns a small inline Markdown document; commit the edited cell back through a source-aware serializer.
+- Apply row/column operations as one undo command with a source snapshot and cursor anchor; never mutate delimiter syntax independently of the table.
+- Preserve unknown or unsupported cell syntax verbatim. Fall back to the current native row editor when source spans are ambiguous.
+
+A QTableView embedded as an editor overlay is a possible later UI, but it must not become the document's source of truth. The first implementation continues to use the existing QTextDocument rows so cursor mapping, copy/paste, and undo/redo remain compatible.
+
+TODO(remini): replace tab-stop-based column layout with a table layout object that computes per-column widths and applies left/center/right alignment.
+TODO(remini): add dedicated cell-level undo commands before enabling structural row/column insertion and deletion.
+TODO(remini): add interaction tests for hover, cursor entry, selection, and source round-tripping before enabling a separate table widget.

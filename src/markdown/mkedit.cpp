@@ -209,6 +209,14 @@ void MkEdit::paintTable(QPainter* painter, TableData* table, int scrollPos,
 		const qreal top = bounding.top() - scrollPos;
 		const qreal bottom = bounding.bottom() - scrollPos;
 
+		// Hover feedback is painted independently from the text document;
+		// it never switches a row back to Markdown source.
+		if (row.blockNumber() == hoveredTableRow)
+		{
+			painter->fillRect(QRectF(left, top, right - left, bottom - top),
+			                  hoverRowBrush);
+		}
+
 		const bool previousRendered = row.blockNumber() > first.blockNumber() &&
 		                              isBlockRendered(row.previous());
 		const QTextBlock next = row.next();
