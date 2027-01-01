@@ -45,6 +45,7 @@ add_executable(MarkdownParsingTests
     markdown_parsing_main.cpp
     markdownparser_tests.cpp
     markdownparserbackend_tests.cpp
+    markdown_table_model_tests.cpp
 )
 
 target_include_directories(MarkdownParsingTests PRIVATE
