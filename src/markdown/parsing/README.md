@@ -14,10 +14,10 @@ types.
 - `formatdata.{h,cpp}` stores the parsed fragments, source-character mask,
   link/image metadata, and coordinate information consumed by rendering.
 
-The document layer uses `MarkdownParseService` for block parsing. When an
-MD4C development package is available and `REMINI_ENABLE_MD4C` is enabled, the
-service selects `Md4cMarkdownParserBackend`. Otherwise it selects the native
-backend. The MD4C adapter currently owns ATX heading and common inline emphasis, strong,
+The document layer uses `MarkdownParseService` for block parsing. When MD4C >= 0.5.0 is available through pkg-config, or when
+`REMINI_FETCH_MD4C=ON` fetches the pinned v0.6.0 source, the service selects
+`Md4cMarkdownParserBackend`. Otherwise it selects the native backend. Normal
+builds do not fetch dependencies. The MD4C adapter currently owns ATX heading and common inline emphasis, strong,
 strikethrough, and code-span parsing when its callback text can be mapped
 unambiguously to the source `QString`. Ambiguous delimiter runs, links, images,
 block structures, table rows, existing result objects, and any failed mapping
