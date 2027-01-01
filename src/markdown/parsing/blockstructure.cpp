@@ -1,5 +1,7 @@
 #include "blockstructure.h"
 
+#include "md4cmarkdownparserbackend.h"
+
 #include <QtGlobal>
 
 #include "blockdata.h"
@@ -53,6 +55,16 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	}
 
 	structure.lastBlock = lastBlock;
+
+	QStringList rawRows;
+	for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
+	     ++rowBlock)
+	{
+		rawRows.append(document.findBlockByNumber(rowBlock).text());
+	}
+	structure.md4cValidated =
+	    Md4cMarkdownParserBackend::validateTable(rawRows.join(QLatin1Char('\\n')));
+
 	return true;
 }
 
