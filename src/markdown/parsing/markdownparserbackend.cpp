@@ -13,7 +13,7 @@ FormatData* NativeMarkdownParserBackend::parseBlock(
 }
 
 MarkdownParseService::MarkdownParseService()
-    #ifdef REMINI_HAS_MD4C
+#ifdef REMINI_HAS_MD4C
     : MarkdownParseService(std::make_unique<Md4cMarkdownParserBackend>())
 #else
     : MarkdownParseService(std::make_unique<NativeMarkdownParserBackend>())
