@@ -41,6 +41,8 @@ struct BlockStructure
 	int columnCount = 0;
 	QVector<int> columnWidths;
 	QVector<Qt::Alignment> alignments;
+	// True only when MD4C validates the complete source table structure.
+	bool md4cValidated = false;
 
 	bool isValid() const { return firstBlock >= 0 && lastBlock >= firstBlock; }
 	bool contains(int blockNo) const
