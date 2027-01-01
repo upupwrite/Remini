@@ -39,9 +39,87 @@ int markerLength(const QString& source, int position, QChar marker)
 	return length;
 }
 
-int enterBlock(MD_BLOCKTYPE type, void*, void* userData)
+bool applyAtxHeading(const QString& source, unsigned level,
+                     FormatData* output, int& contentStart)
+{
+	int indent = 0;
+	while (indent < source.size() && indent < 3 &&
+	       source.at(indent) == QLatin1Char(' '))
+		++indent;
+
+	int markerEnd = indent;
+	while (markerEnd < source.size() &&
+	       source.at(markerEnd) == QLatin1Char('#'))
+		++markerEnd;
+
+	if (markerEnd - indent != static_cast<int>(level) ||
+	    (markerEnd < source.size() &&
+	     source.at(markerEnd) != QLatin1Char(' ') &&
+	     source.at(markerEnd) != QLatin1Char('\\t')))
+		return false;
+
+	QString symbol;
+	switch (level)
+	{
+	case 1: symbol = QStringLiteral(HEADING1_SYMBOL); break;
+	case 2: symbol = QStringLiteral(HEADING2_SYMBOL); break;
+	case 3: symbol = QStringLiteral(HEADING3_SYMBOL); break;
+	case 4: symbol = QStringLiteral(HEADING4_SYMBOL); break;
+	case 5: symbol = QStringLiteral(HEADING5_SYMBOL); break;
+	case 6: symbol = QStringLiteral(HEADING6_SYMBOL); break;
+	default: return false;
+	}
+
+	contentStart = markerEnd;
+	while (contentStart < source.size() &&
+	       (source.at(contentStart) == QLatin1Char(' ') ||
+	        source.at(contentStart) == QLatin1Char('\\t')))
+		++contentStart;
+
+	output->addFormat(0, contentStart - 1, symbol);
+
+	int contentEnd = source.size() - 1;
+	while (contentEnd >= contentStart &&
+	       (source.at(contentEnd) == QLatin1Char(' ') ||
+	        source.at(contentEnd) == QLatin1Char('\\t')))
+		--contentEnd;
+
+	if (contentEnd >= contentStart &&
+	    source.at(contentEnd) == QLatin1Char('#'))
+	{
+		int closingStart = contentEnd;
+		while (closingStart >= contentStart &&
+		       source.at(closingStart) == QLatin1Char('#'))
+			--closingStart;
+		++closingStart;
+
+		const bool validCloser =
+		    closingStart == contentStart ||
+		    source.at(closingStart - 1).isSpace();
+		if (validCloser)
+		{
+			int hideStart = closingStart;
+			if (hideStart > contentStart &&
+			    source.at(hideStart - 1).isSpace())
+				--hideStart;
+			output->addMaskRange(hideStart, source.size() - 1);
+		}
+	}
+	return true;
+}
+
+int enterBlock(MD_BLOCKTYPE type, void* detail, void* userData)
 {
 	auto& context = *static_cast<ParseContext*>(userData);
+	if (type == MD_BLOCK_H)
+	{
+		const auto* heading = static_cast<const MD_BLOCK_H_DETAIL*>(detail);
+		if (!heading ||
+		    !applyAtxHeading(*context.source, heading->level, context.output,
+		                     context.cursor))
+			context.unsupported = true;
+		return 0;
+	}
 	if (type != MD_BLOCK_DOC && type != MD_BLOCK_P)
 		context.unsupported = true;
 	return 0;
