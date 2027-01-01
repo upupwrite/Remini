@@ -11,15 +11,6 @@ int delimiterRunLength(const QString& source, int position, QChar delimiter)
 	return length;
 }
 
-bool isEscaped(const QString& source, int position)
-{
-	int backslashes = 0;
-	for (int index = position - 1;
-	     index >= 0 && source.at(index) == QLatin1Char('\\'); --index)
-		++backslashes;
-	return (backslashes & 1) != 0;
-}
-
 QPair<int, int> trimRange(const QString& source, int start, int end)
 {
 	while (start < end && source.at(start).isSpace())
