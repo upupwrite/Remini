@@ -101,16 +101,24 @@ native fallback remains exact for unsupported syntax.
 
 ### Phase 3 — Expand MD4C feature coverage and source compatibility
 
-- Extend the source adapter to links, images, headings, escapes, task-list
-  markers, and supported block-level constructs without guessing ranges.
-- Use MD4C-provided offsets only where the pinned API documents their units and
-  boundary semantics; keep all Qt-facing indices in `QString` coordinates.
-- Compare support for headings, emphasis, links, images, code spans, escapes,
-  strikethrough, tables, blockquotes, and fenced code blocks.
-- Keep native parsing for editor operations whose required source ranges cannot
-  be supplied safely by MD4C.
-- Add Unicode fixtures including supplementary-plane characters, combining
-  marks, CJK text, and mixed ASCII/Unicode delimiters.
+**Status: in progress.** The first safe expansion delegates supported GFM task
+list markers to MD4C while retaining Remini's checkbox rendering contract.
+
+- Use the documented `MD_BLOCK_LI_DETAIL::task_mark_offset` only after
+  validating the UTF-8 byte boundary and converting the local prefix to a
+  `QString` index. No document-wide position map is introduced.
+- Delegate only the existing `- [x] ` / `- [ ] ` checkbox spelling. Other
+  valid task-list spellings fall back to the native parser until the editor's
+  checkbox renderer supports them.
+- Keep links and images on the native path for now. MD4C provides destinations
+  and titles as attributes, but not a direct source span for the complete
+  Markdown expression; image replacement and link cursor mapping require exact
+  source ranges.
+- Next, add a dedicated inline source-expression mapper for links and images,
+  with nested brackets/parentheses, escapes, titles, and Unicode coverage.
+- Keep block-level constructs that need document context (tables, fenced code,
+  multi-line blockquotes) in the document scanner until their ownership
+  contracts are explicitly migrated.
 
 **Exit criteria:** every feature delegated to MD4C has a tested, documented
 source-range contract and round-trips the original source exactly.
