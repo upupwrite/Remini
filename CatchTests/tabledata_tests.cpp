@@ -3,6 +3,8 @@
 #include "mktextdocument.h"
 #include "tabledata.h"
 
+#ifdef REMINI_HAS_MD4C
+
 TEST_CASE("Validated table cell source ranges are attached to each row",
           "[TableData][TableSourceMapper]")
 {
@@ -63,3 +65,5 @@ TEST_CASE("Validated table cell source ranges are attached to each row",
 		REQUIRE(cloned->getSourceCellRanges() == ranges);
 	}
 }
+
+#endif  // REMINI_HAS_MD4C
