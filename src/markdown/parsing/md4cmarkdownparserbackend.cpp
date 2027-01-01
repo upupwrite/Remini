@@ -1,6 +1,8 @@
 #include "md4cmarkdownparserbackend.h"
 
 #include <memory>
+#include <limits>
+#include <utility>
 
 #include <QByteArray>
 #include <QVector>
@@ -20,6 +22,87 @@ struct SpanFrame
 	int contentStart = -1;
 	int contentEnd = -1;
 };
+
+struct TableValidationContext
+{
+	bool sawTable = false;
+	bool unsupported = false;
+	bool inHeader = false;
+	bool inBody = false;
+	unsigned columnCount = 0;
+	unsigned headerRowCount = 0;
+	unsigned bodyRowCount = 0;
+	unsigned headerCellCount = 0;
+	unsigned bodyCellCount = 0;
+	QVector<int> alignments;
+};
+
+int enterTableBlock(MD_BLOCKTYPE type, void* detail, void* userData)
+{
+	auto& context = *static_cast<TableValidationContext*>(userData);
+	switch (type)
+	{
+	case MD_BLOCK_DOC:
+		return 0;
+	case MD_BLOCK_TABLE:
+	{
+		if (context.sawTable || !detail)
+		{
+			context.unsupported = true;
+			return 0;
+		}
+		const auto* table = static_cast<const MD_BLOCK_TABLE_DETAIL*>(detail);
+		context.sawTable = true;
+		context.columnCount = table->col_count;
+		context.headerRowCount = table->head_row_count;
+		context.bodyRowCount = table->body_row_count;
+		return 0;
+	}
+	case MD_BLOCK_THEAD:
+		context.inHeader = true;
+		return 0;
+	case MD_BLOCK_TBODY:
+		context.inBody = true;
+		return 0;
+	case MD_BLOCK_TR:
+		return 0;
+	case MD_BLOCK_TH:
+	case MD_BLOCK_TD:
+	{
+		if (!detail)
+		{
+			context.unsupported = true;
+			return 0;
+		}
+		const auto* cell = static_cast<const MD_BLOCK_TD_DETAIL*>(detail);
+		context.alignments.append(static_cast<int>(cell->align));
+		if (type == MD_BLOCK_TH && context.inHeader)
+			++context.headerCellCount;
+		else if (type == MD_BLOCK_TD && context.inBody)
+			++context.bodyCellCount;
+		else
+			context.unsupported = true;
+		return 0;
+	}
+	default:
+		context.unsupported = true;
+		return 0;
+	}
+}
+
+int leaveTableBlock(MD_BLOCKTYPE type, void*, void* userData)
+{
+	auto& context = *static_cast<TableValidationContext*>(userData);
+	if (type == MD_BLOCK_THEAD)
+		context.inHeader = false;
+	else if (type == MD_BLOCK_TBODY)
+		context.inBody = false;
+	return 0;
+}
+
+int ignoreTableSpan(MD_SPANTYPE, void*, void*) { return 0; }
+
+int ignoreTableText(MD_TEXTTYPE, const MD_CHAR*, MD_SIZE, void*) { return 0; }
 
 struct ParseContext
 {
@@ -306,6 +389,59 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 
 }  // namespace
 #endif  // REMINI_HAS_MD4C
+
+
+bool Md4cMarkdownParserBackend::validateTable(
+    const QString& source, TableSourceTable* mappedTable)
+{
+#ifdef REMINI_HAS_MD4C
+	TableSourceTable mapped = TableSourceMapper::mapTable(source);
+	if (!mapped.valid)
+		return false;
+
+	const QByteArray utf8 = source.toUtf8();
+	if (utf8.size() > static_cast<int>(std::numeric_limits<MD_SIZE>::max()))
+		return false;
+
+	TableValidationContext context;
+	MD_PARSER parser = {};
+	parser.abi_version = 0;
+	parser.flags = MD_FLAG_TABLES;
+	parser.enter_block = enterTableBlock;
+	parser.leave_block = leaveTableBlock;
+	parser.enter_span = ignoreTableSpan;
+	parser.leave_span = ignoreTableSpan;
+	parser.text = ignoreTableText;
+
+	const int result = md_parse(
+	    utf8.constData(), static_cast<MD_SIZE>(utf8.size()), &parser, &context);
+	if (result != 0 || context.unsupported || !context.sawTable ||
+	    context.columnCount != static_cast<unsigned>(mapped.columnCount) ||
+	    context.headerRowCount != 1 ||
+	    context.bodyRowCount != static_cast<unsigned>(mapped.rows.size() - 2) ||
+	    context.headerCellCount != context.columnCount ||
+	    context.bodyCellCount != context.bodyRowCount * context.columnCount ||
+	    context.alignments.size() !=
+	        static_cast<int>((context.headerRowCount + context.bodyRowCount) *
+	                         context.columnCount))
+		return false;
+
+	for (int index = 0; index < context.alignments.size(); ++index)
+	{
+		const int expected = mapped.alignments.at(index % mapped.columnCount);
+		if (context.alignments.at(index) != expected)
+			return false;
+	}
+
+	if (mappedTable)
+		*mappedTable = std::move(mapped);
+	return true;
+#else
+	Q_UNUSED(source);
+	Q_UNUSED(mappedTable);
+	return false;
+#endif
+}
 
 FormatData* Md4cMarkdownParserBackend::parseBlock(
     const QString& text, FormatData* existing, bool tableRow,
