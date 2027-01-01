@@ -10,6 +10,9 @@ The first component extraction is in place:
 - `MarkdownTableRenderer` owns table-grid and hover-row painting. `MkEdit`
   now delegates grid painting and supplies viewport state plus the row
   visibility predicate.
+- `MarkdownTableSerializer` converts edited cell content to canonical GFM
+  source, escapes pipes outside inline code, preserves column alignment, and
+  rejects multiline or ambiguous code-span content instead of guessing.
 - The existing `TableData` remains a compatibility adapter for the current
   document-block formatting pipeline. The model is not yet the editor's
   persistent state and the renderer does not yet own cell text layout.
