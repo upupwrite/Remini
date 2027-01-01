@@ -40,12 +40,24 @@ void TableData::setColumnWidths(const QVector<int>& widths)
 
 const QVector<int>& TableData::getColumnWidths() const { return columnWidths; }
 
+void TableData::setSourceCellRanges(
+    const QVector<QPair<int, int>>& ranges)
+{
+	sourceCellRanges = ranges;
+}
+
+const QVector<QPair<int, int>>& TableData::getSourceCellRanges() const
+{
+	return sourceCellRanges;
+}
+
 TableData* TableData::cloneLayout() const
 {
 	auto* copy = new TableData(rowKind);
 	copy->setColumnCount(columnCount);
 	copy->setAlignments(alignments);
 	copy->setColumnWidths(columnWidths);
+	copy->setSourceCellRanges(sourceCellRanges);
 	copy->setTabStops(tabStops);
 	copy->setTableRange(tableStartBlock, tableEndBlock);
 	return copy;
