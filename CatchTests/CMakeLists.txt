@@ -63,6 +63,7 @@ add_executable(CatchTests
     main.cpp
     MkEdit_Tests.cpp
     mktextdocument_tests.cpp
+    tabledata_tests.cpp
     editcommand_tests.cpp
     NavigationView_Tests.cpp
     RecentFilesDialog_Tests.cpp
