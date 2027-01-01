@@ -62,8 +62,8 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	{
 		rawRows.append(document.findBlockByNumber(rowBlock).text());
 	}
-	structure.md4cValidated =
-	    Md4cMarkdownParserBackend::validateTable(rawRows.join(QLatin1Char('\\n')));
+	structure.md4cValidated = Md4cMarkdownParserBackend::validateTable(
+	    rawRows.join(QLatin1Char('\\n')), &structure.sourceTable);
 
 	return true;
 }
