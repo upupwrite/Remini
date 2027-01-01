@@ -1,5 +1,7 @@
 #include "markdowntablemodel.h"
 
+#include <utility>
+
 bool MarkdownTableModel::fromSource(const QStringList& sourceRows,
                                     const TableSourceTable& sourceTable,
                                     MarkdownTableModel* model)
