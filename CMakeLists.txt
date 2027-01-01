@@ -46,6 +46,8 @@ set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/parsing/markdownparserbackend.h
     ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.cpp
     ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.h
+    ${MARKDOWN_DIR}/parsing/tablesourcemapper.cpp
+    ${MARKDOWN_DIR}/parsing/tablesourcemapper.h
     ${MARKDOWN_DIR}/parsing/blockstructure.cpp
     ${MARKDOWN_DIR}/parsing/blockstructure.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
