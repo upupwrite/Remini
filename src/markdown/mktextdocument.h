@@ -25,6 +25,7 @@
 
 #include "editcommand.h"
 #include "parsing/markdownparser.h"
+#include "parsing/markdownparserbackend.h"
 #include "rendering/markdownrenderer.h"
 #include "selectrange.h"
 #include "theme.h"
@@ -133,7 +134,7 @@ private:
 	int characterNo;
 	SelectRange selectRange;
 
-	MarkdownParser parser;
+	MarkdownParseService parser;
 
 	QRegularExpression regexCodeBlock;
 	QRegularExpression regexHorizontalLine;
