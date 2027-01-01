@@ -300,14 +300,17 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 	}
 
 	const SpanFrame frame = context.spans.takeLast();
-	if (frame.type != type || frame.contentStart < 0 ||
-	    frame.contentEnd < frame.contentStart)
+	const QString& source = *context.source;
+	if (frame.type != type || frame.sourceStart < 0 ||
+	    frame.sourceStart >= source.size() || frame.contentStart < 0 ||
+	    frame.contentStart > source.size() ||
+	    frame.contentEnd < frame.contentStart ||
+	    frame.contentEnd >= source.size() || context.cursor < frame.contentEnd + 1 ||
+	    context.cursor > source.size())
 	{
 		context.unsupported = true;
 		return 0;
 	}
-
-	const QString& source = *context.source;
 	QChar marker;
 	QString formatSymbol;
 	int expectedLength = 0;
@@ -339,27 +342,17 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 		return 0;
 	}
 
-	if (markerLength(source, context.cursor, marker) != expectedLength)
-	{
-		context.unsupported = true;
-		return 0;
-	}
-
-	if (expectedLength <= 0 || frame.sourceStart < 0 ||
-	    frame.contentStart != frame.sourceStart + expectedLength ||
+	if (expectedLength <= 0 || frame.contentStart != frame.sourceStart + expectedLength ||
 	    context.cursor < frame.contentStart ||
-	    context.cursor > source.size())
+	    context.cursor > source.size() ||
+	    expectedLength > source.size() - context.cursor ||
+	    markerLength(source, context.cursor, marker) != expectedLength)
 	{
 		context.unsupported = true;
 		return 0;
 	}
 
 	const int closingEnd = context.cursor + expectedLength - 1;
-	if (closingEnd >= source.size())
-	{
-		context.unsupported = true;
-		return 0;
-	}
 
 	if (type == MD_SPAN_CODE)
 	{
