@@ -61,16 +61,19 @@ Comments in this module must be written in English.
 
 ## Table component boundary
 
-The first independent, UI-free table component is now implemented in
-`tables/markdowntablemodel.{h,cpp}`. It converts a validated
-`TableSourceTable` plus the original source rows into a stable table snapshot
-containing row kinds, cell text, row-local source ranges, and column alignment.
-It deliberately does not own a widget, mutate the document, or serialize edits.
+The table component is being extracted incrementally:
 
-This is the model boundary for the next renderer/interaction work. The existing
-`TableData` remains the compatibility adapter used by the current QTextDocument
-block renderer until the new component has complete editing and undo coverage.
-Do not duplicate Markdown source in a second persistent store.
+- `tables/markdowntablemodel.{h,cpp}` builds a UI-independent snapshot from
+  validated source rows and exact row-local cell ranges.
+- `tables/markdowntablerenderer.{h,cpp}` owns table-grid and hover-row
+  painting; `MkEdit` delegates that drawing and supplies viewport state.
+- `TableData` remains a compatibility adapter for existing inline formatting
+  and source reveal until cell interaction, serialization, and undo/redo move
+  into the component.
+
+The model and renderer are implemented, but the full WYSIWYG editing component
+is not yet complete. Markdown remains the single persisted source; do not add a
+second persistent copy of table content.
 
 ## WYSIWYG table interaction (incremental rollout)
 
