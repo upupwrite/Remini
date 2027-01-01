@@ -254,12 +254,6 @@ void MkTextDocument::refreshVisibleBlocks()
 		if (!block.isValid())
 			return;
 
-		// Tables stay in their rendered cell view while the cursor moves
-		// through them. Revealing pipe syntax on hover or focus makes
-		// column geometry jump and turns cell editing into source editing.
-		if (dynamic_cast<TableData*>(block.userData()))
-			return;
-
 		visible.insert(blockNumber);
 	};
 	if (this->selectRange.hasSelection)
