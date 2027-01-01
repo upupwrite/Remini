@@ -120,6 +120,41 @@ list markers to MD4C while retaining Remini's checkbox rendering contract.
   multi-line blockquotes) in the document scanner until their ownership
   contracts are explicitly migrated.
 
+#### Table migration policy
+
+Pipe tables remain document-level structures; they must not be parsed one line
+at a time by MD4C.
+
+1. Keep `BlockStructureScanner` responsible for finding the complete table
+   range (header, delimiter, and body rows) and for excluding table-like text
+   inside fenced code blocks.
+2. Pass the complete raw table source to MD4C with GFM table support enabled.
+   Use its table/row/cell events to validate semantic structure, header/body
+   roles, column count, and alignment.
+3. Add a dedicated `TableSourceMapper` over the original `QString` rows.
+   It identifies cell boundaries using unescaped pipes outside code spans,
+   handles optional outer pipes and cell whitespace, and returns exact
+   per-row/per-cell source ranges. It does not build a document-wide encoding
+   offset map.
+4. Initially keep inline formatting inside cells on the existing native
+   per-cell path. MD4C table events should not be used to guess inline source
+   ranges. Migrate inline cell syntax only after the inline source mapper has
+   explicit coverage.
+5. Compare MD4C's semantic cell counts and alignments with the source mapper
+   and existing Remini table metadata. If any row is malformed, has an
+   ambiguous boundary, or disagrees with MD4C, reject the whole MD4C table
+   result and use the existing native table pipeline. Never mix partial table
+   metadata from two backends.
+6. Preserve the existing renderer contract: original Markdown remains the
+   source of truth; rendered tabs, hidden delimiter rows, column widths,
+   alignment, cursor mapping, and table editing/undo behaviour remain owned by
+   Remini.
+
+Required fixtures include escaped pipes, pipes inside inline code, optional
+outer pipes, uneven rows, empty cells, alignment markers, entities, CJK and
+supplementary-plane text, CRLF input, malformed delimiters, and table-looking
+text inside fenced code.
+
 **Exit criteria:** every feature delegated to MD4C has a tested, documented
 source-range contract and round-trips the original source exactly.
 
