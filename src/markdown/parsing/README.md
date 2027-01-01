@@ -72,7 +72,7 @@ The next architectural step is a dedicated table editing model and controller, n
 - Apply row/column operations as one undo command with a source snapshot and cursor anchor; never mutate delimiter syntax independently of the table.
 - Preserve unknown or unsupported cell syntax verbatim. Fall back to the current native row editor when source spans are ambiguous.
 
-A QTableView embedded as an editor overlay is a possible later UI, but it must not become the document's source of truth. The first implementation continues to use the existing QTextDocument rows so cursor mapping, copy/paste, and undo/redo remain compatible.
+The preferred long-term rendered editor is Qt's native QTextTable inside the existing QTextDocument. A QTableView overlay is reserved for a future large-table virtualization case because it would require separate focus, selection, clipboard, and undo integration. The first implementation continues to use the existing QTextDocument rows so cursor mapping, copy/paste, and undo/redo remain compatible. See docs/table-rendering-design.md for the full migration plan.
 
 TODO(remini): replace tab-stop-based column layout with a table layout object that computes per-column widths and applies left/center/right alignment.
 TODO(remini): add dedicated cell-level undo commands before enabling structural row/column insertion and deletion.
