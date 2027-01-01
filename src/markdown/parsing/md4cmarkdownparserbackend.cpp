@@ -119,6 +119,22 @@ struct ParseContext
 	bool unsupported = false;
 };
 
+bool isSafeSyntaxGap(const QString& source, int start, int end)
+{
+	if (start < 0 || end < start || end > source.size())
+		return false;
+
+	for (int index = start; index < end; ++index)
+	{
+		const QChar character = source.at(index);
+		if (!character.isSpace() && character != QLatin1Char('*') &&
+		    character != QLatin1Char('_') && character != QLatin1Char('~') &&
+		    character != QLatin1Char('`') && character != QLatin1Char('#'))
+			return false;
+	}
+	return true;
+}
+
 int markerLength(const QString& source, int position, QChar marker)
 {
 	int length = 0;
@@ -368,8 +384,7 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	// no document-wide UTF-8/UTF-16 offset table is needed.
 	const int sourceStart = context.source->indexOf(decoded, context.cursor);
 	if (sourceStart < 0 ||
-	    context.source->mid(context.cursor, sourceStart - context.cursor)
-	        .contains(QChar(0x5c)))
+	    !isSafeSyntaxGap(*context.source, context.cursor, sourceStart))
 	{
 		context.unsupported = true;
 		return 0;
