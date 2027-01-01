@@ -205,7 +205,9 @@ TEST_CASE("TableSourceMapper maps a complete CRLF table",
 	REQUIRE(mapped.rows.size() == 4);
 	REQUIRE((mapped.alignments == QVector<int>{1, 2, 3}));
 	const auto cell = mapped.rows.at(2).cells.at(1);
-	REQUIRE(source.mid(cell.first, cell.second - cell.first) ==
+	const QString sourceRow =
+	    QString::fromUtf8("| 東京 | `x|y` | escaped \\| pipe |");
+	REQUIRE(sourceRow.mid(cell.first, cell.second - cell.first) ==
 	        QStringLiteral("`x|y`"));
 }
 
