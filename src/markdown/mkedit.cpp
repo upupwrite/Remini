@@ -9,6 +9,7 @@
 #include "linedata.h"
 #include "parsing/blockstructure.h"
 #include "settingskeys.h"
+#include "tables/markdowntablerenderer.h"
 
 // ---------------------------------------------------------------------------
 // Clamp a document position to the valid range [0, characterCount - 1].
@@ -175,69 +176,11 @@ void MkEdit::paintEvent(QPaintEvent* e)
 void MkEdit::paintTable(QPainter* painter, TableData* table, int scrollPos,
                         int fontSize)
 {
-	if (!table || !painter)
-		return;
-
-	const QVector<qreal>& stops = table->getTabStops();
-	if (stops.isEmpty())
-		return;
-
-	QTextBlock first =
-	    this->document()->findBlockByNumber(table->getTableStartBlock());
-	QTextBlock last =
-	    this->document()->findBlockByNumber(table->getTableEndBlock());
-	if (!first.isValid() || !last.isValid())
-		return;
-
-	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
-	const qreal left = first.layout()->position().x();
-	const qreal right = left + widthCodeBlock;
-
-	painter->save();
-	painter->setPen(tableGridPen);
-
-	// Draw one row at a time: a row that currently shows its Markdown source
-	// must not keep any cell border, so the grid disappears immediately.
-	for (QTextBlock row = first;
-	     row.isValid() && row.blockNumber() <= last.blockNumber();
-	     row = row.next())
-	{
-		if (!isBlockRendered(row))
-			continue;
-
-		const QRectF bounding = layout->blockBoundingRect(row);
-		const qreal top = bounding.top() - scrollPos;
-		const qreal bottom = bounding.bottom() - scrollPos;
-
-		// Hover feedback is painted independently from the text document;
-		// it never switches a row back to Markdown source.
-		if (row.blockNumber() == hoveredTableRow)
-		{
-			painter->fillRect(QRectF(left, top, right - left, bottom - top),
-			                  hoverRowBrush);
-		}
-
-		const bool previousRendered = row.blockNumber() > first.blockNumber() &&
-		                              isBlockRendered(row.previous());
-		const QTextBlock next = row.next();
-		const bool nextRendered = next.isValid() &&
-		                          next.blockNumber() <= last.blockNumber() &&
-		                          isBlockRendered(next);
-
-		if (!previousRendered)
-			painter->drawLine(QPointF(left, top), QPointF(right, top));
-		if (!nextRendered)
-			painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
-
-		for (const qreal stop : stops)
-		{
-			const qreal x = left + stop;
-			painter->drawLine(QPointF(x, top), QPointF(x, bottom));
-		}
-	}
-
-	painter->restore();
 	Q_UNUSED(fontSize);
+	MarkdownTableRenderer::paintGrid(
+	    painter, this->document(), table, scrollPos, hoveredTableRow,
+	    widthCodeBlock, tableGridPen, hoverRowBrush,
+	    [this](const QTextBlock& row) { return isBlockRendered(row); });
 }
 
 void MkEdit::resizeEvent(QResizeEvent* event)
