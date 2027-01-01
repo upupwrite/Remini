@@ -359,3 +359,31 @@ TEST_CASE("MD4C backend discards partial output for unsupported constructs",
 	}
 }
 #endif
+
+
+#ifdef REMINI_HAS_MD4C
+TEST_CASE("MD4C source mapping does not skip ordinary source characters",
+          "[MarkdownParserBackend][MD4C][Regression]")
+{
+	const QStringList sources = {
+	    QStringLiteral("prefix **bold** suffix"),
+	    QStringLiteral("text *italic* and ~~deleted~~"),
+	    QStringLiteral("### heading ###"),
+	    QStringLiteral("**same** between **same**"),
+	};
+
+	Md4cMarkdownParserBackend backend;
+	MarkdownParser nativeParser;
+	for (const QString& source : sources)
+	{
+		std::unique_ptr<FormatData> actual(backend.parseBlock(source));
+		FormatData expected;
+		nativeParser.parseBlock(source, &expected);
+
+		INFO(source.toStdString());
+		REQUIRE(actual);
+		REQUIRE(actual->getMask() == expected.getMask());
+		REQUIRE(formatRanges(*actual) == formatRanges(expected));
+	}
+}
+#endif
