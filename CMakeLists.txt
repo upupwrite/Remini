@@ -65,20 +65,37 @@ target_link_libraries(ReminiMarkdownObjects PUBLIC Qt${QT_VERSION_MAJOR}::Gui)
 
 target_compile_features(ReminiMarkdownObjects PUBLIC cxx_std_17)
 
-# Prefer an installed MD4C package without making it a mandatory dependency.
-# This keeps normal/offline builds working while enabling the MD4C backend
-# automatically on systems that provide the library.
-option(REMINI_ENABLE_MD4C "Enable the MD4C Markdown parser backend when available" ON)
+# Prefer a recent installed MD4C package. Older distro releases have known
+# CommonMark/GFM parsing bugs fixed upstream, so require at least 0.5.0.
+# Fetching is explicit to keep ordinary and offline builds dependency-free.
+option(REMINI_ENABLE_MD4C "Enable the MD4C Markdown parser backend" ON)
+option(REMINI_FETCH_MD4C "Fetch pinned MD4C v0.6.0 when no suitable package is installed" OFF)
 if(REMINI_ENABLE_MD4C)
-  find_path(REMINI_MD4C_INCLUDE_DIR NAMES md4c.h)
-  find_library(REMINI_MD4C_LIBRARY NAMES md4c)
-  if(REMINI_MD4C_INCLUDE_DIR AND REMINI_MD4C_LIBRARY)
-    target_include_directories(ReminiMarkdownObjects PRIVATE ${REMINI_MD4C_INCLUDE_DIR})
-    target_link_libraries(ReminiMarkdownObjects PUBLIC ${REMINI_MD4C_LIBRARY})
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(REMINI_MD4C QUIET IMPORTED_TARGET md4c>=0.5.0)
+  endif()
+
+  if(TARGET PkgConfig::REMINI_MD4C)
+    target_link_libraries(ReminiMarkdownObjects PUBLIC PkgConfig::REMINI_MD4C)
     target_compile_definitions(ReminiMarkdownObjects PUBLIC REMINI_HAS_MD4C=1)
-    message(STATUS "MD4C backend enabled: ${REMINI_MD4C_LIBRARY}")
+    message(STATUS "MD4C backend enabled from system package")
+  elseif(REMINI_FETCH_MD4C)
+    enable_language(C)
+    include(FetchContent)
+    set(BUILD_HTML_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(BUILD_MD2HTML_EXECUTABLE OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(md4c
+      GIT_REPOSITORY https://github.com/mity/md4c.git
+      GIT_TAG v0.6.0
+      GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(md4c)
+    target_link_libraries(ReminiMarkdownObjects PUBLIC md4c)
+    target_compile_definitions(ReminiMarkdownObjects PUBLIC REMINI_HAS_MD4C=1)
+    message(STATUS "MD4C backend enabled from pinned upstream v0.6.0")
   else()
-    message(STATUS "MD4C not found; using the native Markdown backend")
+    message(STATUS "MD4C >= 0.5.0 not found; using native backend (or enable REMINI_FETCH_MD4C)")
   endif()
 endif()
 
