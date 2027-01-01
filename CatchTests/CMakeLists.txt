@@ -3,10 +3,10 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
 # ---------------------------------------------------------------------------
 # Catch2 v3 dependency.
 #
-# Prefer a Catch2 v3 installation that CMake can already find (system package,
-# vcpkg, CMAKE_PREFIX_PATH, ...). If none is available, fetch a pinned release
-# automatically so a fresh clone can configure and build the tests without any
-# manual setup step.
+# Prefer a pre-installed Catch2 v3 package. CI installs the pinned Windows
+# build into a cacheable prefix, while Linux uses the distribution package.
+# If no package is available, fetch a pinned release so a fresh developer
+# checkout can still configure without manual dependency setup.
 #
 # Note: find_package() is intentionally NOT REQUIRED here, so that the fallback
 # below can run. A missing Catch2 that cannot be downloaded still fails loudly
