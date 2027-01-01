@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "markdown/tables/markdowntablemodel.h"
+#include "markdown/tables/markdowntableserializer.h"
 
 TEST_CASE("MarkdownTableModel preserves source cell ranges and alignment",
           "[MarkdownTable][Model]")
@@ -69,7 +70,7 @@ TEST_CASE("MarkdownTableSerializer escapes pipes and preserves alignment",
 
 	QString markdown;
 	REQUIRE(MarkdownTableSerializer::serialize(
-	    model, {{{"new|value", "`p|q`"}, {"", "tail"}}}, &markdown));
+	    model, {{"new|value", "`p|q`"}, {"", "tail"}}, &markdown));
 	REQUIRE(markdown ==
 	        "| new\\|value | `p|q` |\n| :--- | ---: |\n|  | tail |");
 }
@@ -84,8 +85,8 @@ TEST_CASE("MarkdownTableSerializer rejects ambiguous cell content",
 
 	QString markdown = "unchanged";
 	REQUIRE_FALSE(MarkdownTableSerializer::serialize(
-	    model, {{{"unclosed ` code"}}}, &markdown));
+	    model, {{"unclosed ` code"}, {"ok"}}, &markdown));
 	REQUIRE(markdown == "unchanged");
 	REQUIRE_FALSE(MarkdownTableSerializer::serialize(
-	    model, {{{"multi\nline"}}}, &markdown));
+	    model, {{"multi\nline"}, {"ok"}}, &markdown));
 }
