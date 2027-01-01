@@ -1,5 +1,6 @@
 #include "markdowntablerenderer.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QPainter>
 
 #include "tabledata.h"
