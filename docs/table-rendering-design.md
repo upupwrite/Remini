@@ -1,0 +1,98 @@
+# WYSIWYG Markdown Table Rendering Design
+
+## Goals
+
+- Keep the Markdown source as the only persisted representation.
+- Show a stable, formatted table when the pointer enters it and while a cell is being edited.
+- Do not reveal pipe syntax, delimiter rows, or alignment markers during ordinary table interaction.
+- Preserve inline Markdown formatting, selection, IME input, copy/paste, cursor restoration, and the custom undo/redo stack.
+- Avoid HTML as an intermediate representation and avoid a document-wide UTF-8/UTF-16 offset map.
+
+## Assessment of the reference project
+
+The companion upupwrite/table repository is a useful prototype for separating a pipe table into a structured value: headers, column alignments, and body rows. That data-oriented boundary is worth keeping.
+
+It is not a UI/editor implementation. Its current parser is a small standard-library parser and should not be copied as the production parser: it does not expose Qt-native source spans, does not provide an editor model or rendering lifecycle, and its row splitting is not sufficient for Remini's code-span and source-position requirements. Remini should retain MD4C for whole-table semantic validation and TableSourceMapper for exact row-local QString cell ranges.
+
+## Recommended architecture
+
+Use Qt's native QTextTable as the *rendered editing surface* inside the existing QTextDocument. Do not use QTableView as the primary editor and do not replace the raw Markdown with HTML.
+
+The application already has two document roles:
+
+1. rawDocument: original Markdown used for saving and source round-tripping;
+2. QTextDocument: editable, formatted view shown by QTextEdit.
+
+A QTextTable fits the second role well: Qt provides cell hit-testing, native text selection, keyboard navigation, IME, layout, borders, column widths, and per-cell alignment. A QTableView overlay would require a second editing widget, focus/selection hand-off, custom clipboard behavior, and a separate undo integration layer. It remains an option only if very large tables later require model/view virtualization.
+
+### Components
+
+- TableSourceMapper: parses source rows and returns row-local cell spans. It remains the source-position authority.
+- Md4cMarkdownParserBackend: validates complete table semantics and alignment. It does not render cells.
+- MarkdownTableModel: value object containing header cells, body cells, alignment, source row indices, and cell spans. It must not depend on widgets.
+- MarkdownTableRenderer: creates a QTextTable in the rendered QTextDocument and applies table/cell formats.
+- MarkdownTableSerializer: serializes the edited QTextTable back to GFM while preserving escaped pipes and unsupported source fragments where possible.
+- MarkdownTableEditCommand: stores before/after table source snapshots and a logical cell/character anchor for the custom undo/redo stack.
+
+The parser/model/renderer/serializer remain separate. The QTextTable is a view/editing representation, never the saved source of truth.
+
+## Interaction model
+
+- Hovering a table only paints hover feedback; it never changes Markdown visibility or table geometry.
+- Moving the cursor into a cell keeps the formatted table visible.
+- A cell is edited as ordinary text in the existing QTextEdit. Inline Markdown formatting is represented by QTextCharFormat in the cell.
+- Structural operations (insert/delete row or column) are explicit table commands. They update the model, QTextTable, source serializer, and undo snapshot as one transaction.
+- Clicking outside the table returns to ordinary Markdown block behavior.
+- An explicit source-mode command may reveal the raw Markdown table for users who want to edit syntax directly.
+
+## Source and cursor mapping
+
+Do not calculate one global UTF-8-to-UTF-16 map. Keep mappings local to each source row and cell:
+
+- Each cell stores its source row and end-exclusive QString range.
+- A logical editor anchor is (table id, row, column, cell-local UTF-16 position).
+- Conversion to a source position happens only for the affected cell/row using its current source span.
+- After a cell edit, serialize that cell and recompute only its row's ranges. If the row becomes ambiguous, invalidate its ranges and fall back to native source parsing for that table.
+- For cells with syntax the serializer does not understand, retain the original source fragment until the user edits that cell. Never silently normalize unrelated cells.
+
+## Incremental rollout
+
+### Phase A — stable visual interaction (current)
+
+Keep the existing row-based QTextDocument representation. Never reveal table source on hover or when the cursor enters a table. Paint hover feedback in the viewport without changing layout. This removes the current source-reveal/reflow behavior while preserving the existing editing and undo machinery.
+
+### Phase B — table model and layout
+
+Introduce MarkdownTableModel and a layout object that owns column widths, row heights, alignments, padding, and hit-testing. Replace tab-stop assumptions incrementally. Keep current QTextBlock rows until the layout tests pass.
+
+### Phase C — QTextTable rendering
+
+Render complete validated tables as QTextTable objects in the view document. Keep rawDocument unchanged. Add source-row/cell metadata to the table and cells using Qt user data / QTextFormat properties. Preserve inline formatting by populating cells with QTextCursor and QTextCharFormat, not HTML.
+
+### Phase D — source serializer and editing commands
+
+Serialize cell edits to GFM and synchronize only the affected table in rawDocument. Add one atomic custom undo command per cell or structural table operation. Restore the logical cell anchor after edits and undo/redo.
+
+### Phase E — remove legacy row layout
+
+Only after round-trip, cursor, clipboard, and undo tests pass should the tab-stop-based row renderer be removed. Keep a compatibility fallback for tables with ambiguous source mapping.
+
+## Required tests
+
+- Parse/render/serialize round-trip for escaped pipes, pipes inside code spans, optional outer pipes, empty cells, uneven rows, alignment, entities, CJK, supplementary-plane characters, and CRLF.
+- Inline formatting in cells: emphasis, strong, strikethrough, code, links, and images.
+- Mouse hover and cursor entry never reveal Markdown source or change row geometry.
+- Keyboard navigation, selection across cells, copy/paste, IME composition, and drag selection.
+- Cell text edits and structural row/column edits round-trip to valid GFM.
+- Undo/redo restores source, rendered cells, selection, and logical cell anchor.
+- Font/zoom/resize changes recompute layout without modifying source.
+- Malformed or ambiguous tables preserve their original source and use the native fallback.
+
+## Explicit TODOs / non-goals for the first rollout
+
+- TODO: implement MarkdownTableModel and the independent layout object.
+- TODO: implement QTextTable rendering and per-cell QTextCharFormat population.
+- TODO: implement a source-preserving cell serializer before enabling QTextTable editing.
+- TODO: implement atomic table edit commands and logical cell anchors.
+- TODO: keep merged cells and multi-paragraph cells out of scope; GFM pipe tables do not define them.
+- TODO: do not remove the native row renderer until the full test matrix passes.
