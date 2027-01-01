@@ -51,7 +51,7 @@ jobs:
             -G Ninja \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DBUILD_TESTING=ON \
-            -DREMINI_BUILD_BENCHMARKS=ON \\
+            -DREMINI_BUILD_BENCHMARKS=ON \
             -DREMINI_FETCH_MD4C=ON
 
       # Ninja is a single-config generator; do NOT pass --config here.
