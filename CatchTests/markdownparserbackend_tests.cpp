@@ -373,6 +373,8 @@ TEST_CASE("MD4C source mapping does not skip ordinary source characters",
 	    QStringLiteral("***ambiguous delimiter run***"),
 	    QStringLiteral("literal * and _ markers before **bold**"),
 	    QStringLiteral("**bold** then `code` then ~~deleted~~"),
+	    QStringLiteral("**outer *inner* tail**"),
+	    QStringLiteral("**outer *inner***"),
 	};
 
 	Md4cMarkdownParserBackend backend;
