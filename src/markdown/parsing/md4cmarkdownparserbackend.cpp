@@ -185,7 +185,9 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	// against this block's QString keeps all editor offsets in Qt coordinates;
 	// no document-wide UTF-8/UTF-16 offset table is needed.
 	const int sourceStart = context.source->indexOf(decoded, context.cursor);
-	if (sourceStart < 0)
+	if (sourceStart < 0 ||
+	    context.source->mid(context.cursor, sourceStart - context.cursor)
+	        .contains(QLatin1Char('\\\\')))
 	{
 		context.unsupported = true;
 		return 0;
@@ -195,7 +197,14 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	for (SpanFrame& frame : context.spans)
 	{
 		if (frame.contentStart < 0)
+		{
+			int markerStart = frame.sourceStart;
+			while (markerStart < sourceStart &&
+			       context.source->at(markerStart).isSpace())
+				++markerStart;
+			frame.sourceStart = markerStart;
 			frame.contentStart = sourceStart;
+		}
 		frame.contentEnd = sourceEnd;
 	}
 	context.cursor = sourceEnd + 1;
