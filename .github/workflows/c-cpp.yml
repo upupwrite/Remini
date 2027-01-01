@@ -51,7 +51,6 @@ jobs:
         cache: 'true'
         cache-key-prefix: 'install-qt-action'
         setup-python: 'false'
-        tools: 'tools_cmake'
 
     - name: Cache MD4C source
       uses: actions/cache@v4
