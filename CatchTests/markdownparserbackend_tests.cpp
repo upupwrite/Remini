@@ -112,5 +112,14 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	nativeParser.parseBlock(headingSource, &nativeHeading);
 	REQUIRE(heading->getMask() == nativeHeading.getMask());
 	REQUIRE(formatRanges(*heading) == formatRanges(nativeHeading));
+
+	const QString fallbackSource =
+	    QStringLiteral("A [link](https://example.com) and ![image](image.png)");
+	std::unique_ptr<FormatData> fallback(backend.parseBlock(fallbackSource));
+	REQUIRE(fallback);
+	FormatData nativeFallback;
+	nativeParser.parseBlock(fallbackSource, &nativeFallback);
+	REQUIRE(fallback->getMask() == nativeFallback.getMask());
+	REQUIRE(formatRanges(*fallback) == formatRanges(nativeFallback));
 }
 #endif
