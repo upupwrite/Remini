@@ -50,6 +50,8 @@ set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/parsing/tablesourcemapper.h
     ${MARKDOWN_DIR}/parsing/blockstructure.cpp
     ${MARKDOWN_DIR}/parsing/blockstructure.h
+    ${MARKDOWN_DIR}/tables/markdowntablemodel.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablemodel.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
     ${MARKDOWN_DIR}/parsing/formatdata.h
     ${MARKDOWN_DIR}/blockdata.cpp
