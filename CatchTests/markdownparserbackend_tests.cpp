@@ -113,6 +113,24 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	REQUIRE(heading->getMask() == nativeHeading.getMask());
 	REQUIRE(formatRanges(*heading) == formatRanges(nativeHeading));
 
+	const QStringList taskListSources = {
+	    QStringLiteral("- [x] 完成的任務"),
+	    QStringLiteral("- [ ] pending task"),
+	};
+	for (const QString& taskSource : taskListSources)
+	{
+		std::unique_ptr<FormatData> taskResult(backend.parseBlock(taskSource));
+		FormatData nativeTaskResult;
+		nativeParser.parseBlock(taskSource, &nativeTaskResult);
+
+		REQUIRE(taskResult);
+		REQUIRE(taskResult->getMask() == nativeTaskResult.getMask());
+		REQUIRE(formatRanges(*taskResult) == formatRanges(nativeTaskResult));
+		REQUIRE(hasFormat(*taskResult, taskSource.contains(QStringLiteral("[x]"))
+		                                   ? FragmentData::CHECKED_END
+		                                   : FragmentData::UNCHECKED_END));
+	}
+
 	const QString fallbackSource =
 	    QStringLiteral("A [link](https://example.com) and ![image](image.png)");
 	std::unique_ptr<FormatData> fallback(backend.parseBlock(fallbackSource));
