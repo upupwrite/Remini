@@ -276,8 +276,8 @@ TEST_CASE("BlockStructureScanner keeps malformed tables on the native path",
 {
 	QTextDocument document;
 	document.setPlainText(QStringLiteral(
-	    "| A | B |\\n"
-	    "| --- | --- |\\n"
+	    "| A | B |\n"
+	    "| --- | --- |\n"
 	    "| only one cell |"));
 
 	const QVector<BlockStructure> structures =
@@ -293,10 +293,10 @@ TEST_CASE("BlockStructureScanner ignores table-like text inside fenced code",
 {
 	QTextDocument document;
 	document.setPlainText(QStringLiteral(
-	    "```markdown\\n"
-	    "| A | B |\\n"
-	    "| --- | --- |\\n"
-	    "```\\n"));
+	    "```markdown\n"
+	    "| A | B |\n"
+	    "| --- | --- |\n"
+	    "```\n"));
 
 	const QVector<BlockStructure> structures =
 	    BlockStructureScanner(document).scan();
