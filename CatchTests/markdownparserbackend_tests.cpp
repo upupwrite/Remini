@@ -57,7 +57,7 @@ TEST_CASE("MarkdownParseService preserves native parser output",
 TEST_CASE("MarkdownParseService falls back to native backend when null",
           "[MarkdownParserBackend]")
 {
-	MarkdownParseService service(std::unique_ptr<MarkdownParserBackend>());
+	MarkdownParseService service{std::unique_ptr<MarkdownParserBackend>{}};
 	FormatData result;
 	const QString source = QStringLiteral("**native fallback**");
 
