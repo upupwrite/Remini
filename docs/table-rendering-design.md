@@ -142,3 +142,17 @@ still provide a valid logical cursor anchor and must only call the method after
 the source replacement has been applied successfully. Cell-to-document cursor
 mapping, selection, clipboard operations, and live `QTextTable` editing remain
 separate follow-up work.
+
+
+### Phase B — independent geometry model (started)
+
+`MarkdownTableLayout` is now a UI-independent geometry component. It measures
+column widths from cell text and the supplied font, computes row heights, skips
+the structural delimiter row, and exposes cell rectangles plus point-to-cell
+hit testing. It keeps the original model row indices so geometry never changes
+the source-row identity.
+
+The first implementation deliberately does not wrap cell text or impose a
+viewport width. Those policies depend on the future renderer's available
+viewport and must be added with explicit overflow and resize tests. The layout
+is not yet connected to `MkEdit`; the current renderer remains unchanged.
