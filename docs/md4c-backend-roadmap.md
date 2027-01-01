@@ -101,15 +101,15 @@ native fallback remains exact for unsupported syntax.
 
 ### Phase 3 — Expand MD4C feature coverage and source compatibility
 
-**Status: in progress.** The first safe expansion delegates supported GFM task
-list markers to MD4C while retaining Remini's checkbox rendering contract.
+**Status: in progress.** Task-list delegation was rolled back after Linux
+Release integration tests exposed regressions in checkbox rendering, cursor
+mapping, and undo/redo. Task lists now use the native parser until their full
+editor contract is migrated.
 
-- Use the documented `MD_BLOCK_LI_DETAIL::task_mark_offset` only after
-  validating the UTF-8 byte boundary and converting the local prefix to a
-  `QString` index. No document-wide position map is introduced.
-- Delegate only the existing `- [x] ` / `- [ ] ` checkbox spelling. Other
-  valid task-list spellings fall back to the native parser until the editor's
-  checkbox renderer supports them.
+- Keep all GFM task-list items on the native parser until the checkbox
+  metadata contract covers rendering, cursor movement, raw-source updates,
+  and undo/redo. A parser-level marker offset is not sufficient evidence that
+  the editor can safely consume the result.
 - Keep links and images on the native path for now. MD4C provides destinations
   and titles as attributes, but not a direct source span for the complete
   Markdown expression; image replacement and link cursor mapping require exact
