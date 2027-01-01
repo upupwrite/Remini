@@ -3,12 +3,23 @@
 This directory contains the Markdown parsing pipeline and its parse-result
 types.
 
-- `markdownparser.{h,cpp}` handles inline and block-level syntax recognition
-  from plain text, including headings, emphasis, links, images, and table rows.
+- `markdownparser.{h,cpp}` contains the existing native parser and editor
+  syntax helpers for headings, emphasis, links, images, and table rows.
+- `markdownparserbackend.{h,cpp}` defines the backend contract, the native
+  adapter, and the document-facing parse service.
 - `blockstructure.{h,cpp}` identifies document-level Markdown structures
   such as fenced code blocks and GFM tables.
 - `formatdata.{h,cpp}` stores the parsed fragments, source-character mask,
   link/image metadata, and coordinate information consumed by rendering.
+
+The document layer uses `MarkdownParseService` for block parsing. The service
+currently selects `NativeMarkdownParserBackend`, which delegates directly to
+the existing `MarkdownParser` implementation. This phase intentionally does
+not change parsing algorithms or output.
+
+Editor syntax helpers such as fence detection, table detection, and blockquote
+continuation remain on `MarkdownParser`; they are not backend-specific parsing
+operations and must not depend on the selected backend.
 
 `MarkdownParser` remains a text-only parser and must not depend on
 `QTextBlock`, `QTextDocument`, or widget classes. `BlockStructureScanner`
