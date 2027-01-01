@@ -106,15 +106,15 @@ TableSourceTable TableSourceMapper::mapTable(const QString& source)
 	if (source.isEmpty())
 		return result;
 
-	QStringList lines = source.split(QLatin1Char('\\n'));
-	if (source.endsWith(QLatin1Char('\\n')) && !lines.isEmpty())
+	QStringList lines = source.split(QLatin1Char('\n'));
+	if (source.endsWith(QLatin1Char('\n')) && !lines.isEmpty())
 		lines.removeLast();
 	if (lines.size() < 2)
 		return result;
 
 	for (QString& line : lines)
 	{
-		if (line.endsWith(QLatin1Char('\\r')))
+		if (line.endsWith(QLatin1Char('\r')))
 			line.chop(1);
 		if (line.trimmed().isEmpty())
 			return TableSourceTable{};
