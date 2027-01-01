@@ -913,7 +913,7 @@ FormatData* MarkdownParser::parseBlock(
 		// ranges retain the native scanner fallback.
 		auto replaceTableSeparator = [&](int pipePosition)
 		{
-			formatData->addCharacterReplacement(pipePosition, QLatin1Char('\\t'));
+			formatData->addCharacterReplacement(pipePosition, QLatin1Char('\t'));
 			int left = pipePosition - 1;
 			while (left >= 0 && text.at(left) == QLatin1Char(' '))
 			{
@@ -970,6 +970,7 @@ FormatData* MarkdownParser::parseBlock(
 				replaceTableSeparator(i);
 			}
 		}
+	}
 
 	if (!formatData->isEmpty() || formatData->hasMaskedCharacters())
 	{
