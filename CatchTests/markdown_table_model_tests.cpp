@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "markdown/tables/markdowntablemodel.h"
+#include "markdown/tables/markdowntableinteraction.h"
 #include "markdown/tables/markdowntableserializer.h"
 
 TEST_CASE("MarkdownTableModel preserves source cell ranges and alignment",
@@ -89,4 +90,55 @@ TEST_CASE("MarkdownTableSerializer rejects ambiguous cell content",
 	REQUIRE(markdown == "unchanged");
 	REQUIRE_FALSE(MarkdownTableSerializer::serialize(
 	    model, {{"multi\nline"}, {"ok"}}, &markdown));
+}
+
+TEST_CASE("MarkdownTableInteraction navigates cells and skips delimiter row",
+          "[MarkdownTable][Interaction]")
+{
+    const QStringList source = {
+        "| a | b |",
+        "| --- | --- |",
+        "| 1 | 2 |",
+        "| 3 | 4 |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join('\\n')), &model));
+
+    MarkdownTableInteraction::MoveResult result;
+    REQUIRE(MarkdownTableInteraction::move(model, {0, 0}, false, &result));
+    REQUIRE(result.position.row == 0);
+    REQUIRE(result.position.column == 1);
+    REQUIRE_FALSE(result.appendBodyRow);
+
+    REQUIRE(MarkdownTableInteraction::move(model, {0, 1}, false, &result));
+    REQUIRE(result.position.row == 2);
+    REQUIRE(result.position.column == 0);
+    REQUIRE_FALSE(result.appendBodyRow);
+
+    REQUIRE(MarkdownTableInteraction::move(model, {2, 0}, true, &result));
+    REQUIRE(result.position.row == 0);
+    REQUIRE(result.position.column == 1);
+
+    REQUIRE(MarkdownTableInteraction::move(model, {3, 1}, false, &result));
+    REQUIRE(result.position.row == 4);
+    REQUIRE(result.position.column == 0);
+    REQUIRE(result.appendBodyRow);
+}
+
+TEST_CASE("MarkdownTableInteraction requests first body row and rejects invalid moves",
+          "[MarkdownTable][Interaction]")
+{
+    const QStringList source = {"| a | b |", "| --- | --- |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join('\\n')), &model));
+
+    MarkdownTableInteraction::MoveResult result;
+    REQUIRE(MarkdownTableInteraction::move(model, {0, 1}, false, &result));
+    REQUIRE(result.position.row == 2);
+    REQUIRE(result.appendBodyRow);
+
+    REQUIRE_FALSE(MarkdownTableInteraction::move(model, {0, 0}, true, &result));
+    REQUIRE_FALSE(MarkdownTableInteraction::move(model, {1, 0}, false, &result));
+    REQUIRE_FALSE(MarkdownTableInteraction::move(model, {-1, 0}, false, &result));
 }
