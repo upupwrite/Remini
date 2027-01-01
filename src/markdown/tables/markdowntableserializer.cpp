@@ -1,5 +1,7 @@
 #include "markdowntableserializer.h"
 
+#include <utility>
+
 namespace
 {
 bool escapeCellPipes(const QString& source, QString* escaped)
