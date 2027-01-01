@@ -91,7 +91,11 @@ categories; CI/build results must confirm this gate.
   inline emphasis, strong, strikethrough, and code-span parsing.
 - Map callback text to source positions within the current block's `QString`.
   If mapping is ambiguous, discard the partial MD4C result and fall back to the
-  native parser for that block.
+  native parser for that block. Check the UTF-8 input length before converting
+  it to MD4C's `MD_SIZE`; oversized input must take the native fallback path.
+- Differentially test repeated text, CJK/supplementary-plane characters,
+  entities, nested emphasis, and unsupported link/image/autolink constructs
+  against the native parser's complete masks and format ranges.
 - Keep links, images, non-ATX heading structures, block structures, tables, and
   existing-result updates on the native path until their source-range contracts are covered.
 - Do not generate HTML or construct a heavyweight DOM tree.
