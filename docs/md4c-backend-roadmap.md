@@ -32,7 +32,7 @@ reviewable and testable on its own.
 2. Preserve the current block-incremental editing path. A full-document-only
    parser API is not an acceptable replacement for `parseBlock()`.
 3. Keep editor syntax helpers separate from backend selection.
-4. Keep the native backend as the default and as a direct fast path. Do not
+4. Keep the native backend isolated as a direct compatibility fallback. Do not
    force native parsing through an allocating generic syntax tree.
 5. Treat source positions as an explicit capability. Never silently mix UTF-8
    byte offsets with Qt `QString` indices.
@@ -58,8 +58,8 @@ migration are agreed before parser code is moved.
 
 ### Phase 1 — Backend interface and native adapter
 
-**Status: implemented in the Phase 1 follow-up commit; build/test execution is
-still required before considering the phase validated.**
+**Status: validated.** The Linux Debug/Release and Qt C++ CI workflows passed
+for the Phase 1 backend-interface commit.
 
 - Introduce a small backend contract for parsing a source block and returning
   Remini-owned parse results.
@@ -131,7 +131,8 @@ regressions, and benchmark results are documented.
 
 - Add a backend selection setting only after both backends satisfy the
   compatibility contract.
-- Keep the native backend as the default initially.
+- Prefer MD4C for syntax whose semantic events and source ranges are validated.
+- Keep native fallback available for editor-specific or unsupported syntax.
 - Make the selected backend visible in diagnostics and benchmark output.
 - Allow fallback to native parsing when a requested MD4C capability is
   unavailable; never silently return incomplete formatting metadata.
@@ -142,9 +143,9 @@ change raw Markdown or editing semantics.
 ## Initial feature policy
 
 MD4C is the preferred semantic parser for supported syntax, not a wholesale
-replacement for every editor scanner. In particular, table layout, multi-block ownership,
-image restoration, cursor mapping, and edit commands remain Remini-owned until
-dedicated compatibility tests prove otherwise.
+replacement for every editor scanner. In particular, table layout, multi-block
+ownership, image restoration, cursor mapping, and edit commands remain
+Remini-owned until dedicated compatibility tests prove otherwise.
 
 ## Validation checklist
 
