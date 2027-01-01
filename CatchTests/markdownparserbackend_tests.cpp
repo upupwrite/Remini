@@ -3,6 +3,7 @@
 #include "parsing/formatdata.h"
 #include "parsing/markdownparser.h"
 #include "parsing/markdownparserbackend.h"
+#include "parsing/md4cmarkdownparserbackend.h"
 
 namespace
 {
@@ -64,3 +65,26 @@ TEST_CASE("MarkdownParseService falls back to native backend when null",
 	REQUIRE(result.getMask().size() == source.size());
 	REQUIRE(hasFormat(result, FragmentData::BOLD));
 }
+
+#ifdef REMINI_HAS_MD4C
+TEST_CASE("MD4C backend owns common inline Markdown parsing",
+          "[MarkdownParserBackend][MD4C]")
+{
+	const QString source =
+	    QStringLiteral("**bold** and *italic* and ~~deleted~~ and `code`");
+	Md4cMarkdownParserBackend backend;
+	std::unique_ptr<FormatData> result(backend.parseBlock(source));
+
+	REQUIRE(result);
+	REQUIRE(result->getMask().size() == source.size());
+	REQUIRE(hasFormat(*result, FragmentData::BOLD));
+	REQUIRE(hasFormat(*result, FragmentData::ITALIC));
+	REQUIRE(hasFormat(*result, FragmentData::STRIKETHROUGH));
+	REQUIRE(hasFormat(*result, FragmentData::CODE_SPAN));
+
+	MarkdownParser nativeParser;
+	FormatData nativeResult;
+	nativeParser.parseBlock(source, &nativeResult);
+	REQUIRE(result->getMask() == nativeResult.getMask());
+}
+#endif
