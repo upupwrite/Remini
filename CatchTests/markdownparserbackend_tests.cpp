@@ -86,5 +86,13 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	FormatData nativeResult;
 	nativeParser.parseBlock(source, &nativeResult);
 	REQUIRE(result->getMask() == nativeResult.getMask());
+
+	const QString headingSource = QStringLiteral("  ### 標題 ###");
+	std::unique_ptr<FormatData> heading(backend.parseBlock(headingSource));
+	REQUIRE(heading);
+	REQUIRE(hasFormat(*heading, FragmentData::HEADING3));
+	FormatData nativeHeading;
+	nativeParser.parseBlock(headingSource, &nativeHeading);
+	REQUIRE(heading->getMask() == nativeHeading.getMask());
 }
 #endif
