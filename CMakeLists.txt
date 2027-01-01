@@ -42,6 +42,8 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS ${APP_DIR} ${SETTINGS_DIR})
 set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/parsing/markdownparser.cpp
     ${MARKDOWN_DIR}/parsing/markdownparser.h
+    ${MARKDOWN_DIR}/parsing/markdownparserbackend.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparserbackend.h
     ${MARKDOWN_DIR}/parsing/blockstructure.cpp
     ${MARKDOWN_DIR}/parsing/blockstructure.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
