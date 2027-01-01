@@ -47,8 +47,10 @@ public:
 	// Parse plain block text. The caller owns the returned object.
 	// When existing is supplied, it is updated and returned without changing
 	// ownership. Table-specific transformations are explicit input flags.
-	FormatData* parseBlock(const QString& text, FormatData* existing = nullptr,
-	                       bool tableRow = false, bool tableDelimiter = false);
+	FormatData* parseBlock(
+	    const QString& text, FormatData* existing = nullptr,
+	    bool tableRow = false, bool tableDelimiter = false,
+	    const QVector<QPair<int, int>>* tableCellRanges = nullptr);
 
 	// A fenced code block opener/closer: up to three leading spaces followed by
 	// at least three backticks. Shared by the block scanner and the editor.

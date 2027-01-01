@@ -403,7 +403,8 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		if (fresh->getRowKind() == TableData::Delimiter)
 			fresh->addMaskRange(0, textLength - 1);
 		else
-			parser.parseBlock(block.text(), fresh, true, false);
+			parser.parseBlock(block.text(), fresh, true, false,
+\t\t\t                   &fresh->getSourceCellRanges());
 	}
 	else
 	{
@@ -519,7 +520,8 @@ void MkTextDocument::identifyUserData()
 				continue;
 			}
 
-			parser.parseBlock(block.text(), table, true, false);
+			parser.parseBlock(block.text(), table, true, false,
+\t\t\t                   &table->getSourceCellRanges());
 			continue;
 		}
 

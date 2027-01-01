@@ -725,9 +725,10 @@ QVector<Qt::Alignment> MarkdownParser::tableAlignments(
 // ---------------------------------------------------------------------------
 // Per-block Markdown detection
 // ---------------------------------------------------------------------------
-FormatData* MarkdownParser::parseBlock(const QString& sourceText,
-                                       FormatData* existing, bool tableRow,
-                                       bool tableDelimiter)
+FormatData* MarkdownParser::parseBlock(
+    const QString& sourceText, FormatData* existing, bool tableRow,
+    bool tableDelimiter,
+    const QVector<QPair<int, int>>* tableCellRanges)
 {
 	resetFormatLocation();
 	FormatData* formatData = existing ? existing : new FormatData;
@@ -906,36 +907,69 @@ FormatData* MarkdownParser::parseBlock(const QString& sourceText,
 		if (tableDelimiter && !text.isEmpty())
 			formatData->addMaskRange(0, text.size() - 1);
 
-		int codeSpanRangeIndex = 0;
-		for (int i = 0; i < text.size(); ++i)
+		// Validated source ranges identify cell contents exactly. Inspect only
+		// the gaps between cells for structural pipes; literal pipes inside
+		// escaped text or code spans are never visited. Rows without validated
+		// ranges retain the native scanner fallback.
+		auto replaceTableSeparator = [&](int pipePosition)
 		{
-			while (codeSpanRangeIndex < codeSpanRanges.size() &&
-			       codeSpanRanges.at(codeSpanRangeIndex).second < i)
-				++codeSpanRangeIndex;
-
-			const bool insideCodeSpan =
-			    codeSpanRangeIndex < codeSpanRanges.size() &&
-			    codeSpanRanges.at(codeSpanRangeIndex).first <= i;
-			if (text.at(i) != QLatin1Char('|') ||
-			    isMarkdownEscaped(escaped, i) || insideCodeSpan)
-				continue;
-
-			formatData->addCharacterReplacement(i, QLatin1Char('\t'));
-
-			int left = i - 1;
+			formatData->addCharacterReplacement(pipePosition, QLatin1Char('\\t'));
+			int left = pipePosition - 1;
 			while (left >= 0 && text.at(left) == QLatin1Char(' '))
 			{
 				formatData->addMaskRange(left, left);
 				--left;
 			}
-			int right = i + 1;
+			int right = pipePosition + 1;
 			while (right < text.size() && text.at(right) == QLatin1Char(' '))
 			{
 				formatData->addMaskRange(right, right);
 				++right;
 			}
+		};
+
+		if (tableCellRanges && !tableCellRanges->isEmpty())
+		{
+			int gapStart = 0;
+			for (const auto& cellRange : *tableCellRanges)
+			{
+				const int gapEnd = qBound(gapStart, cellRange.first, text.size());
+				for (int position = gapStart; position < gapEnd; ++position)
+				{
+					if (text.at(position) == QLatin1Char('|'))
+					{
+						replaceTableSeparator(position);
+						break;
+					}
+				}
+				gapStart = qBound(gapStart, cellRange.second, text.size());
+			}
+			for (int position = gapStart; position < text.size(); ++position)
+			{
+				if (text.at(position) == QLatin1Char('|'))
+				{
+					replaceTableSeparator(position);
+					break;
+				}
+			}
 		}
-	}
+		else
+		{
+			int codeSpanRangeIndex = 0;
+			for (int i = 0; i < text.size(); ++i)
+			{
+				while (codeSpanRangeIndex < codeSpanRanges.size() &&
+				       codeSpanRanges.at(codeSpanRangeIndex).second < i)
+					++codeSpanRangeIndex;
+				const bool insideCodeSpan =
+				    codeSpanRangeIndex < codeSpanRanges.size() &&
+				    codeSpanRanges.at(codeSpanRangeIndex).first <= i;
+				if (text.at(i) != QLatin1Char('|') ||
+				    isMarkdownEscaped(escaped, i) || insideCodeSpan)
+					continue;
+				replaceTableSeparator(i);
+			}
+		}
 
 	if (!formatData->isEmpty() || formatData->hasMaskedCharacters())
 	{
