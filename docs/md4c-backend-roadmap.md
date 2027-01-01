@@ -128,9 +128,10 @@ which maps complete tables to exact per-row QString cell ranges and
 alignment metadata, rejecting unmatched inline-code delimiter runs and
 inconsistent row widths. `BlockStructureScanner` now passes each complete
 source table to the isolated MD4C validator. MD4C's table column/row counts and
-cell alignments are compared with the source mapper and recorded as
-`BlockStructure::md4cValidated`. This is validation only: table rendering and
-cell formatting continue to use Remini's native pipeline.
+cell alignments are compared with the source mapper. The validation flag and
+row-local cell ranges are retained on `BlockStructure` for the next migration
+step. This is validation only: table rendering and cell formatting continue
+to use Remini's native pipeline.
 
 1. Keep `BlockStructureScanner` responsible for finding the complete table
    range (header, delimiter, and body rows) and for excluding table-like text
