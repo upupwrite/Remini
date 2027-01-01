@@ -1,0 +1,43 @@
+#ifndef MARKDOWNTABLELAYOUT_H
+#define MARKDOWNTABLELAYOUT_H
+
+#include <QFont>
+#include <QPointF>
+#include <QRectF>
+#include <QVector>
+
+#include "markdowntablemodel.h"
+
+// Computes table geometry without depending on a widget or QTextDocument.
+// Model row indices are retained; the structural delimiter row has no geometry.
+class MarkdownTableLayout final
+{
+public:
+    struct CellPosition
+    {
+        int row = -1;
+        int column = -1;
+    };
+
+    bool rebuild(const MarkdownTableModel& model, const QFont& font,
+                 qreal horizontalPadding = 8.0,
+                 qreal verticalPadding = 4.0);
+
+    bool isValid() const;
+    qreal width() const;
+    qreal height() const;
+    QRectF cellRect(int modelRow, int column) const;
+    bool hitTest(const QPointF& point, CellPosition* position) const;
+
+private:
+    bool valid_ = false;
+    int columnCount_ = 0;
+    QVector<qreal> columnWidths_;
+    QVector<qreal> rowTops_;
+    QVector<qreal> rowHeights_;
+    QVector<int> rowIndices_;
+    qreal width_ = 0.0;
+    qreal height_ = 0.0;
+};
+
+#endif  // MARKDOWNTABLELAYOUT_H
