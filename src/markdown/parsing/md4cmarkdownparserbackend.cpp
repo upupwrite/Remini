@@ -119,22 +119,6 @@ struct ParseContext
 	bool unsupported = false;
 };
 
-bool isSafeSyntaxGap(const QString& source, int start, int end)
-{
-	if (start < 0 || end < start || end > source.size())
-		return false;
-
-	for (int index = start; index < end; ++index)
-	{
-		const QChar character = source.at(index);
-		if (!character.isSpace() && character != QLatin1Char('*') &&
-		    character != QLatin1Char('_') && character != QLatin1Char('~') &&
-		    character != QLatin1Char('`') && character != QLatin1Char('#'))
-			return false;
-	}
-	return true;
-}
-
 int markerLength(const QString& source, int position, QChar marker)
 {
 	int length = 0;
@@ -223,6 +207,8 @@ int enterBlock(MD_BLOCKTYPE type, void* detail, void* userData)
 		    !applyAtxHeading(*context.source, heading->level, context.output,
 		                     context.cursor))
 			context.unsupported = true;
+		else
+			context.cursor = context.cursor;
 		return 0;
 	}
 
@@ -260,6 +246,48 @@ int enterSpan(MD_SPANTYPE type, void*, void* userData)
 	SpanFrame frame;
 	frame.type = type;
 	frame.sourceStart = context.cursor;
+
+	QChar marker;
+	int delimiterLength = 0;
+	switch (type)
+	{
+	case MD_SPAN_EM:
+	case MD_SPAN_STRONG:
+		if (context.cursor >= context.source->size())
+		{
+			context.unsupported = true;
+			return 0;
+		}
+		marker = context.source->at(context.cursor);
+		if (marker != QLatin1Char('*') && marker != QLatin1Char('_'))
+		{
+			context.unsupported = true;
+			return 0;
+		}
+		delimiterLength = type == MD_SPAN_STRONG ? 2 : 1;
+		break;
+	case MD_SPAN_DEL:
+		marker = QLatin1Char('~');
+		delimiterLength = 2;
+		break;
+	case MD_SPAN_CODE:
+		marker = QLatin1Char('`');
+		delimiterLength = markerLength(*context.source, context.cursor, marker);
+		break;
+	default:
+		context.unsupported = true;
+		return 0;
+	}
+
+	if (delimiterLength <= 0 ||
+	    markerLength(*context.source, context.cursor, marker) != delimiterLength)
+	{
+		context.unsupported = true;
+		return 0;
+	}
+
+	context.cursor += delimiterLength;
+	frame.contentStart = context.cursor;
 	context.spans.append(frame);
 	return 0;
 }
@@ -285,42 +313,19 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 	QChar marker;
 	QString formatSymbol;
 	int expectedLength = 0;
-
 	switch (type)
 	{
 	case MD_SPAN_EM:
-		if (frame.sourceStart >= source.size())
-		{
-			context.unsupported = true;
-			return 0;
-		}
-		marker = source.at(frame.sourceStart);
-		if (marker != QLatin1Char('*') && marker != QLatin1Char('_'))
-		{
-			context.unsupported = true;
-			return 0;
-		}
-		expectedLength = 1;
-		formatSymbol = marker == QLatin1Char('_')
-		                  ? QStringLiteral(ITALIC_SYMBOL_U)
-		                  : QStringLiteral(ITALIC_SYMBOL_A);
-		break;
 	case MD_SPAN_STRONG:
-		if (frame.sourceStart >= source.size())
-		{
-			context.unsupported = true;
-			return 0;
-		}
 		marker = source.at(frame.sourceStart);
-		if (marker != QLatin1Char('*') && marker != QLatin1Char('_'))
-		{
-			context.unsupported = true;
-			return 0;
-		}
-		expectedLength = 2;
-		formatSymbol = marker == QLatin1Char('_')
-		                  ? QStringLiteral(BOLD_SYMBOL_U)
-		                  : QStringLiteral(BOLD_SYMBOL_A);
+		expectedLength = type == MD_SPAN_STRONG ? 2 : 1;
+		formatSymbol = type == MD_SPAN_STRONG
+		                  ? (marker == QLatin1Char('_')
+		                         ? QStringLiteral(BOLD_SYMBOL_U)
+		                         : QStringLiteral(BOLD_SYMBOL_A))
+		                  : (marker == QLatin1Char('_')
+		                         ? QStringLiteral(ITALIC_SYMBOL_U)
+		                         : QStringLiteral(ITALIC_SYMBOL_A));
 		break;
 	case MD_SPAN_DEL:
 		marker = QLatin1Char('~');
@@ -329,38 +334,31 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 		break;
 	case MD_SPAN_CODE:
 		marker = QLatin1Char('`');
-		expectedLength = markerLength(source, frame.sourceStart, marker);
-		if (expectedLength <= 0 ||
-		    frame.contentStart != frame.sourceStart + expectedLength ||
-		    markerLength(source, context.cursor, marker) != expectedLength)
-		{
-			context.unsupported = true;
-			return 0;
-		}
-		context.output->addMaskRange(frame.sourceStart,
-		                             frame.sourceStart + expectedLength - 1);
-		context.output->addMaskRange(context.cursor,
-		                             context.cursor + expectedLength - 1);
-		context.output->addFormat(frame.contentStart, context.cursor - 1,
-		                          QStringLiteral(CODE_SPAN_SYMBOL));
-		context.cursor += expectedLength;
-		return 0;
+		expectedLength = frame.contentStart - frame.sourceStart;
+		break;
 	default:
 		context.unsupported = true;
 		return 0;
 	}
 
-	if (markerLength(source, frame.sourceStart, marker) != expectedLength ||
-	    frame.contentStart != frame.sourceStart + expectedLength ||
-	    markerLength(source, context.cursor, marker) != expectedLength)
+	if (markerLength(source, context.cursor, marker) != expectedLength)
 	{
-		// Ambiguous delimiter runs (for example ***strong emphasis***) are
-		// delegated until the source adapter can represent their exact ranges.
 		context.unsupported = true;
 		return 0;
 	}
 
-	context.output->addFormat(frame.sourceStart, context.cursor, formatSymbol);
+	if (type == MD_SPAN_CODE)
+	{
+		context.output->addMaskRange(frame.sourceStart, context.cursor + expectedLength - 1);
+		context.output->addFormat(frame.contentStart, context.cursor - 1,
+		                          QStringLiteral(CODE_SPAN_SYMBOL));
+	}
+	else
+	{
+		context.output->addFormat(frame.sourceStart,
+		                          context.cursor + expectedLength - 1,
+		                          formatSymbol);
+	}
 	context.cursor += expectedLength;
 	return 0;
 }
@@ -379,31 +377,21 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	if (decoded.isEmpty())
 		return 0;
 
-	// MD4C reports entity spellings verbatim. Matching each callback chunk
-	// against this block's QString keeps all editor offsets in Qt coordinates;
-	// no document-wide UTF-8/UTF-16 offset table is needed.
-	const int sourceStart = context.source->indexOf(decoded, context.cursor);
-	if (sourceStart < 0 ||
-	    !isSafeSyntaxGap(*context.source, context.cursor, sourceStart))
+	// Map callbacks strictly at the current QString cursor. Searching forward
+	// can silently bind repeated text to a later occurrence and skip syntax.
+	// Any entity normalization or source transformation that prevents an exact
+	// match is intentionally delegated to the native backend.
+	if (context.cursor < 0 ||
+	    context.cursor + decoded.size() > context.source->size() ||
+	    context.source->mid(context.cursor, decoded.size()) != decoded)
 	{
 		context.unsupported = true;
 		return 0;
 	}
 
-	const int sourceEnd = sourceStart + decoded.size() - 1;
+	const int sourceEnd = context.cursor + decoded.size() - 1;
 	for (SpanFrame& frame : context.spans)
-	{
-		if (frame.contentStart < 0)
-		{
-			int markerStart = frame.sourceStart;
-			while (markerStart < sourceStart &&
-			       context.source->at(markerStart).isSpace())
-				++markerStart;
-			frame.sourceStart = markerStart;
-			frame.contentStart = sourceStart;
-		}
 		frame.contentEnd = sourceEnd;
-	}
 	context.cursor = sourceEnd + 1;
 	return 0;
 }
