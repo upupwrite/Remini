@@ -352,17 +352,20 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 		return 0;
 	}
 
-	const int closingEnd = context.cursor + expectedLength - 1;
+	const int closingStart = context.cursor;
+	const int closingEnd = closingStart + expectedLength - 1;
 
 	if (type == MD_SPAN_CODE)
 	{
 		context.output->addMaskRange(frame.sourceStart, closingEnd);
-		context.output->addFormat(frame.contentStart, context.cursor - 1,
+		context.output->addFormat(frame.contentStart, closingStart - 1,
 		                          QStringLiteral(CODE_SPAN_SYMBOL));
 	}
 	else
 	{
-		context.output->addFormat(frame.sourceStart, closingEnd, formatSymbol);
+		// FormatData::addFormat expects the closing delimiter's first source
+		// position. It applies the delimiter width itself when building masks.
+		context.output->addFormat(frame.sourceStart, closingStart, formatSymbol);
 	}
 
 	context.cursor += expectedLength;
