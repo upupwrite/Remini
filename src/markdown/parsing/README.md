@@ -5,21 +5,28 @@ types.
 
 - `markdownparser.{h,cpp}` contains the existing native parser and editor
   syntax helpers for headings, emphasis, links, images, and table rows.
-- `markdownparserbackend.{h,cpp}` defines the backend contract, the native
-  adapter, and the document-facing parse service.
+- `markdownparserbackend.{h,cpp}` defines the backend contract, native
+  adapter, and document-facing parse service.
+- `md4cmarkdownparserbackend.{h,cpp}` contains the isolated MD4C callback
+  adapter and its conservative source-range bridge.
 - `blockstructure.{h,cpp}` identifies document-level Markdown structures
   such as fenced code blocks and GFM tables.
 - `formatdata.{h,cpp}` stores the parsed fragments, source-character mask,
   link/image metadata, and coordinate information consumed by rendering.
 
-The document layer uses `MarkdownParseService` for block parsing. The service
-currently selects `NativeMarkdownParserBackend`, which delegates directly to
-the existing `MarkdownParser` implementation. This phase intentionally does
-not change parsing algorithms or output.
+The document layer uses `MarkdownParseService` for block parsing. When an
+MD4C development package is available and `REMINI_ENABLE_MD4C` is enabled, the
+service selects `Md4cMarkdownParserBackend`. Otherwise it selects the native
+backend. The MD4C adapter currently owns common inline emphasis, strong,
+strikethrough, and code-span parsing when its callback text can be mapped
+unambiguously to the source `QString`. Ambiguous delimiter runs, links, images,
+block structures, table rows, existing result objects, and any failed mapping
+fall back to the native backend for that block.
 
 Editor syntax helpers such as fence detection, table detection, and blockquote
 continuation remain on `MarkdownParser`; they are not backend-specific parsing
-operations and must not depend on the selected backend.
+operations and must not depend on the selected backend. MD4C-specific types and
+callbacks must remain confined to `md4cmarkdownparserbackend.cpp`.
 
 `MarkdownParser` remains a text-only parser and must not depend on
 `QTextBlock`, `QTextDocument`, or widget classes. `BlockStructureScanner`
