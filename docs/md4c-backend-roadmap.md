@@ -124,9 +124,13 @@ editor contract is migrated.
 
 Pipe tables remain document-level structures; they must not be parsed one line
 at a time by MD4C. The first implementation step now adds `TableSourceMapper`,
-which returns exact QString cell ranges for one raw row and rejects unmatched
-inline-code delimiter runs. It is not yet wired into table rendering or MD4C
-semantic validation.
+which maps complete tables to exact per-row QString cell ranges and
+alignment metadata, rejecting unmatched inline-code delimiter runs and
+inconsistent row widths. `BlockStructureScanner` now passes each complete
+source table to the isolated MD4C validator. MD4C's table column/row counts and
+cell alignments are compared with the source mapper and recorded as
+`BlockStructure::md4cValidated`. This is validation only: table rendering and
+cell formatting continue to use Remini's native pipeline.
 
 1. Keep `BlockStructureScanner` responsible for finding the complete table
    range (header, delimiter, and body rows) and for excluding table-like text
@@ -137,18 +141,19 @@ semantic validation.
 3. Use the new dedicated `TableSourceMapper` over the original `QString`
    rows. It identifies cell boundaries using unescaped pipes outside matching
    code spans, handles optional outer pipes and cell whitespace, and returns
-   exact per-row/per-cell source ranges. It does not build a document-wide
-   encoding offset map. Additions are currently unit-tested but not yet wired
-   into table rendering or the document scanner.
+   exact per-row/per-cell source ranges plus delimiter-row alignments. It does
+   not build a document-wide encoding offset map. The scanner now stores the
+   MD4C validation result on the discovered table structure.
 4. Initially keep inline formatting inside cells on the existing native
    per-cell path. MD4C table events should not be used to guess inline source
    ranges. Migrate inline cell syntax only after the inline source mapper has
    explicit coverage.
 5. Compare MD4C's semantic cell counts and alignments with the source mapper
    and existing Remini table metadata. If any row is malformed, has an
-   ambiguous boundary, or disagrees with MD4C, reject the whole MD4C table
-   result and use the existing native table pipeline. Never mix partial table
-   metadata from two backends.
+   ambiguous boundary, or disagrees with MD4C, reject the MD4C validation
+   result and use the existing native table pipeline. The current scanner
+   records validation only; it does not yet feed MD4C metadata into rendering.
+   Never mix partial table metadata from two backends.
 6. Preserve the existing renderer contract: original Markdown remains the
    source of truth; rendered tabs, hidden delimiter rows, column widths,
    alignment, cursor mapping, and table editing/undo behaviour remain owned by
