@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include <catch2/catch_all.hpp>
 
 #include "parsing/formatdata.h"
@@ -16,6 +18,19 @@ bool hasFormat(const FormatData& data, FragmentData::FormatSymbol expected)
 			return true;
 	}
 	return false;
+}
+
+QVector<QVector<int>> formatRanges(const FormatData& data)
+{
+	QVector<QVector<int>> ranges;
+	for (auto it = const_cast<FormatData&>(data).formats_begin();
+	     it != const_cast<FormatData&>(data).formats_end(); ++it)
+	{
+		ranges.append({static_cast<int>((*it)->getStatus()),
+		               (*it)->getStart(), (*it)->getEnd()});
+	}
+	std::sort(ranges.begin(), ranges.end());
+	return ranges;
 }
 }  // namespace
 
@@ -86,6 +101,7 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	FormatData nativeResult;
 	nativeParser.parseBlock(source, &nativeResult);
 	REQUIRE(result->getMask() == nativeResult.getMask());
+	REQUIRE(formatRanges(*result) == formatRanges(nativeResult));
 
 	const QString headingSource = QStringLiteral("  ### 標題 ###");
 	std::unique_ptr<FormatData> heading(backend.parseBlock(headingSource));
@@ -94,5 +110,6 @@ TEST_CASE("MD4C backend owns common inline Markdown parsing",
 	FormatData nativeHeading;
 	nativeParser.parseBlock(headingSource, &nativeHeading);
 	REQUIRE(heading->getMask() == nativeHeading.getMask());
+	REQUIRE(formatRanges(*heading) == formatRanges(nativeHeading));
 }
 #endif
