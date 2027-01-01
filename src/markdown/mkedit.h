@@ -94,7 +94,7 @@ public:
 	void setMkState(bool enable);
 	void setLineWrap(bool enable);
 
-	// 0 = off, 1 = reveal the hovered table row, 2 = reveal the whole table.
+	// 0 = off, 1 = highlight the hovered table row (legacy value 2 is accepted).
 	void setTableHoverMode(int mode);
 	int tableHoverMode() const;
 

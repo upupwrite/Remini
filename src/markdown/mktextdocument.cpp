@@ -245,8 +245,8 @@ void MkTextDocument::refreshVisibleBlocks()
 	if (disableMarkdownState)
 		return;
 
-	// Everything is rendered unless the cursor, the selection, or the mouse
-	// asks for the source of a block.
+	// Everything is rendered except the active source block. Table rows are
+	// always kept in their visual cell representation.
 	QSet<int> visible;
 	auto addVisibleBlock = [&](int blockNumber)
 	{
