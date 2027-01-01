@@ -104,6 +104,12 @@ int ignoreTableSpan(MD_SPANTYPE, void*, void*) { return 0; }
 
 int ignoreTableText(MD_TEXTTYPE, const MD_CHAR*, MD_SIZE, void*) { return 0; }
 
+bool fitsMd4cInput(const QByteArray& input)
+{
+	return static_cast<quint64>(input.size()) <=
+	       static_cast<quint64>(std::numeric_limits<MD_SIZE>::max());
+}
+
 struct ParseContext
 {
 	const QString* source = nullptr;
@@ -400,8 +406,7 @@ bool Md4cMarkdownParserBackend::validateTable(
 		return false;
 
 	const QByteArray utf8 = source.toUtf8();
-	if (static_cast<quint64>(utf8.size()) >
-	    static_cast<quint64>(std::numeric_limits<MD_SIZE>::max()))
+	if (!fitsMd4cInput(utf8))
 		return false;
 
 	TableValidationContext context;
@@ -456,6 +461,12 @@ FormatData* Md4cMarkdownParserBackend::parseBlock(
 	if (!existing && !tableRow && !tableDelimiter)
 	{
 		const QByteArray utf8 = text.toUtf8();
+		// Never narrow an input length into MD_SIZE. If MD4C cannot represent
+		// this block, preserve correctness by delegating to the native parser.
+		if (!fitsMd4cInput(utf8))
+			return nativeFallback.parseBlock(text, existing, tableRow,
+			                                 tableDelimiter, tableCellRanges);
+
 		auto candidate = std::make_unique<FormatData>();
 		candidate->setMaskSize(text.size());
 		candidate->setOriginalText(text);
