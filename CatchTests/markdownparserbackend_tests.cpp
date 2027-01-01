@@ -3,6 +3,7 @@
 
 #include <catch2/catch_all.hpp>
 
+#include "parsing/blockstructure.h"
 #include "parsing/formatdata.h"
 #include "parsing/markdownparser.h"
 #include "parsing/markdownparserbackend.h"
@@ -232,7 +233,7 @@ TEST_CASE("MD4C validates complete table semantics and source ranges",
 	REQUIRE(mapped.valid);
 	REQUIRE(mapped.columnCount == 3);
 	REQUIRE(mapped.rows.size() == 4);
-	REQUIRE(mapped.alignments == QVector<int>{1, 2, 3});
+	REQUIRE((mapped.alignments == QVector<int>{1, 2, 3}));
 }
 
 TEST_CASE("MD4C rejects non-table and ambiguous table source",
@@ -244,3 +245,23 @@ TEST_CASE("MD4C rejects non-table and ambiguous table source",
 	    QStringLiteral("| A | B |\\n| --- | --- |\\n| `broken | value |")));
 }
 #endif
+
+TEST_CASE("BlockStructureScanner validates complete tables with MD4C",
+          "[BlockStructureScanner][MD4C][Table]")
+{
+	QTextDocument document;
+	document.setPlainText(QString::fromUtf8(
+	    "| Name | Value |\\n"
+	    "| :--- | ---: |\\n"
+	    "| 東京 | 42 |\\n"));
+
+	const QVector<BlockStructure> structures =
+	    BlockStructureScanner(document).scan();
+	REQUIRE(structures.size() == 1);
+	REQUIRE(structures.first().kind == BlockStructure::Kind::Table);
+#ifdef REMINI_HAS_MD4C
+	REQUIRE(structures.first().md4cValidated);
+#else
+	REQUIRE_FALSE(structures.first().md4cValidated);
+#endif
+}
