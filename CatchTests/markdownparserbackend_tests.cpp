@@ -43,8 +43,7 @@ TEST_CASE("MarkdownParseService preserves native parser output",
 		INFO(source.toStdString());
 		REQUIRE(nativeResult.getMask().size() == source.size());
 		REQUIRE(backendResult.getMask().size() == source.size());
-		REQUIRE(nativeResult.getMask().count(true) ==
-		        backendResult.getMask().count(true));
+		REQUIRE(nativeResult.getMask() == backendResult.getMask());
 		REQUIRE(hasFormat(nativeResult, FragmentData::BOLD) ==
 		        hasFormat(backendResult, FragmentData::BOLD));
 		REQUIRE(hasFormat(nativeResult, FragmentData::STRIKETHROUGH) ==
