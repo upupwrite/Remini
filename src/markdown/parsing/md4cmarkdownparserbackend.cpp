@@ -187,7 +187,7 @@ int text(MD_TEXTTYPE type, const MD_CHAR* value, MD_SIZE size, void* userData)
 	const int sourceStart = context.source->indexOf(decoded, context.cursor);
 	if (sourceStart < 0 ||
 	    context.source->mid(context.cursor, sourceStart - context.cursor)
-	        .contains(QLatin1Char('\\\\')))
+	        .contains(QChar(0x5c)))
 	{
 		context.unsupported = true;
 		return 0;
