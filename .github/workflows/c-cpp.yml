@@ -59,7 +59,8 @@ jobs:
         cmake -S . -B Build -DCMAKE_BUILD_TYPE=Release `
           -DQt6_DIR="$env:QT_DIR" `
           -DBUILD_TESTING=ON `
-          -DREMINI_BUILD_BENCHMARKS=ON
+          -DREMINI_BUILD_BENCHMARKS=ON `
+          -DREMINI_FETCH_MD4C=ON
 
     - name: Build the Qt project with CMake
       run: cmake --build Build --config Release
