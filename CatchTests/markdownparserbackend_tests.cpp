@@ -261,6 +261,9 @@ TEST_CASE("BlockStructureScanner validates complete tables with MD4C",
 	REQUIRE(structures.first().kind == BlockStructure::Kind::Table);
 #ifdef REMINI_HAS_MD4C
 	REQUIRE(structures.first().md4cValidated);
+	REQUIRE(structures.first().sourceTable.valid);
+	REQUIRE(structures.first().sourceTable.columnCount == 2);
+	REQUIRE(structures.first().sourceTable.rows.size() == 3);
 #else
 	REQUIRE_FALSE(structures.first().md4cValidated);
 #endif
