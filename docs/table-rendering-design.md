@@ -1,5 +1,24 @@
 # WYSIWYG Markdown Table Rendering Design
 
+## Implementation status
+
+The first component extraction is in place:
+
+- `MarkdownTableModel` is a UI-independent snapshot built from validated
+  source rows and row-local cell ranges. It preserves row kinds, cell text,
+  source ranges, and delimiter alignment.
+- `MarkdownTableRenderer` owns table-grid and hover-row painting. `MkEdit`
+  now delegates grid painting and supplies viewport state plus the row
+  visibility predicate.
+- The existing `TableData` remains a compatibility adapter for the current
+  document-block formatting pipeline. The model is not yet the editor's
+  persistent state and the renderer does not yet own cell text layout.
+
+Still pending before switching to a fully independent WYSIWYG table editor:
+cell interaction and focus management, model-to-source serialization,
+atomic table undo/redo, clipboard operations, and integration of a native
+Qt table editing surface. These are intentionally not claimed as complete.
+
 ## Goals
 
 - Keep the Markdown source as the only persisted representation.
