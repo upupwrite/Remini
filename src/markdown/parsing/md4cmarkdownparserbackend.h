@@ -18,7 +18,8 @@ public:
 	FormatData* parseBlock(const QString& text,
 	                       FormatData* existing = nullptr,
 	                       bool tableRow = false,
-	                       bool tableDelimiter = false) override;
+	                       bool tableDelimiter = false,
+	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr) override;
 
 private:
 	NativeMarkdownParserBackend nativeFallback;

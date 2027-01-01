@@ -19,7 +19,8 @@ public:
 	virtual FormatData* parseBlock(const QString& text,
 	                               FormatData* existing = nullptr,
 	                               bool tableRow = false,
-	                               bool tableDelimiter = false) = 0;
+	                               bool tableDelimiter = false,
+	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr)
 };
 
 // Adapter around the existing parser. This keeps the current implementation
@@ -30,7 +31,8 @@ public:
 	FormatData* parseBlock(const QString& text,
 	                       FormatData* existing = nullptr,
 	                       bool tableRow = false,
-	                       bool tableDelimiter = false) override;
+	                       bool tableDelimiter = false,
+	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr) override;
 
 private:
 	MarkdownParser parser;
@@ -48,7 +50,8 @@ public:
 	FormatData* parseBlock(const QString& text,
 	                       FormatData* existing = nullptr,
 	                       bool tableRow = false,
-	                       bool tableDelimiter = false);
+	                       bool tableDelimiter = false,
+	                       const QVector<QPair<int, int>>* tableCellRanges = nullptr);
 
 private:
 	std::unique_ptr<MarkdownParserBackend> backend;

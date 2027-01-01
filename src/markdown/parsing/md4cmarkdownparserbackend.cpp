@@ -446,7 +446,8 @@ bool Md4cMarkdownParserBackend::validateTable(
 
 FormatData* Md4cMarkdownParserBackend::parseBlock(
     const QString& text, FormatData* existing, bool tableRow,
-    bool tableDelimiter)
+    bool tableDelimiter,
+    const QVector<QPair<int, int>>* tableCellRanges)
 {
 #ifdef REMINI_HAS_MD4C
 	// Existing FormatData may already contain renderer-owned state. Keep the
@@ -485,5 +486,6 @@ FormatData* Md4cMarkdownParserBackend::parseBlock(
 	}
 #endif
 
-	return nativeFallback.parseBlock(text, existing, tableRow, tableDelimiter);
+	return nativeFallback.parseBlock(text, existing, tableRow, tableDelimiter,
+	                                 tableCellRanges);
 }

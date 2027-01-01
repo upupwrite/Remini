@@ -7,9 +7,11 @@
 
 FormatData* NativeMarkdownParserBackend::parseBlock(
     const QString& text, FormatData* existing, bool tableRow,
-    bool tableDelimiter)
+    bool tableDelimiter,
+    const QVector<QPair<int, int>>* tableCellRanges)
 {
-	return parser.parseBlock(text, existing, tableRow, tableDelimiter);
+	return parser.parseBlock(text, existing, tableRow, tableDelimiter,
+	                         tableCellRanges);
 }
 
 MarkdownParseService::MarkdownParseService()
@@ -31,7 +33,9 @@ MarkdownParseService::MarkdownParseService(
 
 FormatData* MarkdownParseService::parseBlock(
     const QString& text, FormatData* existing, bool tableRow,
-    bool tableDelimiter)
+    bool tableDelimiter,
+    const QVector<QPair<int, int>>* tableCellRanges)
 {
-	return backend->parseBlock(text, existing, tableRow, tableDelimiter);
+	return backend->parseBlock(text, existing, tableRow, tableDelimiter,
+	                           tableCellRanges);
 }
