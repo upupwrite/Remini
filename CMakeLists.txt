@@ -54,6 +54,8 @@ set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/tables/markdowntablemodel.h
     ${MARKDOWN_DIR}/tables/markdowntableinteraction.cpp
     ${MARKDOWN_DIR}/tables/markdowntableinteraction.h
+    ${MARKDOWN_DIR}/tables/markdowntablelayout.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablelayout.h
     ${MARKDOWN_DIR}/tables/markdowntableserializer.cpp
     ${MARKDOWN_DIR}/tables/markdowntableserializer.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
