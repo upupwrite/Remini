@@ -270,3 +270,36 @@ TEST_CASE("BlockStructureScanner validates complete tables with MD4C",
 	REQUIRE_FALSE(structures.first().md4cValidated);
 #endif
 }
+
+TEST_CASE("BlockStructureScanner keeps malformed tables on the native path",
+          "[BlockStructureScanner][Table]")
+{
+	QTextDocument document;
+	document.setPlainText(QStringLiteral(
+	    "| A | B |\\n"
+	    "| --- | --- |\\n"
+	    "| only one cell |"));
+
+	const QVector<BlockStructure> structures =
+	    BlockStructureScanner(document).scan();
+	REQUIRE(structures.size() == 1);
+	REQUIRE(structures.first().kind == BlockStructure::Kind::Table);
+	REQUIRE_FALSE(structures.first().md4cValidated);
+	REQUIRE_FALSE(structures.first().sourceTable.valid);
+}
+
+TEST_CASE("BlockStructureScanner ignores table-like text inside fenced code",
+          "[BlockStructureScanner][Table]")
+{
+	QTextDocument document;
+	document.setPlainText(QStringLiteral(
+	    "```markdown\\n"
+	    "| A | B |\\n"
+	    "| --- | --- |\\n"
+	    "```\\n"));
+
+	const QVector<BlockStructure> structures =
+	    BlockStructureScanner(document).scan();
+	REQUIRE(structures.size() == 1);
+	REQUIRE(structures.first().kind == BlockStructure::Kind::CodeFence);
+}
