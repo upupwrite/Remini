@@ -118,6 +118,11 @@ public slots:
 	void cursorUpdateHandle(const int blockNo, const int characterNo);
 
 	void undoStackPush(const EditSnapshot& snapshot);
+	// Records a complete table-source replacement as one undoable transaction.
+	// The caller applies `after` before calling this method; `before` is the
+	// exact raw Markdown snapshot captured before editing.
+	bool pushTableEditUndo(const QString& before, int cursorBlock,
+	                       int cursorPosition);
 	void undoStackUndo(EditRestore& restore);
 	void undoStackRedo(EditRestore& restore);
 
