@@ -50,7 +50,8 @@ TEST_CASE("MarkdownParseService preserves native parser output",
 	};
 
 	MarkdownParser nativeParser;
-	MarkdownParseService service;
+	MarkdownParseService service{
+	    std::make_unique<NativeMarkdownParserBackend>()};
 
 	for (const QString& source : sources)
 	{
