@@ -9,6 +9,8 @@ types.
   adapter, and document-facing parse service.
 - `md4cmarkdownparserbackend.{h,cpp}` contains the isolated MD4C callback
   adapter and its conservative source-range bridge.
+- `tablesourcemapper.{h,cpp}` maps raw table rows to exact QString cell ranges,
+  rejecting ambiguous inline-code delimiters.
 - `blockstructure.{h,cpp}` identifies document-level Markdown structures
   such as fenced code blocks and GFM tables.
 - `formatdata.{h,cpp}` stores the parsed fragments, source-character mask,
