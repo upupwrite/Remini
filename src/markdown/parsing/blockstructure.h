@@ -6,6 +6,8 @@
 #include <QVector>
 #include <Qt>
 
+#include "tablesourcemapper.h"
+
 // A multi-block Markdown construct (a fenced code block or a pipe table).
 //
 // The document used to classify these constructs inline, with one bespoke scan
@@ -43,6 +45,7 @@ struct BlockStructure
 	QVector<Qt::Alignment> alignments;
 	// True only when MD4C validates the complete source table structure.
 	bool md4cValidated = false;
+	TableSourceTable sourceTable;
 
 	bool isValid() const { return firstBlock >= 0 && lastBlock >= firstBlock; }
 	bool contains(int blockNo) const
