@@ -8,6 +8,7 @@
 #include "blockrenderer.h"
 #include "parsing/blockstructure.h"
 #include "parsing/markdownparser.h"
+#include "parsing/tablesourcemapper.h"
 #include "rendering/markdownrenderer.h"
 #include "tabledata.h"
 
@@ -16,6 +17,18 @@
 // ---------------------------------------------------------------------------
 namespace
 {
+
+void refreshTableSourceRanges(TableData* table, const QString& sourceRow)
+{
+	if (!table)
+		return;
+
+	const TableSourceRow mapped = TableSourceMapper::mapRow(sourceRow);
+	if (mapped.valid && mapped.cells.size() == table->getColumnCount())
+		table->setSourceCellRanges(mapped.cells);
+	else
+		table->setSourceCellRanges({});
+}
 
 // QTextBlock::text() exposes an inline image as U+FFFC, whereas the raw
 // document stores its Markdown syntax. Restore each original expression in
@@ -382,6 +395,7 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 	if (auto* table = dynamic_cast<TableData*>(data))
 	{
 		TableData* fresh = table->cloneLayout();
+		refreshTableSourceRanges(fresh, block.text());
 		const int textLength = block.text().size();
 		fresh->setMaskSize(textLength);
 		block.setUserData(fresh);
@@ -1143,6 +1157,7 @@ void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
 
 				if (freshTable)
 				{
+					refreshTableSourceRanges(freshTable, line);
 					freshTable->setMaskSize(line.size());
 					block.setUserData(freshTable);
 					parser.parseBlock(block.text(), freshTable, true, false);
