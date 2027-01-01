@@ -133,6 +133,7 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 		marker = QLatin1Char('`');
 		expectedLength = markerLength(source, frame.sourceStart, marker);
 		if (expectedLength <= 0 ||
+		    frame.contentStart != frame.sourceStart + expectedLength ||
 		    markerLength(source, context.cursor, marker) != expectedLength)
 		{
 			context.unsupported = true;
@@ -152,6 +153,7 @@ int leaveSpan(MD_SPANTYPE type, void*, void* userData)
 	}
 
 	if (markerLength(source, frame.sourceStart, marker) != expectedLength ||
+	    frame.contentStart != frame.sourceStart + expectedLength ||
 	    markerLength(source, context.cursor, marker) != expectedLength)
 	{
 		// Ambiguous delimiter runs (for example ***strong emphasis***) are
