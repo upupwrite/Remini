@@ -44,6 +44,8 @@ set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/parsing/markdownparser.h
     ${MARKDOWN_DIR}/parsing/markdownparserbackend.cpp
     ${MARKDOWN_DIR}/parsing/markdownparserbackend.h
+    ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.cpp
+    ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.h
     ${MARKDOWN_DIR}/parsing/blockstructure.cpp
     ${MARKDOWN_DIR}/parsing/blockstructure.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
@@ -62,6 +64,23 @@ target_include_directories(
 target_link_libraries(ReminiMarkdownObjects PUBLIC Qt${QT_VERSION_MAJOR}::Gui)
 
 target_compile_features(ReminiMarkdownObjects PUBLIC cxx_std_17)
+
+# Prefer an installed MD4C package without making it a mandatory dependency.
+# This keeps normal/offline builds working while enabling the MD4C backend
+# automatically on systems that provide the library.
+option(REMINI_ENABLE_MD4C "Enable the MD4C Markdown parser backend when available" ON)
+if(REMINI_ENABLE_MD4C)
+  find_path(REMINI_MD4C_INCLUDE_DIR NAMES md4c.h)
+  find_library(REMINI_MD4C_LIBRARY NAMES md4c)
+  if(REMINI_MD4C_INCLUDE_DIR AND REMINI_MD4C_LIBRARY)
+    target_include_directories(ReminiMarkdownObjects PRIVATE ${REMINI_MD4C_INCLUDE_DIR})
+    target_link_libraries(ReminiMarkdownObjects PUBLIC ${REMINI_MD4C_LIBRARY})
+    target_compile_definitions(ReminiMarkdownObjects PUBLIC REMINI_HAS_MD4C=1)
+    message(STATUS "MD4C backend enabled: ${REMINI_MD4C_LIBRARY}")
+  else()
+    message(STATUS "MD4C not found; using the native Markdown backend")
+  endif()
+endif()
 
 set_target_properties(ReminiMarkdownObjects PROPERTIES POSITION_INDEPENDENT_CODE
                                                        ON)
