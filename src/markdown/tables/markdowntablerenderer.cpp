@@ -65,33 +65,16 @@ void MarkdownTableRenderer::paintGrid(
 	    firstVisible.blockNumber() > last.blockNumber())
 		firstVisible = first;
 
-	// Include the preceding row so the first visible row's top boundary can
-	// still be suppressed when both adjacent rows are rendered.
-	QTextBlock start = firstVisible;
-	if (start.blockNumber() > first.blockNumber())
-		start = start.previous();
-
+	// Only inspect rows that intersect the viewport. Adjacent rows may share
+	// a boundary; drawing that boundary twice is harmless and avoids querying
+	// off-screen rows merely to suppress duplicate strokes.
 	painter->save();
 	painter->setPen(gridPen);
 
-	// Evaluate row visibility once and carry the result forward. The renderer
-	// uses adjacent-row visibility to avoid duplicate shared borders; calling
-	// the predicate independently for previous/current/next rows turns a
-	// viewport paint into repeated model lookups.
-	bool previousRendered =
-	    start.blockNumber() > first.blockNumber() &&
-	    isRowRendered(start.previous());
-	bool currentRendered = isRowRendered(start);
-
-	for (QTextBlock row = start;
+	for (QTextBlock row = firstVisible;
 	     row.isValid() && row.blockNumber() <= last.blockNumber();
 	     row = row.next())
 	{
-		const QTextBlock next = row.next();
-		const bool hasNext =
-		    next.isValid() && next.blockNumber() <= last.blockNumber();
-		const bool nextRendered = hasNext && isRowRendered(next);
-
 		const QRectF bounding = layout->blockBoundingRect(row);
 		const qreal top = bounding.top() - scrollPosition;
 		const qreal bottom = bounding.bottom() - scrollPosition;
@@ -99,27 +82,23 @@ void MarkdownTableRenderer::paintGrid(
 		// Block geometry is monotonic, so stop once rows are below the clip.
 		if (top > clip.bottom())
 			break;
+		if (bottom < clip.top())
+			continue;
+		if (!isRowRendered(row))
+			continue;
 
-		if (currentRendered && bottom >= clip.top())
+		if (row.blockNumber() == hoveredRow)
+			painter->fillRect(QRectF(left, top, right - left, bottom - top),
+			                  hoverBrush);
+
+		painter->drawLine(QPointF(left, top), QPointF(right, top));
+		painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
+
+		for (const qreal stop : stops)
 		{
-			if (row.blockNumber() == hoveredRow)
-				painter->fillRect(QRectF(left, top, right - left, bottom - top),
-				                  hoverBrush);
-
-			if (!previousRendered)
-				painter->drawLine(QPointF(left, top), QPointF(right, top));
-			if (!nextRendered)
-				painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
-
-			for (const qreal stop : stops)
-			{
-				const qreal x = left + stop;
-				painter->drawLine(QPointF(x, top), QPointF(x, bottom));
-			}
+			const qreal x = left + stop;
+			painter->drawLine(QPointF(x, top), QPointF(x, bottom));
 		}
-
-		previousRendered = currentRendered;
-		currentRendered = nextRendered;
 	}
 
 	painter->restore();
