@@ -123,6 +123,9 @@ public slots:
 	// exact raw Markdown snapshot captured before editing.
 	bool pushTableEditUndo(const QString& before, int cursorBlock,
 	                       int cursorPosition);
+	// Appends an empty body row to a validated table and returns its first cell.
+	bool appendTableRow(int tableStartBlock, int tableEndBlock,
+	                    int* newBlockNumber, int* cursorPosition);
 	void undoStackUndo(EditRestore& restore);
 	void undoStackRedo(EditRestore& restore);
 
