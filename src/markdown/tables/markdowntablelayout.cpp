@@ -245,6 +245,22 @@ QRectF MarkdownTableLayout::rowRect(int modelRow) const
                   rowHeights_.at(layoutRow));
 }
 
+QRectF MarkdownTableLayout::layoutRowRect(int layoutRow) const
+{
+    if (!valid_ || layoutRow < 0 || layoutRow >= rowIndices_.size())
+        return QRectF();
+
+    return QRectF(0.0, rowTops_.at(layoutRow), width_,
+                  rowHeights_.at(layoutRow));
+}
+
+qreal MarkdownTableLayout::columnBoundary(int boundary) const
+{
+    if (!valid_ || boundary < 0 || boundary > columnCount_)
+        return 0.0;
+    return columnOffsets_.at(boundary);
+}
+
 QRectF MarkdownTableLayout::cellRect(int modelRow, int column) const
 {
     if (!valid_ || column < 0 || column >= columnCount_)
