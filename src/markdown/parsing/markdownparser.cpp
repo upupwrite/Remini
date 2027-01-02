@@ -695,7 +695,7 @@ bool isDelimiterCell(const QString& cell)
 	if (i < trimmed.size() && trimmed.at(i) == QLatin1Char(':'))
 		++i;
 
-	return dashes >= 1 && i == trimmed.size();
+	return dashes >= 3 && i == trimmed.size();
 }
 
 }  // namespace
