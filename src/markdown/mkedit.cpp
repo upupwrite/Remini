@@ -914,6 +914,31 @@ bool MkEdit::navigateTableCell(int direction)
 	if (columnCount <= 0 || currentRanges.size() != columnCount)
 		return false;
 
+	// Keep same-row movement self-contained. It needs only the validated
+	// source ranges for this row, not the complete table's block boundaries.
+	if (targetColumn >= 0 && targetColumn < columnCount)
+	{
+		const auto targetRange = currentRanges.at(targetColumn);
+		if (targetRange.first < 0 ||
+		    targetRange.second < targetRange.first ||
+		    targetRange.second > currentBlock.length() - 1)
+			return false;
+
+		const auto currentRange = currentRanges.at(currentColumn);
+		const int sourceOffset = qBound(
+		    0, position - currentRange.first,
+		    targetRange.second - targetRange.first);
+		QTextCursor target(document());
+		target.setPosition(currentBlock.position() + targetRange.first +
+		                   sourceOffset);
+		setTextCursor(target);
+		selectRange.hasSelection = false;
+		selectRange.currentBlockNo = currentBlock.blockNumber();
+		selectRange.currentposInBlock = target.positionInBlock();
+		selectRange.arrowPosInBlock = target.positionInBlock();
+		return true;
+	}
+
 	if (targetColumn < 0 || targetColumn >= columnCount)
 	{
 		// Crossing a cell-row boundary requires a valid complete-table range.
