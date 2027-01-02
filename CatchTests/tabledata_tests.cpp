@@ -105,7 +105,9 @@ TEST_CASE("MarkdownTableRenderer skips clips outside the layout bounds",
     REQUIRE(layout.rebuild(
         model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
 
-    const QPointF origin(12.0, 18.0);
+    // Keep both off-table clips inside the image. Sampling a negative or
+    // out-of-image coordinate is not a valid transparency assertion on Qt.
+    const QPointF origin(12.0, 80.0);
     const QRectF tableBounds(origin, QSizeF(layout.width(), layout.height()));
     const QRectF outsideClips[] = {
         QRectF(tableBounds.left(), tableBounds.top() - 40.0,
@@ -115,7 +117,7 @@ TEST_CASE("MarkdownTableRenderer skips clips outside the layout bounds",
 
     for (const QRectF& clip : outsideClips)
     {
-        QImage image(360, 180, QImage::Format_ARGB32_Premultiplied);
+        QImage image(360, 240, QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
         QPainter painter(&image);
         painter.setClipRect(clip);
