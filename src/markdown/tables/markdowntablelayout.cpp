@@ -37,10 +37,8 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
 
     QVector<qreal> widths(model.columnCount(), options.minimumColumnWidth);
     QVector<qreal> columnOffsets(model.columnCount() + 1, 0.0);
-    QVector<qreal> tops;
     QVector<qreal> heights;
     QVector<int> rows;
-    tops.reserve(model.rowCount());
     heights.reserve(model.rowCount());
     rows.reserve(model.rowCount());
 
@@ -107,7 +105,8 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
                                          options.horizontalPadding * 2.0);
                 const QRectF bounds = metrics.boundingRect(
                     QRectF(0.0, 0.0, textWidth, 1000000.0),
-                    Qt::TextWordWrap, row->cells.at(column).text);
+                    Qt::TextWordWrap | Qt::TextWrapAnywhere,
+                    row->cells.at(column).text);
                 if (!isFiniteNonNegative(bounds.height()))
                     return false;
                 rowHeight = qMax(rowHeight, bounds.height() +
@@ -121,7 +120,6 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
                               rowHeight;
         if (!isFiniteNonNegative(nextTop))
             return false;
-        tops.append(nextTop);
     }
 
     QVector<qreal> rowTops;
