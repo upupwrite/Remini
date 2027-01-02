@@ -633,6 +633,13 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
     REQUIRE(table.ensureColumnLayout(&document));
     REQUIRE(table.getColumnPixelWidths().at(0) > initialWidths.at(0));
 
+    // Changing the column count invalidates the snapshot and rejects rows
+    // whose cell count no longer matches the declared table structure.
+    table.setColumnCount(3);
+    REQUIRE_FALSE(table.ensureColumnLayout(&document));
+    table.setColumnCount(2);
+    REQUIRE(table.ensureColumnLayout(&document));
+
     QFont largerFont = document.defaultFont();
     largerFont.setPointSizeF(largerFont.pointSizeF() + 4.0);
     document.setDefaultFont(largerFont);
