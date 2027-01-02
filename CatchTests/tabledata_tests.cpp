@@ -388,7 +388,7 @@ TEST_CASE("MarkdownTableRenderer clips partially visible row geometry",
         "| body row | highlighted |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(
