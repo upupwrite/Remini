@@ -218,6 +218,18 @@ int MarkdownTableLayout::modelRowAt(int layoutRow) const
                : -1;
 }
 
+int MarkdownTableLayout::layoutRowAt(qreal y) const
+{
+    if (!valid_ || !std::isfinite(static_cast<double>(y)) ||
+        y < 0.0 || y >= height_)
+        return -1;
+
+    const auto rowEnd = std::upper_bound(rowTops_.cbegin(), rowTops_.cend(), y);
+    if (rowEnd == rowTops_.cbegin() || rowEnd == rowTops_.cend())
+        return -1;
+    return static_cast<int>(rowEnd - rowTops_.cbegin()) - 1;
+}
+
 QRectF MarkdownTableLayout::rowRect(int modelRow) const
 {
     if (!valid_ || width_ <= 0.0)
