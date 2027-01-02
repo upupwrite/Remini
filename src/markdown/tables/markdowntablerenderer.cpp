@@ -27,7 +27,13 @@ void MarkdownTableRenderer::paintGrid(
 		return;
 
 	QAbstractTextDocumentLayout* layout = document->documentLayout();
-	const qreal left = first.layout()->position().x();
+	if (!layout)
+		return;
+
+	// Prefer the document layout's block rect; QTextBlock::layout() may still
+	// be null until the block has been fully laid out.
+	const QRectF firstRect = layout->blockBoundingRect(first);
+	const qreal left = firstRect.left();
 	const qreal right = left + tableWidth;
 
 	// Start near the first visible table row instead of walking every block
