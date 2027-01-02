@@ -1408,7 +1408,8 @@ bool MkTextDocument::pushTableEditUndo(const QString& before, int redoBlock,
 }
 
 bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
-                                    int* newBlockNumber, int* cursorPosition)
+                                    int* newBlockNumber, int* cursorPosition,
+                                    QString* beforeSource)
 {
 	if (!newBlockNumber || !cursorPosition || tableStartBlock < 0 ||
 	    tableEndBlock < tableStartBlock)
@@ -1423,8 +1424,11 @@ bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
 		return false;
 
 	// The active table row may contain edits that have not yet reached the
-	// raw document. Synchronize from the editor before reading table rows.
+	// raw document. Synchronize first, then capture the exact transaction
+	// boundary used by both serialization and undo.
 	rawDocument.setPlainText(sourceText());
+	if (beforeSource)
+		*beforeSource = rawDocument.toPlainText();
 
 	QStringList sourceRows;
 	for (int blockNumber = tableStartBlock; blockNumber <= tableEndBlock;
