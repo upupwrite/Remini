@@ -11,6 +11,8 @@
 #include "parsing/tablesourcemapper.h"
 #include "rendering/markdownrenderer.h"
 #include "tabledata.h"
+#include "tables/markdowntablemodel.h"
+#include "tables/markdowntableserializer.h"
 
 // ---------------------------------------------------------------------------
 // File-local helpers
@@ -1399,6 +1401,99 @@ bool MkTextDocument::pushTableEditUndo(const QString& before,
 	// Pushing it therefore makes a whole-table source replacement atomic while
 	// keeping the existing document-owned QUndoStack as the single history.
 	undoStackPush(snapshot);
+	return true;
+}
+
+bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
+                                    int* newBlockNumber, int* cursorPosition)
+{
+	if (!newBlockNumber || !cursorPosition || tableStartBlock < 0 ||
+	    tableEndBlock < tableStartBlock)
+		return false;
+
+	const QTextBlock rawFirst = rawDocument.findBlockByNumber(tableStartBlock);
+	const QTextBlock rawLast = rawDocument.findBlockByNumber(tableEndBlock);
+	const QTextBlock viewFirst = findBlockByNumber(tableStartBlock);
+	const QTextBlock viewLast = findBlockByNumber(tableEndBlock);
+	if (!rawFirst.isValid() || !rawLast.isValid() || !viewFirst.isValid() ||
+	    !viewLast.isValid())
+		return false;
+
+	QStringList sourceRows;
+	for (int blockNumber = tableStartBlock; blockNumber <= tableEndBlock;
+	     ++blockNumber)
+	{
+		const QTextBlock row = rawDocument.findBlockByNumber(blockNumber);
+		if (!row.isValid())
+			return false;
+		sourceRows.append(row.text());
+	}
+	if (sourceRows.size() < 3)
+		return false;
+
+	const TableSourceTable sourceTable =
+	    TableSourceMapper::mapTable(sourceRows.join(QLatin1Char('\n')));
+	MarkdownTableModel model;
+	if (!MarkdownTableModel::fromSource(sourceRows, sourceTable, &model))
+		return false;
+
+	QVector<QVector<QString>> contentRows;
+	contentRows.reserve(model.rowCount());
+	for (int rowIndex = 0; rowIndex < model.rowCount(); ++rowIndex)
+	{
+		const MarkdownTableModel::Row* row = model.rowAt(rowIndex);
+		if (!row || row->kind == MarkdownTableModel::RowKind::Delimiter)
+			continue;
+
+		QVector<QString> cells;
+		cells.reserve(row->cells.size());
+		for (const MarkdownTableModel::Cell& cell : row->cells)
+			cells.append(cell.text);
+		contentRows.append(std::move(cells));
+	}
+
+	contentRows.append(QVector<QString>(model.columnCount()));
+	QString replacement;
+	if (!MarkdownTableSerializer::serialize(model, contentRows, &replacement))
+		return false;
+
+	// Both documents retain the same block numbering. Replace only the table
+	// range so surrounding Markdown and its formatting remain untouched.
+	auto replaceTable = [&](QTextDocument* target) {
+		const QTextBlock first = target->findBlockByNumber(tableStartBlock);
+		const QTextBlock last = target->findBlockByNumber(tableEndBlock);
+		if (!first.isValid() || !last.isValid())
+			return false;
+		QTextCursor cursor(target);
+		cursor.setPosition(first.position());
+		cursor.setPosition(last.position() + last.length() - 1,
+		                   QTextCursor::KeepAnchor);
+		cursor.insertText(replacement);
+		return true;
+	};
+
+	// Capture the exact source before modifying either document. The editor
+	// records this snapshot in the existing document-owned undo stack.
+	rawDocument.setPlainText(sourceText());
+	if (!replaceTable(&rawDocument) || !replaceTable(this))
+		return false;
+
+	identifyUserData();
+	const int insertedBlock = tableStartBlock + sourceRows.size();
+	const QTextBlock inserted = findBlockByNumber(insertedBlock);
+	if (!inserted.isValid())
+		return false;
+	const TableSourceRow insertedMapping = TableSourceMapper::mapRow(inserted.text());
+	if (!insertedMapping.valid || insertedMapping.cells.size() != model.columnCount())
+		return false;
+
+	*newBlockNumber = insertedBlock;
+	*cursorPosition = insertedMapping.cells.first().first;
+	selectRange.hasSelection = false;
+	selectRange.currentBlockNo = insertedBlock;
+	selectRange.currentposInBlock = *cursorPosition;
+	selectRange.arrowPosInBlock = *cursorPosition;
+	refreshVisibleBlocks();
 	return true;
 }
 
