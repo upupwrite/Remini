@@ -336,3 +336,27 @@ TEST_CASE("MarkdownTableLayout wraps unbroken tokens instead of overflowing cell
     REQUIRE(wrapped.cellRect(0, 0).height() >
             unwrapped.cellRect(0, 0).height());
 }
+
+TEST_CASE("MarkdownTableLayout distributes viewport width without violating minimums",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| dominant | small | tiny |",
+        "| --- | --- | --- |",
+        "| a very long cell value that determines the natural width | x | y |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout::Options options;
+    options.viewportWidth = 120.0;
+    options.minimumColumnWidth = 32.0;
+    options.maximumColumnWidth = 480.0;
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12), options));
+    REQUIRE(layout.width() <= options.viewportWidth + 0.001);
+    for (int column = 0; column < model.columnCount(); ++column)
+        REQUIRE(layout.cellRect(0, column).width() >=
+                options.minimumColumnWidth);
+}
