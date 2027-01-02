@@ -5,6 +5,8 @@
 #include <QTextBlockFormat>
 #include <QTextImageFormat>
 
+#include <utility>
+
 #include "blockrenderer.h"
 #include "parsing/blockstructure.h"
 #include "parsing/markdownparser.h"
