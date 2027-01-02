@@ -378,3 +378,44 @@ TEST_CASE("MarkdownTableLayout hit testing follows visual row and column geometr
     REQUIRE_FALSE(layout.hitTest(QPointF(1.0, layout.height()), &position));
     REQUIRE_FALSE(layout.hitTest(QPointF(1.0, 1.0), nullptr));
 }
+
+TEST_CASE("MarkdownTableRenderer clips partially visible row geometry",
+          "[MarkdownTable][Renderer]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| body row | highlighted |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
+
+    const QPointF origin(12.0, 14.0);
+    const QRectF row = layout.rowRect(2).translated(origin);
+    const QRectF clip(row.left() + 3.0, row.center().y(),
+                      qMax<qreal>(1.0, row.width() - 6.0),
+                      qMax<qreal>(1.0, row.height() / 4.0));
+
+    QImage image(360, 180, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.setClipRect(clip);
+
+    const QBrush hoverBrush(QColor(255, 0, 0, 255));
+    MarkdownTableRenderer::paintLayout(
+        &painter, layout, origin, 2, QPen(Qt::black), hoverBrush);
+    painter.end();
+
+    const QPoint insideClip = clip.center().toPoint();
+    const QPoint outsideClip(row.left() + 1.0, row.center().y());
+    const QPoint outsideTable(qMax(0, int(origin.x()) - 2),
+                              qMax(0, int(origin.y()) - 2));
+
+    REQUIRE(image.pixelColor(insideClip).red() > 200);
+    REQUIRE(image.pixelColor(outsideClip).alpha() == 0);
+    REQUIRE(image.pixelColor(outsideTable).alpha() == 0);
+}
