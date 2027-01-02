@@ -79,7 +79,19 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 		if (blockNumber == tableStartBlock + 1)
 			continue;
 
-		const QStringList cells = MarkdownParser::tableCells(block.text());
+		QStringList cells = MarkdownParser::tableCells(block.text());
+		if (cells.size() != columnCount)
+		{
+			// Rendered rows keep the original character count but replace
+			// structural pipes with tabs. Accept that compatibility form when
+			// a cell edit invalidates the cache while neighbouring rows remain
+			// rendered; pipes inside code spans stay part of their cell text.
+			cells = block.text().split(QLatin1Char('\t'));
+			if (!cells.isEmpty() && cells.first().isEmpty())
+				cells.removeFirst();
+			if (!cells.isEmpty() && cells.last().isEmpty())
+				cells.removeLast();
+		}
 		if (cells.size() != columnCount)
 			return false;
 		for (int column = 0; column < columnCount; ++column)
