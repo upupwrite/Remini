@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <limits>
+
 #include "markdown/tables/markdowntablemodel.h"
 #include "markdown/tables/markdowntableinteraction.h"
 #include "markdown/tables/markdowntablelayout.h"
@@ -192,4 +194,62 @@ TEST_CASE("MarkdownTableLayout rejects invalid input without replacing layout",
     REQUIRE_FALSE(layout.rebuild(MarkdownTableModel{}, QFont()));
     REQUIRE(layout.isValid());
     REQUIRE(layout.width() == previousWidth);
+}
+
+
+TEST_CASE("MarkdownTableLayout uses stable prefix boundaries for hit testing",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| short | a much wider second column |",
+        "| --- | --- |",
+        "| 茶 🍵 | value |",
+        "| x | y |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12), 5.0, 3.0));
+
+    const QRectF first = layout.cellRect(0, 0);
+    const QRectF second = layout.cellRect(0, 1);
+    REQUIRE(first.right() == second.left());
+    REQUIRE(second.right() == layout.width());
+
+    MarkdownTableLayout::CellPosition position;
+    REQUIRE(layout.hitTest(QPointF(second.left(), second.center().y()),
+                           &position));
+    REQUIRE(position.row == 0);
+    REQUIRE(position.column == 1);
+
+    const QRectF nextRow = layout.cellRect(2, 0);
+    REQUIRE(layout.hitTest(QPointF(0.0, nextRow.top()), &position));
+    REQUIRE(position.row == 2);
+    REQUIRE(position.column == 0);
+
+    REQUIRE_FALSE(layout.hitTest(QPointF(0.0, layout.height()), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(layout.width(), 0.0), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(1.0, 1.0), nullptr));
+}
+
+TEST_CASE("MarkdownTableLayout rejects non-finite padding transactionally",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {"| a |", "| --- |", "| b |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont()));
+    const qreal previousWidth = layout.width();
+    const qreal previousHeight = layout.height();
+    const qreal invalidPadding = std::numeric_limits<qreal>::quiet_NaN();
+
+    REQUIRE_FALSE(layout.rebuild(model, QFont(), invalidPadding, 4.0));
+    REQUIRE_FALSE(layout.rebuild(model, QFont(), 8.0, invalidPadding));
+    REQUIRE(layout.isValid());
+    REQUIRE(layout.width() == previousWidth);
+    REQUIRE(layout.height() == previousHeight);
 }
