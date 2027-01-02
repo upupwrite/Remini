@@ -309,3 +309,30 @@ TEST_CASE("MarkdownTableLayout preserves minimum widths when viewport is narrow"
     REQUIRE(layout.width() >= 72.0);
     REQUIRE(layout.cellRect(0, 1).left() >= 36.0);
 }
+
+
+TEST_CASE("MarkdownTableLayout wraps unbroken tokens instead of overflowing cells",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| value |",
+        "| --- |",
+        "| ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout::Options options;
+    options.minimumColumnWidth = 64.0;
+    options.maximumColumnWidth = 96.0;
+    options.viewportWidth = 96.0;
+    options.wrapText = true;
+
+    MarkdownTableLayout wrapped;
+    REQUIRE(wrapped.rebuild(model, QFont("Sans Serif", 12), options));
+    options.wrapText = false;
+    MarkdownTableLayout unwrapped;
+    REQUIRE(unwrapped.rebuild(model, QFont("Sans Serif", 12), options));
+    REQUIRE(wrapped.cellRect(0, 0).height() >
+            unwrapped.cellRect(0, 0).height());
+}
