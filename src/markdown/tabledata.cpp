@@ -157,8 +157,11 @@ TableData* TableData::cloneLayout() const
 
 void TableData::setTableRange(int startBlock, int endBlock)
 {
+	if (tableStartBlock == startBlock && tableEndBlock == endBlock)
+		return;
 	tableStartBlock = startBlock;
 	tableEndBlock = endBlock;
+	invalidateColumnLayout();
 }
 
 int TableData::getTableStartBlock() const { return tableStartBlock; }
