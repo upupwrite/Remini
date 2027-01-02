@@ -297,8 +297,7 @@ MD4C text callbacks are mapped sequentially against the original `QString`
 source. The adapter does not search ahead for matching text or skip arbitrary
 delimiter characters. Opening and closing delimiter callbacks must match the
 exact source runs. If a callback sequence, normalized text, entity, or
-delimiter cannot be mapped with confidence, the MD4C candidate is discarded
-transactionally and the native backend handles the block.
+delimiter cannot be mapped with confidence, the MD4C candidate is discardedtransactionally and the native backend handles the block.
 
 There is deliberately no HTML intermediate representation and no
 document-wide UTF-8-to-UTF-16 mapping table. Source ranges remain in the
@@ -598,7 +597,6 @@ code span is ignored — verified: `` `a*b*` `` → `a*b*`.
 Runs fully inside a protected inline-code range are skipped.
 
 Verified results:
-
 | Source | Rendered |
 | --- | --- |
 | `**bold**` | `bold` |
@@ -898,7 +896,6 @@ toggles it, clicking a link opens it.
 ## 12. Undo / redo integration
 
 An edit is classified into an `EditType` before it is applied:
-
 | `EditType` | Meaning | Undo restores |
 | --- | --- | --- |
 | `singleEdit` | One block changed | That block's raw text |
@@ -924,33 +921,54 @@ block text when the rendered text contains `QChar::ObjectReplacementCharacter`.
 
 ## 13. Supported syntax matrix
 
-Legend: ✅ fully supported · ⚠️ partial / with caveats · ❌ not supported
+This matrix describes **observable editor behaviour**, not just whether a parser
+recognises a token. “Supported” means the syntax is parsed and its documented
+rendering or interaction works in the current editor. Backend ownership is
+listed separately so MD4C validation is not mistaken for a rendering feature.
 
-| Construct | Syntax | Status | Notes |
+| Construct | Accepted form / example | Editor support | Behaviour and limitations |
 | --- | --- | --- | --- |
-| Heading | `# … ######` | ✅ | closing hashes optional |
-| Setext heading | `Title` / `===` | ❌ | `---` is a horizontal rule |
-| Bold | `**x**`, `__x__` | ✅ | |
-| Italic | `*x*`, `_x_` | ✅ | no intraword `_` |
-| Bold + italic | `***x***` | ✅ | |
-| Strikethrough | `~~x~~` | ✅ | GFM rules |
-| Inline code | `` `x` `` | ✅ | monospace; protects its content |
-| Code block | ```` ```…``` ```` | ✅ | info string ignored |
-| Blockquote | `> x` | ✅ | nested (`>>`, `> >`), Enter continues |
-| Horizontal rule | `---` | ✅ | drawn line, text hidden |
-| Unordered list | `- x` | ⚠️ | no bullet rendering; Enter continues |
-| Ordered list | `1. x` | ⚠️ | no auto-numbering on render; Enter increments |
-| Task list | `- [ ] x`, `- [x] x` | ✅ | clickable ☐ / ☑ |
-| Link (angle form) | `[t](<url>)` | ✅ | needed for spaces in the destination |
-| Link (plain form) | `[t](url)` | ✅ | balanced parentheses supported |
-| Link title attribute | `[t](url "title")` | ⚠️ | stripped from the destination; the quoted text is not stored |
-| Autolink | `<https://…>`, `<mailto:…>` | ✅ | angle brackets hidden |
-| Image | `![alt](url)`, `![alt](<path with spaces>)` | ✅ | local paths and `file://`; remote URLs are not fetched |
-| Image with title | `![a](p.png "t")` | ✅ | title is parsed but unused |
-| Inline HTML | `<b>x</b>` | ❌ | shown literally |
-| Table | `| a | b |` + `| --- | --- |` | ⚠️ | pure-text rows, pixel column geometry, left/centre/right tab alignment, drawn grid, source-based row editing; independent WYSIWYG editing is incomplete |
-| Escapes | `\*`, `\[`, `\!`, `\>` | ✅ | only for scanner delimiters; `\#` etc. stay literal |
-| Emoji | `:smile:` | ❌ | |
+| ATX heading | `# Heading` through `###### Heading` | Full | Up to three leading spaces; optional closing hashes are hidden when preceded by whitespace. |
+| Setext heading | `Title` followed by `===` or `---` | None | Not implemented; `---` is treated as a horizontal rule. |
+| Bold | `**text**`, `__text__` | Full | Rendered as bold. |
+| Italic | `*text*`, `_text_` | Partial | Supported by the native inline parser; delimiter behaviour is not a complete CommonMark implementation (notably intraword underscore cases). |
+| Bold and italic | `***text***` | Partial | Common combinations are recognised; do not interpret this as full CommonMark delimiter-stack conformance. |
+| Strikethrough | `~~text~~` | Full for documented GFM cases | Requires at least two tildes; a single-tilde pair remains literal. |
+| Inline code | `\`code\`` | Full for supported single-line spans | Content is protected from other inline scanners; multiline code spans are not supported. |
+| Fenced code block | triple-backtick fence | Partial | Multi-block fence rendering is supported; info strings are ignored and syntax highlighting is not provided by this Markdown parser. |
+| Blockquote | `> text`, `>> nested` | Partial | Nested prefixes and Enter continuation are supported; lazy continuation across following unmarked paragraphs is not. |
+| Horizontal rule | `---` | Full for this form | The text is hidden and a separator is painted. Other CommonMark thematic-break spellings are not claimed here. |
+| Unordered list | `- item` | Partial | Remains plain text; Enter continuation is supported. |
+| Ordered list | `1. item` | Partial | Remains plain text; Enter increments the number. |
+| Task list | `- [ ] task`, `- [x] task` | Full for documented forms | Renders clickable unchecked/checked glyphs; this is editor-specific checkbox handling, not a general list model. |
+| Link, angle destination | `[title](<destination>)` | Full | Supports spaces in the destination; generated when pasting a URL. |
+| Link, plain destination | `[title](destination)` | Partial | Balanced parentheses are supported. Destination parsing is narrower than full CommonMark link-destination parsing. |
+| Link title | `[title](url "label")` | Partial | Quoted title text is stripped from the destination but is not retained as a tooltip. |
+| Autolink | `<https://example.com>`, `<mailto:a@b.test>` | Partial | Angle brackets are hidden and the text is clickable; accepted schemes are limited to destinations containing `://` or starting with `mailto:`. |
+| Image | `![alt](path)`, `![alt](<path with spaces>)` | Partial | Rendered as a text-document image object when the resource is locally resolvable. Remote resources are not fetched. |
+| Image title | `![alt](path "title")` | Partial | Title syntax is accepted but the title is not displayed or retained as image metadata. |
+| Inline HTML | `<b>text</b>` | None | Shown literally; no HTML interpretation. |
+| GFM pipe table | Header row plus delimiter row and body rows | Partial | Rendered as pure-text rows with pixel-based column geometry, supported alignment, grid/hover painting, and source-row editing. Independent cell editing and complete table operations are not integrated. |
+| Backslash escapes | Escaped punctuation such as `\\*`, `\\[`, `\\!`, `\\>` | Partial | The backslash is hidden for scanner delimiters. This is not a claim of complete CommonMark escape handling; for example, `\\#` is not a general heading escape. |
+| Emoji shortcodes | `:smile:` | None | Not converted to emoji. |
+
+### Parser backend ownership
+
+The backend column below is intentionally separate from the editor-support
+rating above. MD4C recognition or validation does not by itself imply a new
+rendering or editing capability.
+
+| Syntax / operation | Current parser path | Scope |
+| --- | --- | --- |
+| ATX headings | MD4C when callback text and source ranges validate; otherwise native fallback | Parsing candidate only; existing format/render pipeline remains in use. |
+| Emphasis and strong | MD4C when source mapping validates; otherwise native fallback | Conservative inline delegation. |
+| GFM strikethrough | MD4C when source mapping validates; otherwise native fallback | Conservative inline delegation. |
+| Inline code spans | MD4C when delimiter and source mapping validate; otherwise native fallback | Ambiguous delimiter runs fall back. |
+| Task lists, links, images | Native parser | Editor metadata and source-preservation contracts remain native. |
+| Inline formatting inside table cells | Native parser | Table cell rendering and editing remain on the native path. |
+| Complete GFM table structure | MD4C validation plus `TableSourceMapper` | Native table pipeline remains authoritative for rendering and editing. |
+| Fences, blockquote continuation, editor syntax helpers | Native/document structural path | Editor-facing structural behaviour is not delegated to MD4C. |
+
 
 ---
 
