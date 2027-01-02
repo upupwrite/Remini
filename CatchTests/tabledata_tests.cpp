@@ -316,13 +316,9 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	QTextCursor cursor(&document);
 	cursor.setPosition(header.position() + headerRanges.at(0).first);
 	editor.setTextCursor(cursor);
-	// setTextCursor() does not emit the editor's custom cursor-position
-	// signal in this isolated test. Mirror the production visibility update
-	// so the active Markdown table row is exposed before keyboard handling.
-	SelectRange activeRange;
-	activeRange.currentBlockNo = cursor.blockNumber();
-	activeRange.currentposInBlock = cursor.positionInBlock();
-	document.cursorPosChangedHandle(&activeRange);
+	// Exercise the same cursor-position synchronization path used by the
+	// live editor so both editor and document selection state are current.
+	editor.cursorPositionChangedHandle();
 
 	QKeyEvent nextCell(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextCell);
@@ -337,9 +333,7 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	cursor = editor.textCursor();
 	cursor.setPosition(header.position() + headerRanges.at(1).first);
 	editor.setTextCursor(cursor);
-	activeRange.currentBlockNo = cursor.blockNumber();
-	activeRange.currentposInBlock = cursor.positionInBlock();
-	document.cursorPosChangedHandle(&activeRange);
+	editor.cursorPositionChangedHandle();
 	QKeyEvent nextRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextRow);
 	REQUIRE(editor.textCursor().blockNumber() == 2);
