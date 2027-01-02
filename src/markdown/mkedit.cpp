@@ -928,8 +928,9 @@ bool MkEdit::navigateTableCell(int direction)
 			                                &insertedBlock, &insertedPosition))
 				return false;
 
-			if (!mkDocument->pushTableEditUndo(before, insertedBlock,
-			                                   insertedPosition))
+			if (!mkDocument->pushTableEditUndo(
+			        before, insertedBlock, insertedPosition,
+			        currentBlock.blockNumber(), current.positionInBlock()))
 				return false;
 
 			QTextCursor inserted(document());
