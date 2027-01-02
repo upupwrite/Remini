@@ -86,7 +86,7 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 			// structural pipes with tabs. Accept that compatibility form when
 			// a cell edit invalidates the cache while neighbouring rows remain
 			// rendered; pipes inside code spans stay part of their cell text.
-			cells = block.text().split(QLatin1Char('\\t'));
+			cells = block.text().split(QLatin1Char('\t'));
 			if (!cells.isEmpty() && cells.first().trimmed().isEmpty())
 				cells.removeFirst();
 			if (!cells.isEmpty() && cells.last().trimmed().isEmpty())
