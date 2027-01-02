@@ -115,11 +115,38 @@ void MkEdit::paintEvent(QPaintEvent* e)
 	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
 	QRect rect = getVisibleRect();
 
-	QTextBlock block = this->document()->begin();
+	// QTextDocument blocks are vertically ordered. Seek the first block
+	// intersecting the paint region with a binary search instead of scanning
+	// from the document beginning on every repaint.
+	int low = 0;
+	int high = this->document()->blockCount() - 1;
+	int firstVisibleBlock = high + 1;
+	const qreal paintTop = rect.top() - 15;
+	const qreal paintBottom = rect.bottom() + 60;
+	while (low <= high)
+	{
+		const int middle = low + (high - low) / 2;
+		const QTextBlock candidate = this->document()->findBlockByNumber(middle);
+		if (!candidate.isValid())
+			break;
+		if (layout->blockBoundingRect(candidate).bottom() >= paintTop)
+		{
+			firstVisibleBlock = middle;
+			high = middle - 1;
+		}
+		else
+		{
+			low = middle + 1;
+		}
+	}
+
+	QTextBlock block = this->document()->findBlockByNumber(firstVisibleBlock);
 	while (block.isValid())
 	{
-		if (layout->blockBoundingRect(block).bottom() < (rect.bottom() + 60) &&
-		    layout->blockBoundingRect(block).top() > (rect.top() - 15))
+		const QRectF blockRect = layout->blockBoundingRect(block);
+		if (blockRect.top() > paintBottom)
+			break;
+		if (blockRect.bottom() >= paintTop)
 		{
 			QTextBlockUserData* data = block.userData();
 			BlockData* blockData = dynamic_cast<BlockData*>(data);
