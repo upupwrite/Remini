@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QTextBlockFormat>
 #include <QTextImageFormat>
+#include <QTextOption>
 
 #include <utility>
 
@@ -414,6 +415,45 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		else
 			parser.parseBlock(block.text(), fresh, true, false,
 			                   &fresh->getSourceCellRanges());
+
+		// Rebuild shared geometry after the edited source row has been parsed,
+		// then refresh every row's QTextLayout tabs. The grid reads the same
+		// cached x positions, so cell text and borders cannot drift apart.
+		if (fresh->ensureColumnLayout(this))
+		{
+			const QVector<qreal>& stops = fresh->getColumnXPositions();
+			for (int rowNumber = fresh->getTableStartBlock();
+			     rowNumber <= fresh->getTableEndBlock(); ++rowNumber)
+			{
+				QTextBlock rowBlock = findBlockByNumber(rowNumber);
+				auto* rowData =
+				    dynamic_cast<TableData*>(rowBlock.userData());
+				if (!rowBlock.isValid() || !rowData)
+					continue;
+
+				rowData->setTabStops(stops);
+				QList<QTextOption::Tab> tabs;
+				tabs.reserve(stops.size());
+				for (int index = 0; index < stops.size(); ++index)
+				{
+					QTextOption::TabType type = QTextOption::LeftTab;
+					if (index > 0)
+					{
+						const Qt::Alignment alignment =
+						    rowData->getAlignment(index - 1);
+						if (alignment.testFlag(Qt::AlignRight))
+							type = QTextOption::RightTab;
+						else if (alignment.testFlag(Qt::AlignHCenter))
+							type = QTextOption::CenterTab;
+					}
+					tabs.append(QTextOption::Tab(stops.at(index), type));
+				}
+				QTextBlockFormat rowFormat = rowBlock.blockFormat();
+				rowFormat.setTabPositions(tabs);
+				QTextCursor rowCursor(rowBlock);
+				rowCursor.setBlockFormat(rowFormat);
+			}
+		}
 	}
 	else
 	{
