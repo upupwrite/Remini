@@ -66,6 +66,7 @@ public:
 	bool ensureColumnLayout(const QTextDocument* document) const;
 	const QVector<qreal>& getColumnPixelWidths() const;
 	const QVector<qreal>& getColumnXPositions() const;
+	QVector<qreal> getAlignedTabStops() const;
 	void invalidateColumnLayout();
 
 	// Exact end-exclusive cell ranges in this row's original QString source.
