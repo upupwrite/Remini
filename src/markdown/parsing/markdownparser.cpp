@@ -603,6 +603,7 @@ QStringList splitRow(const QString& text)
 	QString current;
 	const int n = text.size();
 
+	const EscapeMap escaped = buildEscapeMap(text);
 	for (int i = 0; i < n; ++i)
 	{
 		const QChar c = text.at(i);
@@ -613,6 +614,47 @@ QStringList splitRow(const QString& text)
 			++i;
 			continue;
 		}
+
+		// A pipe inside a matched inline-code span is cell content, not a
+		// table separator. Match the complete backtick run so spans using
+		// multiple backticks retain the same source offsets.
+		if (c == QLatin1Char('`') && !isMarkdownEscaped(escaped, i))
+		{
+			int runLength = 1;
+			while (i + runLength < n &&
+			       text.at(i + runLength) == QLatin1Char('`'))
+				++runLength;
+
+			int closeStart = -1;
+			for (int candidate = i + runLength; candidate < n;)
+			{
+				if (text.at(candidate) != QLatin1Char('`') ||
+				    isMarkdownEscaped(escaped, candidate))
+				{
+					++candidate;
+					continue;
+				}
+				int closeLength = 1;
+				while (candidate + closeLength < n &&
+				       text.at(candidate + closeLength) == QLatin1Char('`'))
+					++closeLength;
+				if (closeLength == runLength)
+				{
+					closeStart = candidate;
+					break;
+				}
+				candidate += closeLength;
+			}
+
+			if (closeStart >= 0)
+			{
+				const int end = closeStart + runLength;
+				current.append(text.mid(i, end - i));
+				i = end - 1;
+				continue;
+			}
+		}
+
 		if (c == QLatin1Char('|'))
 		{
 			cells.append(current);
