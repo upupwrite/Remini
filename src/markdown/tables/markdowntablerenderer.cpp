@@ -133,10 +133,8 @@ void MarkdownTableRenderer::paintLayout(
     painter->save();
     painter->setPen(gridPen);
 
-    const int firstModelRow = layout.modelRowAt(firstLayoutRow);
-    const int lastModelRow = layout.modelRowAt(lastLayoutRow);
-    const QRectF firstRow = layout.rowRect(firstModelRow);
-    const QRectF lastRow = layout.rowRect(lastModelRow);
+    const QRectF firstRow = layout.layoutRowRect(firstLayoutRow);
+    const QRectF lastRow = layout.layoutRowRect(lastLayoutRow);
     const qreal top = origin.y() + firstRow.top();
     const qreal bottom = origin.y() + lastRow.bottom();
 
@@ -144,8 +142,8 @@ void MarkdownTableRenderer::paintLayout(
          ++layoutRow)
     {
         const int modelRow = layout.modelRowAt(layoutRow);
-        const QRectF row = layout.rowRect(modelRow);
-        const QRectF translated = row.translated(origin);
+        const QRectF translated =
+            layout.layoutRowRect(layoutRow).translated(origin);
         if (modelRow == hoveredRow)
             painter->fillRect(translated, hoverBrush);
 
@@ -157,10 +155,7 @@ void MarkdownTableRenderer::paintLayout(
 
     for (int column = 0; column <= layout.columnCount(); ++column)
     {
-        const qreal x = origin.x() +
-            (column == layout.columnCount()
-                 ? layout.width()
-                 : layout.cellRect(firstModelRow, column).left());
+        const qreal x = origin.x() + layout.columnBoundary(column);
         painter->drawLine(QPointF(x, top), QPointF(x, bottom));
     }
 
