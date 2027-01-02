@@ -259,8 +259,15 @@ void MkEdit::keyPressEvent(QKeyEvent* event)
 	const bool isUndoRedoKey =
 	    (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y) &&
 	    (event->modifiers() & Qt::CTRL);
+	const bool isTableNavigationKey =
+	    event->key() == Qt::Key_Tab &&
+	    (event->modifiers() == Qt::NoModifier ||
+	     event->modifiers() == Qt::ShiftModifier);
 
-	if (isUndoRedoKey && fileSaveTimer.isActive())
+	// Table navigation is a structural editing boundary. Persist the active
+	// cell first so a following row append serializes the latest source and
+	// keeps the cell edit as a separate, correctly ordered undo operation.
+	if ((isUndoRedoKey || isTableNavigationKey) && fileSaveTimer.isActive())
 	{
 		fileSaveTimer.stop();
 		updateRawDocument();
