@@ -882,8 +882,6 @@ bool MkEdit::navigateTableCell(int direction)
 
 	const int startBlock = currentTable->getTableStartBlock();
 	const int endBlock = currentTable->getTableEndBlock();
-	if (startBlock < 0 || endBlock < startBlock)
-		return false;
 
 	const QVector<QPair<int, int>>& currentRanges =
 	    currentTable->getSourceCellRanges();
@@ -918,6 +916,12 @@ bool MkEdit::navigateTableCell(int direction)
 
 	if (targetColumn < 0 || targetColumn >= columnCount)
 	{
+		// Crossing a cell-row boundary requires a valid complete-table range.
+		// Moving between cells in the current row does not: keep that operation
+		// available even when older or partially rebuilt metadata lacks it.
+		if (startBlock < 0 || endBlock < startBlock)
+			return false;
+
 		// Tab from the final body cell appends a source-level row. The
 		// document owns serialization and undo so the editor never edits a
 		// second, disconnected table representation.
