@@ -1,6 +1,8 @@
 #include "markdowntablelayout.h"
 
 #include <QFontMetricsF>
+#include <QTextLayout>
+#include <QTextOption>
 
 #include <algorithm>
 #include <cmath>
@@ -103,13 +105,30 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
                 const qreal textWidth =
                     qMax<qreal>(1.0, widths.at(column) -
                                          options.horizontalPadding * 2.0);
-                const QRectF bounds = metrics.boundingRect(
-                    QRectF(0.0, 0.0, textWidth, 1000000.0),
-                    Qt::TextWordWrap | Qt::TextWrapAnywhere,
-                    row->cells.at(column).text);
-                if (!isFiniteNonNegative(bounds.height()))
-                    return false;
-                rowHeight = qMax(rowHeight, bounds.height() +
+                QTextLayout textLayout(row->cells.at(column).text, font);
+                QTextOption textOption;
+                textOption.setWrapMode(
+                    QTextOption::WrapAtWordBoundaryOrAnywhere);
+                textLayout.setTextOption(textOption);
+
+                qreal textHeight = 0.0;
+                textLayout.beginLayout();
+                while (true)
+                {
+                    QTextLine line = textLayout.createLine();
+                    if (!line.isValid())
+                        break;
+                    line.setLineWidth(textWidth);
+                    textHeight += line.height();
+                    if (!isFiniteNonNegative(textHeight))
+                    {
+                        textLayout.endLayout();
+                        return false;
+                    }
+                }
+                textLayout.endLayout();
+
+                rowHeight = qMax(rowHeight, textHeight +
                                                  options.verticalPadding * 2.0);
             }
         }
