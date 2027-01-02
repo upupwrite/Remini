@@ -131,6 +131,10 @@ TEST_CASE("MarkdownParser keeps pipes inside inline code in a single table cell"
 	REQUIRE(cells.at(0) == QStringLiteral("name"));
 	REQUIRE(cells.at(1) == QStringLiteral("`left|right`"));
 	REQUIRE(cells.at(2) == QStringLiteral("value"));
+	REQUIRE_FALSE(MarkdownParser::isTableRow(
+	    QStringLiteral("`left|right`")));
+	REQUIRE(MarkdownParser::isTableRow(
+	    QStringLiteral("| `left|right` |")));
 
 	const QStringList doubleBacktickCells = MarkdownParser::tableCells(
 	    QStringLiteral("| name | ``left|right`` | value |"));
