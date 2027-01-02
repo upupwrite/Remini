@@ -370,6 +370,44 @@ TEST_CASE("MkTextDocument appends a body row to a validated table",
 	                table->getSourceCellRanges().at(0).first).isEmpty());
 }
 
+
+TEST_CASE("MkEdit Tab at the final table cell appends a row",
+          "[TableData][Editor]")
+{
+	MkTextDocument document;
+	document.setPlainText(QStringLiteral(
+	    "| Name | Value |\n"
+	    "| --- | --- |\n"
+	    "| tea | 42 |"));
+
+	MkEdit editor;
+	editor.setDocument(&document);
+	const QTextBlock lastRow = document.findBlockByNumber(2);
+	REQUIRE(lastRow.isValid());
+	const auto* lastRowData =
+	    dynamic_cast<const TableData*>(lastRow.userData());
+	REQUIRE(lastRowData);
+	const QVector<QPair<int, int>> ranges =
+	    lastRowData->getSourceCellRanges();
+	REQUIRE(ranges.size() == 2);
+
+	QTextCursor cursor(&document);
+	cursor.setPosition(lastRow.position() + ranges.last().first);
+	editor.setTextCursor(cursor);
+	QKeyEvent appendRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+	editor.keyPressEvent(&appendRow);
+
+	REQUIRE(document.blockCount() == 4);
+	REQUIRE(document.rawText().endsWith(QStringLiteral("|  |  |")));
+	REQUIRE(editor.textCursor().blockNumber() == 3);
+	const auto* insertedData = dynamic_cast<const TableData*>(
+	    editor.textCursor().block().userData());
+	REQUIRE(insertedData);
+	REQUIRE(insertedData->getRowKind() == TableData::Body);
+	REQUIRE(editor.textCursor().positionInBlock() ==
+	        insertedData->getSourceCellRanges().first().first);
+}
+
 #endif  // REMINI_HAS_MD4C
 
 
