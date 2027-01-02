@@ -38,7 +38,72 @@ void TableData::setColumnWidths(const QVector<int>& widths)
 	columnWidths = widths;
 }
 
+
 const QVector<int>& TableData::getColumnWidths() const { return columnWidths; }
+
+bool TableData::ensureColumnLayout(const QTextDocument* document) const
+{
+	if (!document || columnCount <= 0)
+		return false;
+
+	const QFont font = document->defaultFont();
+	if (columnLayoutValid && cachedLayoutFont == font &&
+	    columnPixelWidths.size() == columnCount &&
+	    columnXPositions.size() == columnCount + 1)
+		return true;
+
+	QVector<qreal> widths(columnCount, 32.0);
+	const QFontMetricsF metrics(font);
+	for (int blockNumber = tableStartBlock;
+	     blockNumber <= tableEndBlock; ++blockNumber)
+	{
+		const QTextBlock block = document->findBlockByNumber(blockNumber);
+		if (!block.isValid())
+			return false;
+		const auto* row = dynamic_cast<const TableData*>(block.userData());
+		if (row && row->getRowKind() == Delimiter)
+			continue;
+
+		const QStringList cells = MarkdownParser::tableCells(block.text());
+		if (cells.size() != columnCount)
+			return false;
+		for (int column = 0; column < columnCount; ++column)
+		{
+			const qreal measured = metrics.horizontalAdvance(cells.at(column));
+			if (!std::isfinite(static_cast<double>(measured)) || measured < 0.0)
+				return false;
+			widths[column] = qMax(widths.at(column),
+			                      qMin<qreal>(480.0, measured + 16.0));
+		}
+	}
+
+	QVector<qreal> positions(columnCount + 1, 0.0);
+	for (int column = 0; column < columnCount; ++column)
+		positions[column + 1] = positions.at(column) + widths.at(column);
+
+	columnPixelWidths = std::move(widths);
+	columnXPositions = std::move(positions);
+	cachedLayoutFont = font;
+	columnLayoutValid = true;
+	return true;
+}
+
+const QVector<qreal>& TableData::getColumnPixelWidths() const
+{
+	return columnPixelWidths;
+}
+
+const QVector<qreal>& TableData::getColumnXPositions() const
+{
+	return columnXPositions;
+}
+
+void TableData::invalidateColumnLayout()
+{
+	columnLayoutValid = false;
+	columnPixelWidths.clear();
+	columnXPositions.clear();
+}
 
 void TableData::setSourceCellRanges(
     const QVector<QPair<int, int>>& ranges)
