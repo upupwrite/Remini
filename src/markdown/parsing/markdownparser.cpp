@@ -721,17 +721,15 @@ bool MarkdownParser::isTableDelimiterRow(const QString& text)
 bool MarkdownParser::isTableRow(const QString& text)
 {
 	const QString trimmed = text.trimmed();
-	const EscapeMap escaped = buildEscapeMap(trimmed);
 	if (trimmed.isEmpty())
 		return false;
 
-	// A pipe must appear outside an escaped position.
-	for (int i = 0; i < trimmed.size(); ++i)
-	{
-		if (trimmed.at(i) == QLatin1Char('|') && !isMarkdownEscaped(escaped, i))
-			return true;
-	}
-	return false;
+	// splitRow ignores escaped pipes and pipes inside matched inline-code
+	// spans. Outer pipes are optional, so retain the single-column case where
+	// the only structural pipe is at either edge.
+	const QStringList cells = splitRow(trimmed);
+	return cells.size() > 1 || trimmed.startsWith(QLatin1Char('|')) ||
+	       trimmed.endsWith(QLatin1Char('|'));
 }
 
 QStringList MarkdownParser::tableCells(const QString& text)
