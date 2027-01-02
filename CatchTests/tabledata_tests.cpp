@@ -16,7 +16,6 @@
 #include "markdownconnections.h"
 #include "mktextdocument.h"
 #include "tabledata.h"
-#include "parsing/markdownparser.h"
 
 
 TEST_CASE("MarkdownTableRenderer paints from layout snapshot geometry",
