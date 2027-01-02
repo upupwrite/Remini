@@ -120,3 +120,34 @@ TEST_CASE("MarkdownParser applies table transformations only when requested",
 	REQUIRE(parsedDelimiter.getMask().size() == delimiter.size());
 	REQUIRE(parsedDelimiter.getMask().count(true) == delimiter.size());
 }
+
+
+TEST_CASE("MarkdownParser keeps pipes inside inline code in a single table cell",
+          "[MarkdownParser][MarkdownTable]")
+{
+	const QStringList cells = MarkdownParser::tableCells(
+	    QStringLiteral("| name | `left|right` | value |"));
+	REQUIRE(cells.size() == 3);
+	REQUIRE(cells.at(0) == QStringLiteral("name"));
+	REQUIRE(cells.at(1) == QStringLiteral("`left|right`"));
+	REQUIRE(cells.at(2) == QStringLiteral("value"));
+
+	const QStringList doubleBacktickCells = MarkdownParser::tableCells(
+	    QStringLiteral("| name | ``left|right`` | value |"));
+	REQUIRE(doubleBacktickCells.size() == 3);
+	REQUIRE(doubleBacktickCells.at(1) == QStringLiteral("``left|right``"));
+}
+
+TEST_CASE("MarkdownParser validates table delimiter alignment markers",
+          "[MarkdownParser][MarkdownTable]")
+{
+	REQUIRE(MarkdownParser::isTableDelimiterRow(
+	    QStringLiteral("| :--- | :---: | ---: |")));
+	REQUIRE(MarkdownParser::tableAlignments(
+	            QStringLiteral("| :--- | :---: | ---: |")).size() == 3);
+
+	REQUIRE_FALSE(MarkdownParser::isTableDelimiterRow(
+	    QStringLiteral("| :--x | --- |")));
+	REQUIRE_FALSE(MarkdownParser::isTableDelimiterRow(
+	    QStringLiteral("| : | --- |")));
+}
