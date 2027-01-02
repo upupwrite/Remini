@@ -5,6 +5,8 @@
 #include <QInputMethodEvent>
 #include <QSettings>
 
+#include <limits>
+
 #include "blockdata.h"
 #include "linedata.h"
 #include "parsing/blockstructure.h"
@@ -357,12 +359,19 @@ void MkEdit::keyPressEvent(QKeyEvent* event)
 		break;
 
 	case Qt::Key_Tab:
-		if (event->modifiers() == Qt::NoModifier)
+		if (!textCursor().hasSelection() &&
+		    (event->modifiers() == Qt::NoModifier ||
+		     event->modifiers() == Qt::ShiftModifier))
 		{
-			clearMkEffects(undoSnapshot.editType);
-			tabKeyPressed();
-			fileSaveNow();
-			return;
+			if (navigateTableCell(event->modifiers() == Qt::ShiftModifier ? -1 : 1))
+				return;
+			if (event->modifiers() == Qt::NoModifier)
+			{
+				clearMkEffects(undoSnapshot.editType);
+				tabKeyPressed();
+				fileSaveNow();
+				return;
+			}
 		}
 		break;
 
@@ -850,6 +859,107 @@ void MkEdit::tabKeyPressed()
 	int newPosition;
 	emit autoInsertSymbol(this->textCursor().position(), newPosition);
 	selectRange.currentposInBlock = newPosition;
+}
+
+bool MkEdit::navigateTableCell(int direction)
+{
+	if (direction != -1 && direction != 1)
+		return false;
+
+	const QTextCursor current = textCursor();
+	const QTextBlock currentBlock = current.block();
+	const auto* currentTable =
+	    dynamic_cast<const TableData*>(currentBlock.userData());
+	if (!currentTable || currentTable->getSourceCellRanges().isEmpty())
+		return false;
+
+	const int startBlock = currentTable->getTableStartBlock();
+	const int endBlock = currentTable->getTableEndBlock();
+	if (startBlock < 0 || endBlock < startBlock)
+		return false;
+
+	const QVector<QPair<int, int>>& currentRanges =
+	    currentTable->getSourceCellRanges();
+	const int position = current.positionInBlock();
+	int currentColumn = -1;
+	int bestDistance = std::numeric_limits<int>::max();
+	for (int column = 0; column < currentRanges.size(); ++column)
+	{
+		const auto& range = currentRanges.at(column);
+		if (position >= range.first && position <= range.second)
+		{
+			currentColumn = column;
+			break;
+		}
+		const int distance = position < range.first
+		                         ? range.first - position
+		                         : position - range.second;
+		if (distance < bestDistance)
+		{
+			bestDistance = distance;
+			currentColumn = column;
+		}
+	}
+	if (currentColumn < 0)
+		return false;
+
+	int targetBlockNumber = currentBlock.blockNumber();
+	int targetColumn = currentColumn + direction;
+	const int columnCount = currentTable->getColumnCount();
+	if (columnCount <= 0 || currentRanges.size() != columnCount)
+		return false;
+
+	if (targetColumn < 0 || targetColumn >= columnCount)
+	{
+		targetBlockNumber += direction;
+		targetColumn = direction > 0 ? 0 : columnCount - 1;
+		while (targetBlockNumber >= startBlock &&
+		       targetBlockNumber <= endBlock)
+		{
+			const QTextBlock candidate =
+			    document()->findBlockByNumber(targetBlockNumber);
+			const auto* table = candidate.isValid()
+			                        ? dynamic_cast<const TableData*>(
+			                              candidate.userData())
+			                        : nullptr;
+			if (!table || table->getTableStartBlock() != startBlock ||
+			    table->getTableEndBlock() != endBlock)
+				return false;
+			if (table->getRowKind() != TableData::Delimiter &&
+			    table->getSourceCellRanges().size() == columnCount)
+				break;
+			targetBlockNumber += direction;
+		}
+	}
+
+	if (targetBlockNumber < startBlock || targetBlockNumber > endBlock)
+		return false;
+
+	const QTextBlock targetBlock =
+	    document()->findBlockByNumber(targetBlockNumber);
+	const auto* targetTable = targetBlock.isValid()
+	                              ? dynamic_cast<const TableData*>(
+	                                    targetBlock.userData())
+	                              : nullptr;
+	if (!targetTable || targetTable->getRowKind() == TableData::Delimiter ||
+	    targetTable->getSourceCellRanges().size() != columnCount)
+		return false;
+
+	const auto targetRange = targetTable->getSourceCellRanges().at(targetColumn);
+	if (targetRange.first < 0 || targetRange.second < targetRange.first ||
+	    targetRange.second > targetBlock.length() - 1)
+		return false;
+
+	const int sourceOffset = qBound(targetRange.first, position -
+	    currentRanges.at(currentColumn).first, targetRange.second - targetRange.first);
+	QTextCursor target(document());
+	target.setPosition(targetBlock.position() + targetRange.first + sourceOffset);
+	setTextCursor(target);
+	selectRange.hasSelection = false;
+	selectRange.currentBlockNo = targetBlock.blockNumber();
+	selectRange.currentposInBlock = target.positionInBlock();
+	selectRange.arrowPosInBlock = target.positionInBlock();
+	return true;
 }
 
 void MkEdit::preUndoSetup()
