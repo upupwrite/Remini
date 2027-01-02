@@ -107,13 +107,13 @@ TEST_CASE("MarkdownTableSerializer supports adding body rows",
 	    "| tea | 42 |"};
 	MarkdownTableModel model;
 	REQUIRE(MarkdownTableModel::fromSource(
-	    source, TableSourceMapper::mapTable(source.join('\\n')), &model));
+	    source, TableSourceMapper::mapTable(source.join('\n')), &model));
 
 	QString markdown;
 	REQUIRE(MarkdownTableSerializer::serialize(
 	    model, {{"tea", "42"}, {"coffee", ""}}, &markdown));
 	REQUIRE(markdown ==
-	        "| tea | 42 |\\n| :--- | ---: |\\n| coffee |  |");
+	        "| tea | 42 |\n| :--- | ---: |\n| coffee |  |");
 }
 
 TEST_CASE("MarkdownTableInteraction navigates cells and skips delimiter row",
