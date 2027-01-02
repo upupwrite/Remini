@@ -206,6 +206,11 @@ int MarkdownTableLayout::rowCount() const
     return valid_ ? rowIndices_.size() : 0;
 }
 
+int MarkdownTableLayout::columnCount() const
+{
+    return valid_ ? columnCount_ : 0;
+}
+
 QRectF MarkdownTableLayout::rowRect(int modelRow) const
 {
     if (!valid_ || width_ <= 0.0)
