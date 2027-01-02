@@ -400,6 +400,7 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 	cursor.setPosition(lastRow.position() + ranges.last().second);
 	cursor.insertText(QStringLiteral(" updated"));
 	editor.setTextCursor(cursor);
+	editor.cursorPositionChangedHandle();
 	// A real editor key event persists the active block before a structural
 	// table edit. Reproduce that step instead of bypassing the raw-source
 	// synchronization path with a direct QTextCursor mutation.
