@@ -81,19 +81,12 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 			continue;
 
 		const QString rowText = block.text();
-		QStringList cells;
-		const TableSourceRow mappedRow = TableSourceMapper::mapRow(rowText);
-		if (mappedRow.valid)
+		// MarkdownParser::tableCells understands escaped pipes and matched
+		// inline-code spans. Prefer it for source text; rendered rows instead
+		// contain tab separators and are handled by the compatibility path.
+		QStringList cells = MarkdownParser::tableCells(rowText);
+		if (cells.size() != columnCount)
 		{
-			cells.reserve(mappedRow.cells.size());
-			for (const auto& range : mappedRow.cells)
-				cells.append(rowText.mid(range.first, range.second - range.first));
-		}
-		else
-		{
-			// Rendered rows replace structural pipes with tabs. This path is
-			// deliberately separate from raw-source mapping so inline-code
-			// pipes can never be mistaken for cell boundaries.
 			cells = rowText.split(QLatin1Char('\t'));
 			if (!cells.isEmpty() && cells.first().trimmed().isEmpty())
 				cells.removeFirst();
