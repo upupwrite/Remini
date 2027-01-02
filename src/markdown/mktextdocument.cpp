@@ -419,9 +419,13 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		// Rebuild shared geometry after the edited source row has been parsed,
 		// then refresh every row's QTextLayout tabs. The grid reads the same
 		// cached x positions, so cell text and borders cannot drift apart.
-		if (fresh->ensureColumnLayout(this))
+		QTextBlock headerBlock =
+		    findBlockByNumber(fresh->getTableStartBlock());
+		auto* layoutOwner =
+		    dynamic_cast<TableData*>(headerBlock.userData());
+		if (layoutOwner && layoutOwner->ensureColumnLayout(this))
 		{
-			const QVector<qreal>& stops = fresh->getColumnXPositions();
+			const QVector<qreal>& stops = layoutOwner->getColumnXPositions();
 			for (int rowNumber = fresh->getTableStartBlock();
 			     rowNumber <= fresh->getTableEndBlock(); ++rowNumber)
 			{
@@ -544,10 +548,19 @@ void MkTextDocument::identifyUserData()
 			table->setAlignments(structure->alignments);
 			table->setColumnWidths(structure->columnWidths);
 			table->setTableRange(structure->firstBlock, structure->lastBlock);
-			// Pixel widths and prefix positions are computed once per table/font
-			// snapshot. Legacy tab stops mirror those positions for QTextLayout.
-			if (table->ensureColumnLayout(this))
-				table->setTabStops(table->getColumnXPositions());
+
+			// Only the header owns the lazy pixel-layout cache. Every row reuses
+			// its prefix positions for QTextLayout without remeasuring the table.
+			TableData* layoutOwner = table;
+			if (kind != TableData::Header)
+			{
+				const QTextBlock headerBlock =
+				    findBlockByNumber(structure->firstBlock);
+				layoutOwner =
+				    dynamic_cast<TableData*>(headerBlock.userData());
+			}
+			if (layoutOwner && layoutOwner->ensureColumnLayout(this))
+				table->setTabStops(layoutOwner->getColumnXPositions());
 			else
 				table->setTabStops(tableTabStops(structure->columnWidths));
 
