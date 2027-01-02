@@ -119,7 +119,7 @@ Only after round-trip, cursor, clipboard, and undo tests pass should the tab-sto
 ## Explicit TODOs / non-goals for the first rollout
 
 - TODO: connect MarkdownTableInteraction to the widget's Tab / Shift+Tab event path after cell source-to-view cursor mapping is available.
-- TODO: implement the independent table layout object.
+- TODO: connect the independent layout object to the table renderer and add viewport-aware wrapping.
 - TODO: implement QTextTable rendering and per-cell QTextCharFormat population.
 - TODO: implement a source-preserving cell serializer before enabling QTextTable editing.
 - TODO: implement atomic table edit commands and logical cell anchors.
