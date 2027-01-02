@@ -125,6 +125,34 @@ const QVector<qreal>& TableData::getColumnXPositions() const
 	return columnXPositions;
 }
 
+QVector<qreal> TableData::getAlignedTabStops() const
+{
+	if (columnPixelWidths.size() != columnCount ||
+	    columnXPositions.size() != columnCount + 1)
+		return {};
+
+	QVector<qreal> stops;
+	stops.reserve(columnCount + 1);
+	constexpr qreal cellPadding = 8.0;
+	for (int column = 0; column < columnCount; ++column)
+	{
+		const qreal left = columnXPositions.at(column);
+		const qreal right = columnXPositions.at(column + 1);
+		const Qt::Alignment alignment = getAlignment(column);
+		if (alignment.testFlag(Qt::AlignRight))
+			stops.append(right - cellPadding);
+		else if (alignment.testFlag(Qt::AlignHCenter))
+			stops.append((left + right) / 2.0);
+		else
+			stops.append(left + cellPadding);
+	}
+
+	// A trailing stop consumes the optional final pipe without affecting any
+	// cell's alignment.
+	stops.append(columnXPositions.constLast() + cellPadding);
+	return stops;
+}
+
 void TableData::invalidateColumnLayout()
 {
 	columnLayoutValid = false;
