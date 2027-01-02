@@ -68,3 +68,61 @@ void MarkdownTableRenderer::paintGrid(
 
 	painter->restore();
 }
+
+void MarkdownTableRenderer::paintLayout(
+    QPainter* painter, const MarkdownTableLayout& layout,
+    const QPointF& origin, int hoveredRow, const QPen& gridPen,
+    const QBrush& hoverBrush)
+{
+    if (!painter || !layout.isValid() || layout.rowCount() <= 0 ||
+        layout.columnCount() <= 0)
+        return;
+
+    painter->save();
+    painter->setPen(gridPen);
+
+    // The model has one structural delimiter row, which intentionally has
+    // no layout geometry. Scan the compact model-row range and skip it.
+    const int lastModelRow = layout.rowCount() + 1;
+    int firstVisibleRow = -1;
+    int lastVisibleRow = -1;
+    for (int modelRow = 0; modelRow <= lastModelRow; ++modelRow)
+    {
+        const QRectF row = layout.rowRect(modelRow);
+        if (row.isNull())
+            continue;
+
+        if (firstVisibleRow < 0)
+            firstVisibleRow = modelRow;
+        lastVisibleRow = modelRow;
+
+        const QRectF translated = row.translated(origin);
+        if (modelRow == hoveredRow)
+            painter->fillRect(translated, hoverBrush);
+
+        painter->drawLine(translated.topLeft(), translated.topRight());
+        painter->drawLine(translated.bottomLeft(), translated.bottomRight());
+    }
+
+    if (firstVisibleRow >= 0)
+    {
+        const QRectF firstRow = layout.rowRect(firstVisibleRow);
+        const QRectF lastRow = layout.rowRect(lastVisibleRow);
+        const qreal top = origin.y() + firstRow.top();
+        const qreal bottom = origin.y() + lastRow.bottom();
+
+        for (int column = 0; column <= layout.columnCount(); ++column)
+        {
+            qreal x = 0.0;
+            if (column == layout.columnCount())
+                x = layout.width();
+            else
+                x = layout.cellRect(firstVisibleRow, column).left();
+
+            x += origin.x();
+            painter->drawLine(QPointF(x, top), QPointF(x, bottom));
+        }
+    }
+
+    painter->restore();
+}
