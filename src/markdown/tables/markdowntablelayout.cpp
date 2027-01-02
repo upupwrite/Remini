@@ -104,9 +104,9 @@ QRectF MarkdownTableLayout::cellRect(int modelRow, int column) const
     if (!valid_ || column < 0 || column >= columnCount_)
         return QRectF();
 
-    const auto row = std::find(rowIndices_.cbegin(), rowIndices_.cend(),
-                               modelRow);
-    if (row == rowIndices_.cend())
+    const auto row = std::lower_bound(rowIndices_.cbegin(), rowIndices_.cend(),
+                                     modelRow);
+    if (row == rowIndices_.cend() || *row != modelRow)
         return QRectF();
 
     const int layoutRow = static_cast<int>(row - rowIndices_.cbegin());
