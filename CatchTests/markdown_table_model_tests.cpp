@@ -346,7 +346,7 @@ TEST_CASE("MarkdownTableLayout distributes viewport width without violating mini
         "| a very long cell value that determines the natural width | x | y |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout::Options options;
     options.viewportWidth = 120.0;
