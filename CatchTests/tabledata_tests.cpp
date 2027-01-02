@@ -598,3 +598,46 @@ TEST_CASE("MarkdownTableRenderer clips partially visible row geometry",
     REQUIRE(image.pixelColor(outsideClip).alpha() == 0);
     REQUIRE(image.pixelColor(outsideTable).alpha() == 0);
 }
+
+
+TEST_CASE("TableData caches pixel column geometry and invalidates it",
+          "[MarkdownTable][TableData]")
+{
+    QTextDocument document;
+    document.setPlainText(
+        "| x | y |\n| --- | --- |\n| long | z |");
+
+    TableData table(TableData::Header);
+    table.setColumnCount(2);
+    table.setTableRange(0, 2);
+
+    REQUIRE(table.ensureColumnLayout(&document));
+    const QVector<qreal> initialWidths = table.getColumnPixelWidths();
+    const QVector<qreal> initialPositions = table.getColumnXPositions();
+    REQUIRE(initialWidths.size() == 2);
+    REQUIRE(initialPositions.size() == 3);
+    REQUIRE(initialPositions.at(0) == 0.0);
+    REQUIRE(initialPositions.at(1) == initialWidths.at(0));
+    REQUIRE(initialPositions.at(2) ==
+            initialWidths.at(0) + initialWidths.at(1));
+
+    QTextCursor edit(document.findBlockByNumber(2));
+    edit.select(QTextCursor::BlockUnderCursor);
+    edit.insertText("| a much longer first cell | z |");
+
+    // A valid cache is reused until the owning table invalidates it.
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths() == initialWidths);
+
+    table.invalidateColumnLayout();
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths().at(0) > initialWidths.at(0));
+
+    QFont largerFont = document.defaultFont();
+    largerFont.setPointSizeF(largerFont.pointSizeF() + 4.0);
+    document.setDefaultFont(largerFont);
+    const QVector<qreal> beforeFontChange = table.getColumnPixelWidths();
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths().at(0) >=
+            beforeFontChange.at(0));
+}
