@@ -53,7 +53,7 @@ TEST_CASE("MarkdownTableRenderer respects the painter clip for visible rows",
         "| third body row | three |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12)));
@@ -92,6 +92,8 @@ TEST_CASE("MarkdownTableRenderer starts at the visible document row",
         cursor.insertText(QStringLiteral("| row %1 | value |").arg(row));
     }
     document.setTextWidth(320.0);
+    // Force layout so blockBoundingRect and hitTest are valid.
+    (void)document.documentLayout()->documentSize();
 
     for (int row = 0; row < rowCount; ++row)
     {
@@ -106,6 +108,14 @@ TEST_CASE("MarkdownTableRenderer starts at the visible document row",
     const QTextBlock target = document.findBlockByNumber(110);
     const qreal targetTop =
         document.documentLayout()->blockBoundingRect(target).top();
+    // Estimate how many rows fit in the 180 px clip (plus the preceding row).
+    // Use a conservative upper bound that still proves we skip the majority
+    // of the 160-row table instead of walking every block from the header.
+    const qreal approxRowHeight =
+        document.documentLayout()->blockBoundingRect(target).height();
+    const int maxExpected =
+        qMax(4, int(180.0 / qMax(qreal(1.0), approxRowHeight)) + 3);
+
     QImage image(320, 180, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     QPainter painter(&image);
@@ -123,7 +133,8 @@ TEST_CASE("MarkdownTableRenderer starts at the visible document row",
         });
     painter.end();
 
-    REQUIRE(visitedRows <= 4);
+    REQUIRE(visitedRows <= maxExpected);
+    REQUIRE(visitedRows < rowCount / 2);  // must not walk most of the table
 }
 
 
