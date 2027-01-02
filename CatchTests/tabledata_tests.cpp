@@ -298,8 +298,8 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 {
 	MkTextDocument document;
 	document.setPlainText(QStringLiteral(
-	    "| Name | Value |\\n"
-	    "| --- | --- |\\n"
+	    "| Name | Value |\n"
+	    "| --- | --- |\n"
 	    "| tea | 42 |"));
 
 	MkEdit editor;
@@ -346,8 +346,8 @@ TEST_CASE("MkTextDocument appends a body row to a validated table",
 {
 	MkTextDocument document;
 	document.setPlainText(QStringLiteral(
-	    "| Name | Value |\\n"
-	    "| :--- | ---: |\\n"
+	    "| Name | Value |\n"
+	    "| :--- | ---: |\n"
 	    "| tea | 42 |"));
 
 	int insertedBlock = -1;
