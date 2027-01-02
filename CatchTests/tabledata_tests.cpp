@@ -308,28 +308,26 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	const auto* headerData =
 	    dynamic_cast<const TableData*>(header.userData());
 	REQUIRE(headerData);
-	REQUIRE(headerData->getSourceCellRanges().size() == 2);
+	const QVector<QPair<int, int>> headerRanges =
+	    headerData->getSourceCellRanges();
+	REQUIRE(headerRanges.size() == 2);
 
 	QTextCursor cursor(&document);
-	cursor.setPosition(header.position() +
-	                   headerData->getSourceCellRanges().at(0).first);
+	cursor.setPosition(header.position() + headerRanges.at(0).first);
 	editor.setTextCursor(cursor);
 
 	QKeyEvent nextCell(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextCell);
 	REQUIRE(editor.textCursor().blockNumber() == 0);
-	REQUIRE(editor.textCursor().positionInBlock() ==
-	        headerData->getSourceCellRanges().at(1).first);
+	REQUIRE(editor.textCursor().positionInBlock() == headerRanges.at(1).first);
 
 	QKeyEvent previousCell(QEvent::KeyPress, Qt::Key_Tab, Qt::ShiftModifier);
 	editor.keyPressEvent(&previousCell);
 	REQUIRE(editor.textCursor().blockNumber() == 0);
-	REQUIRE(editor.textCursor().positionInBlock() ==
-	        headerData->getSourceCellRanges().at(0).first);
+	REQUIRE(editor.textCursor().positionInBlock() == headerRanges.at(0).first);
 
 	cursor = editor.textCursor();
-	cursor.setPosition(header.position() +
-	                   headerData->getSourceCellRanges().at(1).first);
+	cursor.setPosition(header.position() + headerRanges.at(1).first);
 	editor.setTextCursor(cursor);
 	QKeyEvent nextRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextRow);
