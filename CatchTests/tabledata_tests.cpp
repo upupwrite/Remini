@@ -318,9 +318,6 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	QTextCursor cursor(&document);
 	cursor.setPosition(header.position() + headerRanges.at(0).first);
 	editor.setTextCursor(cursor);
-	// Exercise the same cursor-position synchronization path used by the
-	// live editor so both editor and document selection state are current.
-	editor.cursorPositionChangedHandle();
 
 	QKeyEvent nextCell(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextCell);
@@ -335,7 +332,6 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	cursor = editor.textCursor();
 	cursor.setPosition(header.position() + headerRanges.at(1).first);
 	editor.setTextCursor(cursor);
-	editor.cursorPositionChangedHandle();
 	QKeyEvent nextRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&nextRow);
 	REQUIRE(editor.textCursor().blockNumber() == 2);
@@ -401,13 +397,10 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 
 	QTextCursor cursor(&document);
 	cursor.setPosition(lastRow.position() + ranges.last().second);
-	cursor.insertText(QStringLiteral(" updated"));
 	editor.setTextCursor(cursor);
-	editor.cursorPositionChangedHandle();
-	// A real editor key event persists the active block before a structural
-	// table edit. Reproduce that step instead of bypassing the raw-source
-	// synchronization path with a direct QTextCursor mutation.
-	document.saveSingleRawBlockHandler(2);
+	QKeyEvent typeCellText(QEvent::KeyPress, Qt::Key_U, Qt::NoModifier,
+	                       QStringLiteral(" updated"));
+	editor.keyPressEvent(&typeCellText);
 	const QString expectedSourceBeforeAppend = document.rawText();
 	QKeyEvent appendRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&appendRow);
