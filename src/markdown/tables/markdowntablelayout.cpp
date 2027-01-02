@@ -71,19 +71,42 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
     if (rows.isEmpty())
         return false;
 
-    // Fit preferred widths into the viewport proportionally. Minimum widths
-    // remain hard constraints; a very narrow viewport therefore overflows
-    // horizontally instead of making cells unusably small.
+    // Shrink only the space above each column's minimum width. Scaling the
+    // complete width and clamping afterwards can exceed the viewport when one
+    // wide column forces several narrow columns below their minimum.
     qreal preferredTotal = 0.0;
+    qreal minimumTotal = 0.0;
     for (qreal width : widths)
+    {
         preferredTotal += width;
-    if (!isFiniteNonNegative(preferredTotal))
+        minimumTotal += options.minimumColumnWidth;
+    }
+    if (!isFiniteNonNegative(preferredTotal) ||
+        !isFiniteNonNegative(minimumTotal))
         return false;
+
     if (options.viewportWidth > 0.0 && preferredTotal > options.viewportWidth)
     {
-        const qreal scale = options.viewportWidth / preferredTotal;
-        for (qreal& width : widths)
-            width = qMax(options.minimumColumnWidth, width * scale);
+        if (minimumTotal >= options.viewportWidth)
+        {
+            widths.fill(options.minimumColumnWidth);
+        }
+        else
+        {
+            const qreal availableExtra = options.viewportWidth - minimumTotal;
+            const qreal preferredExtra = preferredTotal - minimumTotal;
+            if (!isFiniteNonNegative(availableExtra) ||
+                !isFiniteNonNegative(preferredExtra) || preferredExtra <= 0.0)
+                return false;
+
+            const qreal scale = availableExtra / preferredExtra;
+            for (qreal& width : widths)
+            {
+                const qreal extra = qMax<qreal>(
+                    0.0, width - options.minimumColumnWidth);
+                width = options.minimumColumnWidth + extra * scale;
+            }
+        }
     }
 
     for (int column = 0; column < widths.size(); ++column)
