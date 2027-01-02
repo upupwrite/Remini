@@ -380,6 +380,7 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 	    "| --- | --- |\n"
 	    "| tea | 42 |"));
 
+	const QString originalSource = document.rawText();
 	MkEdit editor;
 	editor.setDocument(&document);
 	const QTextBlock lastRow = document.findBlockByNumber(2);
@@ -406,6 +407,16 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 	REQUIRE(insertedData->getRowKind() == TableData::Body);
 	REQUIRE(editor.textCursor().positionInBlock() ==
 	        insertedData->getSourceCellRanges().first().first);
+
+	QKeyEvent undo(QEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
+	editor.keyPressEvent(&undo);
+	REQUIRE(document.rawText() == originalSource);
+	REQUIRE(document.blockCount() == 3);
+
+	QKeyEvent redo(QEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
+	editor.keyPressEvent(&redo);
+	REQUIRE(document.rawText().endsWith(QStringLiteral("|  |  |")));
+	REQUIRE(document.blockCount() == 4);
 }
 
 #endif  // REMINI_HAS_MD4C
