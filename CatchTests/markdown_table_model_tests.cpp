@@ -394,3 +394,22 @@ TEST_CASE("MarkdownTableLayout distributes viewport width without violating mini
         REQUIRE(layout.cellRect(0, column).width() >=
                 options.minimumColumnWidth);
 }
+
+
+TEST_CASE("Table source mapping rejects inconsistent rows and invalid delimiters",
+          "[MarkdownTable][Model]")
+{
+    const TableSourceTable inconsistent = TableSourceMapper::mapTable(
+        "| a | b |\n| --- | --- |\n| only one cell |");
+    REQUIRE_FALSE(inconsistent.valid);
+
+    const TableSourceTable shortDelimiter = TableSourceMapper::mapTable(
+        "| a | b |\n| - | --- |\n| 1 | 2 |");
+    REQUIRE_FALSE(shortDelimiter.valid);
+
+    const TableSourceTable valid = TableSourceMapper::mapTable(
+        "| a | b |\n| :--- | ---: |\n| 1 | 2 |");
+    REQUIRE(valid.valid);
+    REQUIRE(valid.columnCount == 2);
+    REQUIRE(valid.alignments.size() == 2);
+}

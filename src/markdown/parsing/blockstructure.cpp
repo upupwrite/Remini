@@ -27,13 +27,23 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	const QStringList headerCells = MarkdownParser::tableCells(header.text());
 	const QStringList delimiterCells =
 	    MarkdownParser::tableCells(delimiter.text());
-	if (headerCells.isEmpty() || headerCells.size() != delimiterCells.size())
+	const QVector<Qt::Alignment> alignments =
+	    MarkdownParser::tableAlignments(delimiter.text());
+
+	// Keep malformed structures out of the renderer. Q_ASSERT documents the
+	// parser invariant in debug builds; the explicit branch remains the
+	// release-build safety boundary.
+	const bool validHeaderAndDelimiter =
+	    !headerCells.isEmpty() &&
+	    headerCells.size() == delimiterCells.size() &&
+	    alignments.size() == headerCells.size();
+	if (!validHeaderAndDelimiter)
 		return false;
 
 	structure.kind = BlockStructure::Kind::Table;
 	structure.firstBlock = header.blockNumber();
 	structure.columnCount = headerCells.size();
-	structure.alignments = MarkdownParser::tableAlignments(delimiter.text());
+	structure.alignments = alignments;
 	structure.columnWidths = QVector<int>(structure.columnCount, 0);
 
 	auto trackWidths = [&structure](const QStringList& cells)
@@ -46,24 +56,42 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	trackWidths(headerCells);
 
 	int lastBlock = delimiter.blockNumber();
+	bool allRowsConsistent = true;
 	for (QTextBlock row = delimiter.next(); row.isValid(); row = row.next())
 	{
 		if (!MarkdownParser::isTableRow(row.text()))
 			break;
+
+		const QStringList cells = MarkdownParser::tableCells(row.text());
 		lastBlock = row.blockNumber();
-		trackWidths(MarkdownParser::tableCells(row.text()));
+		if (cells.size() != structure.columnCount)
+		{
+			// Keep malformed source on the native editor path. Its complete
+			// structure is retained for safe fallback rendering, but it must
+			// never be accepted by the MD4C table mapper.
+			allRowsConsistent = false;
+			continue;
+		}
+		trackWidths(cells);
 	}
 
 	structure.lastBlock = lastBlock;
 
-	QStringList rawRows;
-	for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
-	     ++rowBlock)
+	if (allRowsConsistent)
 	{
-		rawRows.append(document.findBlockByNumber(rowBlock).text());
+		QStringList rawRows;
+		for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
+		     ++rowBlock)
+		{
+			rawRows.append(document.findBlockByNumber(rowBlock).text());
+		}
+		structure.md4cValidated = Md4cMarkdownParserBackend::validateTable(
+		    rawRows.join(QLatin1Char('\n')), &structure.sourceTable);
 	}
-	structure.md4cValidated = Md4cMarkdownParserBackend::validateTable(
-	    rawRows.join(QLatin1Char('\n')), &structure.sourceTable);
+
+	Q_ASSERT(structure.columnCount > 0);
+	Q_ASSERT(structure.alignments.size() == structure.columnCount);
+	Q_ASSERT(structure.columnWidths.size() == structure.columnCount);
 
 	return true;
 }

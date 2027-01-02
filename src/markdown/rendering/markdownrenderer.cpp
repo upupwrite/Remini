@@ -469,8 +469,19 @@ void MarkdownRenderer::applyTableRowFormat(QTextDocument* document,
 	const QVector<qreal>& stops = table->getTabStops();
 	QList<QTextOption::Tab> tabs;
 	tabs.reserve(stops.size());
-	for (const qreal stop : stops)
-		tabs.append(QTextOption::Tab(stop, QTextOption::LeftTab));
+	for (int index = 0; index < stops.size(); ++index)
+	{
+		QTextOption::TabType type = QTextOption::LeftTab;
+		if (index < table->getColumnCount())
+		{
+			const Qt::Alignment alignment = table->getAlignment(index);
+			if (alignment.testFlag(Qt::AlignRight))
+				type = QTextOption::RightTab;
+			else if (alignment.testFlag(Qt::AlignHCenter))
+				type = QTextOption::CenterTab;
+		}
+		tabs.append(QTextOption::Tab(stops.at(index), type));
+	}
 	blockFormat.setTabPositions(tabs);
 
 	blockFormat.setLeftMargin(0);

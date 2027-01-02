@@ -15,8 +15,10 @@ void MarkdownTableRenderer::paintGrid(
 	if (!painter || !document || !table || !isRowRendered)
 		return;
 
-	const QVector<qreal>& stops = table->getTabStops();
-	if (stops.isEmpty())
+	if (!table->ensureColumnLayout(document))
+		return;
+	const QVector<qreal>& columnPositions = table->getColumnXPositions();
+	if (columnPositions.size() < 2)
 		return;
 
 	const QTextBlock first =
@@ -34,7 +36,8 @@ void MarkdownTableRenderer::paintGrid(
 	// be null until the block has been fully laid out.
 	const QRectF firstRect = layout->blockBoundingRect(first);
 	const qreal left = firstRect.left();
-	const qreal right = left + tableWidth;
+	Q_UNUSED(tableWidth);
+	const qreal right = left + columnPositions.constLast();
 
 	// Start near the first visible table row instead of walking every block
 	// from the table header when a large table is scrolled far down.
@@ -94,9 +97,9 @@ void MarkdownTableRenderer::paintGrid(
 		painter->drawLine(QPointF(left, top), QPointF(right, top));
 		painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
 
-		for (const qreal stop : stops)
+		for (const qreal columnPosition : columnPositions)
 		{
-			const qreal x = left + stop;
+			const qreal x = left + columnPosition;
 			painter->drawLine(QPointF(x, top), QPointF(x, bottom));
 		}
 	}

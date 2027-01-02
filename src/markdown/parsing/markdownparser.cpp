@@ -603,6 +603,7 @@ QStringList splitRow(const QString& text)
 	QString current;
 	const int n = text.size();
 
+	const EscapeMap escaped = buildEscapeMap(text);
 	for (int i = 0; i < n; ++i)
 	{
 		const QChar c = text.at(i);
@@ -613,6 +614,47 @@ QStringList splitRow(const QString& text)
 			++i;
 			continue;
 		}
+
+		// A pipe inside a matched inline-code span is cell content, not a
+		// table separator. Match the complete backtick run so spans using
+		// multiple backticks retain the same source offsets.
+		if (c == QLatin1Char('`') && !isMarkdownEscaped(escaped, i))
+		{
+			int runLength = 1;
+			while (i + runLength < n &&
+			       text.at(i + runLength) == QLatin1Char('`'))
+				++runLength;
+
+			int closeStart = -1;
+			for (int candidate = i + runLength; candidate < n;)
+			{
+				if (text.at(candidate) != QLatin1Char('`') ||
+				    isMarkdownEscaped(escaped, candidate))
+				{
+					++candidate;
+					continue;
+				}
+				int closeLength = 1;
+				while (candidate + closeLength < n &&
+				       text.at(candidate + closeLength) == QLatin1Char('`'))
+					++closeLength;
+				if (closeLength == runLength)
+				{
+					closeStart = candidate;
+					break;
+				}
+				candidate += closeLength;
+			}
+
+			if (closeStart >= 0)
+			{
+				const int end = closeStart + runLength;
+				current.append(text.mid(i, end - i));
+				i = end - 1;
+				continue;
+			}
+		}
+
 		if (c == QLatin1Char('|'))
 		{
 			cells.append(current);
@@ -653,7 +695,7 @@ bool isDelimiterCell(const QString& cell)
 	if (i < trimmed.size() && trimmed.at(i) == QLatin1Char(':'))
 		++i;
 
-	return dashes >= 1 && i == trimmed.size();
+	return dashes >= 3 && i == trimmed.size();
 }
 
 }  // namespace
@@ -679,17 +721,15 @@ bool MarkdownParser::isTableDelimiterRow(const QString& text)
 bool MarkdownParser::isTableRow(const QString& text)
 {
 	const QString trimmed = text.trimmed();
-	const EscapeMap escaped = buildEscapeMap(trimmed);
 	if (trimmed.isEmpty())
 		return false;
 
-	// A pipe must appear outside an escaped position.
-	for (int i = 0; i < trimmed.size(); ++i)
-	{
-		if (trimmed.at(i) == QLatin1Char('|') && !isMarkdownEscaped(escaped, i))
-			return true;
-	}
-	return false;
+	// splitRow ignores escaped pipes and pipes inside matched inline-code
+	// spans. Outer pipes are optional, so retain the single-column case where
+	// the only structural pipe is at either edge.
+	const QStringList cells = splitRow(trimmed);
+	return cells.size() > 1 || trimmed.startsWith(QLatin1Char('|')) ||
+	       trimmed.endsWith(QLatin1Char('|'));
 }
 
 QStringList MarkdownParser::tableCells(const QString& text)

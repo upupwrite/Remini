@@ -4,6 +4,8 @@
 #include <QKeyEvent>
 #include <QImage>
 #include <QPainter>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QtGlobal>
 
 #include "markdown/tables/markdowntablelayout.h"
@@ -156,6 +158,7 @@ TEST_CASE("MarkdownTableRenderer starts at the visible document row",
         QTextBlock block = document.findBlockByNumber(row);
         auto* data = new TableData(row == 0 ? TableData::Header
                                             : TableData::Body);
+        data->setColumnCount(2);
         data->setTableRange(0, rowCount - 1);
         data->setTabStops({100.0, 200.0});
         block.setUserData(data);
@@ -598,3 +601,88 @@ TEST_CASE("MarkdownTableRenderer clips partially visible row geometry",
     REQUIRE(image.pixelColor(outsideClip).alpha() == 0);
     REQUIRE(image.pixelColor(outsideTable).alpha() == 0);
 }
+
+
+TEST_CASE("TableData caches pixel column geometry and invalidates it",
+          "[MarkdownTable][TableData]")
+{
+    QTextDocument document;
+    document.setPlainText(
+        "| x | y | z |\n| --- | --- | --- |\n| long | z | right |");
+
+    TableData table(TableData::Header);
+    table.setColumnCount(3);
+    table.setTableRange(0, 2);
+
+    REQUIRE(table.ensureColumnLayout(&document));
+    const QVector<qreal> initialWidths = table.getColumnPixelWidths();
+    const QVector<qreal> initialPositions = table.getColumnXPositions();
+    REQUIRE(initialWidths.size() == 3);
+    REQUIRE(initialPositions.size() == 4);
+    REQUIRE(initialPositions.at(0) == 0.0);
+    REQUIRE(initialPositions.at(1) == initialWidths.at(0));
+    REQUIRE(initialPositions.at(2) ==
+            initialWidths.at(0) + initialWidths.at(1));
+    REQUIRE(initialPositions.at(3) ==
+            initialWidths.at(0) + initialWidths.at(1) + initialWidths.at(2));
+
+    table.setAlignments(
+        {Qt::AlignLeft, Qt::AlignHCenter, Qt::AlignRight});
+    const QVector<qreal> alignedStops = table.getAlignedTabStops();
+    REQUIRE(alignedStops.size() == 4);
+    REQUIRE(alignedStops.at(0) == 8.0);
+    REQUIRE(alignedStops.at(1) ==
+            (initialPositions.at(1) + initialPositions.at(2)) / 2.0);
+    REQUIRE(alignedStops.at(2) == initialPositions.at(3) - 8.0);
+    REQUIRE(alignedStops.at(3) == initialPositions.at(3) + 8.0);
+
+    QTextCursor edit(document.findBlockByNumber(2));
+    edit.movePosition(QTextCursor::StartOfBlock);
+    edit.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+    edit.insertText("| a much longer first cell | z | right |");
+
+    // A valid cache is reused until the owning table invalidates it.
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths() == initialWidths);
+
+    table.invalidateColumnLayout();
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths().at(0) > initialWidths.at(0));
+
+    // Changing the column count invalidates the snapshot and rejects rows
+    // whose cell count no longer matches the declared table structure.
+    table.setColumnCount(4);
+    REQUIRE_FALSE(table.ensureColumnLayout(&document));
+    table.setColumnCount(3);
+    REQUIRE(table.ensureColumnLayout(&document));
+
+    QFont largerFont = document.defaultFont();
+    largerFont.setPointSizeF(largerFont.pointSizeF() + 4.0);
+    document.setDefaultFont(largerFont);
+    const QVector<qreal> beforeFontChange = table.getColumnPixelWidths();
+    REQUIRE(table.ensureColumnLayout(&document));
+    REQUIRE(table.getColumnPixelWidths().at(0) >=
+            beforeFontChange.at(0));
+}
+
+
+#ifdef NDEBUG
+TEST_CASE("MkTextDocument keeps malformed tables on the native path in release",
+          "[MarkdownTable][Validation]")
+{
+    MkTextDocument inconsistentRows;
+    inconsistentRows.setPlainText(
+        "| first | second |\n| --- | --- |\n| only one cell |");
+    const auto* malformed =
+        dynamic_cast<const TableData*>(inconsistentRows.begin().userData());
+    REQUIRE(malformed);
+    REQUIRE(malformed->getColumnCount() == 2);
+    REQUIRE(malformed->getSourceCellRanges().isEmpty());
+
+    MkTextDocument invalidDelimiter;
+    invalidDelimiter.setPlainText(
+        "| first | second |\n| - | --- |\n| one | two |");
+    REQUIRE(dynamic_cast<TableData*>(invalidDelimiter.begin().userData()) ==
+            nullptr);
+}
+#endif

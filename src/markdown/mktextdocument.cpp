@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QTextBlockFormat>
 #include <QTextImageFormat>
+#include <QTextOption>
 
 #include <utility>
 
@@ -392,6 +393,17 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 	// re-parses; only the inline fragments and the mask are rebuilt.
 	if (auto* table = dynamic_cast<TableData*>(data))
 	{
+		// A cell edit can change the widest value in any column. Invalidate
+		// the shared table snapshot, not just the row being reparsed.
+		for (int rowNumber = table->getTableStartBlock();
+		     rowNumber <= table->getTableEndBlock(); ++rowNumber)
+		{
+			QTextBlock rowBlock = findBlockByNumber(rowNumber);
+			if (auto* rowData =
+			        dynamic_cast<TableData*>(rowBlock.userData()))
+				rowData->invalidateColumnLayout();
+		}
+
 		TableData* fresh = table->cloneLayout();
 		refreshTableSourceRanges(fresh, block.text());
 		const int textLength = block.text().size();
@@ -403,6 +415,49 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		else
 			parser.parseBlock(block.text(), fresh, true, false,
 			                   &fresh->getSourceCellRanges());
+
+		// Rebuild shared geometry after the edited source row has been parsed,
+		// then refresh every row's QTextLayout tabs. The grid reads the same
+		// cached x positions, so cell text and borders cannot drift apart.
+		QTextBlock headerBlock =
+		    findBlockByNumber(fresh->getTableStartBlock());
+		auto* layoutOwner =
+		    dynamic_cast<TableData*>(headerBlock.userData());
+		if (layoutOwner && layoutOwner->ensureColumnLayout(this))
+		{
+			const QVector<qreal> stops = layoutOwner->getAlignedTabStops();
+			for (int rowNumber = fresh->getTableStartBlock();
+			     rowNumber <= fresh->getTableEndBlock(); ++rowNumber)
+			{
+				QTextBlock rowBlock = findBlockByNumber(rowNumber);
+				auto* rowData =
+				    dynamic_cast<TableData*>(rowBlock.userData());
+				if (!rowBlock.isValid() || !rowData)
+					continue;
+
+				rowData->setTabStops(stops);
+				QList<QTextOption::Tab> tabs;
+				tabs.reserve(stops.size());
+				for (int index = 0; index < stops.size(); ++index)
+				{
+					QTextOption::TabType type = QTextOption::LeftTab;
+					if (index < rowData->getColumnCount())
+					{
+						const Qt::Alignment alignment =
+						    rowData->getAlignment(index);
+						if (alignment.testFlag(Qt::AlignRight))
+							type = QTextOption::RightTab;
+						else if (alignment.testFlag(Qt::AlignHCenter))
+							type = QTextOption::CenterTab;
+					}
+					tabs.append(QTextOption::Tab(stops.at(index), type));
+				}
+				QTextBlockFormat rowFormat = rowBlock.blockFormat();
+				rowFormat.setTabPositions(tabs);
+				QTextCursor rowCursor(rowBlock);
+				rowCursor.setBlockFormat(rowFormat);
+			}
+		}
 	}
 	else
 	{
@@ -492,8 +547,22 @@ void MkTextDocument::identifyUserData()
 			table->setColumnCount(structure->columnCount);
 			table->setAlignments(structure->alignments);
 			table->setColumnWidths(structure->columnWidths);
-			table->setTabStops(tableTabStops(structure->columnWidths));
 			table->setTableRange(structure->firstBlock, structure->lastBlock);
+
+			// Only the header owns the lazy pixel-layout cache. Every row reuses
+			// its prefix positions for QTextLayout without remeasuring the table.
+			TableData* layoutOwner = table;
+			if (kind != TableData::Header)
+			{
+				const QTextBlock headerBlock =
+				    findBlockByNumber(structure->firstBlock);
+				layoutOwner =
+				    dynamic_cast<TableData*>(headerBlock.userData());
+			}
+			if (layoutOwner && layoutOwner->ensureColumnLayout(this))
+				table->setTabStops(layoutOwner->getAlignedTabStops());
+			else
+				table->setTabStops(tableTabStops(structure->columnWidths));
 
 			// MD4C validation is all-or-nothing. Keep row-local QString ranges
 			// only when the complete table was validated; native parsing remains
@@ -1067,12 +1136,12 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
 				if (!imagesCollapsed)
 					MarkdownRenderer::insertImages(this, block, formatData);
 
-				// Need a new way to render table(with widget)
-				// if (auto *table = dynamic_cast<TableData *>(formatData))
-				// {
-				//     MarkdownRenderer::applyTableRowFormat(
-				//         this, block, table, formatCollection);
-				// }
+				// Keep tables as ordinary QTextDocument text. The source pipes
+				// have become one-to-one tab replacements, so the block's cached
+				// pixel stops and per-column tab alignment control the cell layout.
+				if (auto* table = dynamic_cast<TableData*>(formatData))
+					MarkdownRenderer::applyTableRowFormat(
+					    this, block, table, formatCollection);
 
 				MarkdownRenderer::applyCheckBoxLinkEffect(
 				    formatData, block, checkMarkPositions, linkPositions);
