@@ -211,6 +211,13 @@ int MarkdownTableLayout::columnCount() const
     return valid_ ? columnCount_ : 0;
 }
 
+int MarkdownTableLayout::modelRowAt(int layoutRow) const
+{
+    return valid_ && layoutRow >= 0 && layoutRow < rowIndices_.size()
+               ? rowIndices_.at(layoutRow)
+               : -1;
+}
+
 QRectF MarkdownTableLayout::rowRect(int modelRow) const
 {
     if (!valid_ || width_ <= 0.0)
