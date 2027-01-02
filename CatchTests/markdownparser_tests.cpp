@@ -150,4 +150,6 @@ TEST_CASE("MarkdownParser validates table delimiter alignment markers",
 	    QStringLiteral("| :--x | --- |")));
 	REQUIRE_FALSE(MarkdownParser::isTableDelimiterRow(
 	    QStringLiteral("| : | --- |")));
+	REQUIRE_FALSE(MarkdownParser::isTableDelimiterRow(
+	    QStringLiteral("| - | --- |")));
 }
