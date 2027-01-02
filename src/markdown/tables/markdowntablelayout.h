@@ -42,6 +42,8 @@ public:
     int rowCount() const;
     int columnCount() const;
     int modelRowAt(int layoutRow) const;
+    // Returns the visual row containing y, or -1 when y is outside the table.
+    int layoutRowAt(qreal y) const;
     QRectF rowRect(int modelRow) const;
     QRectF cellRect(int modelRow, int column) const;
     bool hitTest(const QPointF& point, CellPosition* position) const;
