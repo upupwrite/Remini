@@ -333,8 +333,8 @@ TEST_CASE("MarkdownTableLayout wraps unbroken tokens instead of overflowing cell
     options.wrapText = false;
     MarkdownTableLayout unwrapped;
     REQUIRE(unwrapped.rebuild(model, QFont("Sans Serif", 12), options));
-    REQUIRE(wrapped.cellRect(0, 0).height() >
-            unwrapped.cellRect(0, 0).height());
+    REQUIRE(wrapped.cellRect(2, 0).height() >
+            unwrapped.cellRect(2, 0).height());
 }
 
 TEST_CASE("MarkdownTableLayout distributes viewport width without violating minimums",
