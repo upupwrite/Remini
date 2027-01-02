@@ -79,6 +79,54 @@ TEST_CASE("MarkdownTableRenderer respects the painter clip for visible rows",
 }
 
 
+TEST_CASE("MarkdownTableRenderer starts at the visible document row",
+          "[MarkdownTable][Renderer]")
+{
+    constexpr int rowCount = 160;
+    QTextDocument document;
+    QTextCursor cursor(&document);
+    for (int row = 0; row < rowCount; ++row)
+    {
+        if (row > 0)
+            cursor.insertBlock();
+        cursor.insertText(QStringLiteral("| row %1 | value |").arg(row));
+    }
+    document.setTextWidth(320.0);
+
+    for (int row = 0; row < rowCount; ++row)
+    {
+        QTextBlock block = document.findBlockByNumber(row);
+        auto* data = new TableData(row == 0 ? TableData::Header
+                                            : TableData::Body);
+        data->setTableRange(0, rowCount - 1);
+        data->setTabStops({100.0, 200.0});
+        block.setUserData(data);
+    }
+
+    const QTextBlock target = document.findBlockByNumber(110);
+    const qreal targetTop =
+        document.documentLayout()->blockBoundingRect(target).top();
+    QImage image(320, 180, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.setClipRect(QRect(0, 0, 320, 180));
+
+    int visitedRows = 0;
+    const QBrush hoverBrush(QColor(255, 0, 0, 255));
+    MarkdownTableRenderer::paintGrid(
+        &painter, &document, dynamic_cast<TableData*>(
+            document.findBlockByNumber(0).userData()),
+        int(targetTop), 110, 300.0, QPen(Qt::black), hoverBrush,
+        [&visitedRows](const QTextBlock&) {
+            ++visitedRows;
+            return true;
+        });
+    painter.end();
+
+    REQUIRE(visitedRows <= 4);
+}
+
+
 #ifdef REMINI_HAS_MD4C
 
 TEST_CASE("Validated table cell source ranges are attached to each row",
