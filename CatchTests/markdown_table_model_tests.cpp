@@ -253,3 +253,59 @@ TEST_CASE("MarkdownTableLayout rejects non-finite padding transactionally",
     REQUIRE(layout.width() == previousWidth);
     REQUIRE(layout.height() == previousHeight);
 }
+
+
+TEST_CASE("MarkdownTableLayout wraps long cell text within viewport constraints",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| item | description |",
+        "| --- | --- |",
+        "| tea | A long description with several words that should wrap onto multiple lines |",
+        "| coffee | short |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout::Options options;
+    options.horizontalPadding = 6.0;
+    options.verticalPadding = 3.0;
+    options.viewportWidth = 220.0;
+    options.minimumColumnWidth = 48.0;
+    options.maximumColumnWidth = 180.0;
+    options.wrapText = true;
+
+    MarkdownTableLayout wrapped;
+    REQUIRE(wrapped.rebuild(model, QFont("Sans Serif", 12), options));
+    REQUIRE(wrapped.width() <= 220.0);
+    REQUIRE(wrapped.cellRect(2, 1).height() >
+            wrapped.cellRect(3, 1).height());
+
+    options.wrapText = false;
+    MarkdownTableLayout unwrapped;
+    REQUIRE(unwrapped.rebuild(model, QFont("Sans Serif", 12), options));
+    REQUIRE(unwrapped.cellRect(2, 1).height() ==
+            unwrapped.cellRect(3, 1).height());
+}
+
+TEST_CASE("MarkdownTableLayout preserves minimum widths when viewport is narrow",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| left | right |",
+        "| --- | --- |",
+        "| a | b |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout::Options options;
+    options.viewportWidth = 40.0;
+    options.minimumColumnWidth = 36.0;
+    options.maximumColumnWidth = 100.0;
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont(), options));
+    REQUIRE(layout.width() >= 72.0);
+    REQUIRE(layout.cellRect(0, 1).left() >= 36.0);
+}
