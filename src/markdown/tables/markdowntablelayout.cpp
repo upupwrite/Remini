@@ -201,6 +201,26 @@ qreal MarkdownTableLayout::width() const { return valid_ ? width_ : 0.0; }
 
 qreal MarkdownTableLayout::height() const { return valid_ ? height_ : 0.0; }
 
+int MarkdownTableLayout::rowCount() const
+{
+    return valid_ ? rowIndices_.size() : 0;
+}
+
+QRectF MarkdownTableLayout::rowRect(int modelRow) const
+{
+    if (!valid_ || width_ <= 0.0)
+        return QRectF();
+
+    const auto row = std::lower_bound(rowIndices_.cbegin(), rowIndices_.cend(),
+                                     modelRow);
+    if (row == rowIndices_.cend() || *row != modelRow)
+        return QRectF();
+
+    const int layoutRow = static_cast<int>(row - rowIndices_.cbegin());
+    return QRectF(0.0, rowTops_.at(layoutRow), width_,
+                  rowHeights_.at(layoutRow));
+}
+
 QRectF MarkdownTableLayout::cellRect(int modelRow, int column) const
 {
     if (!valid_ || column < 0 || column >= columnCount_)
