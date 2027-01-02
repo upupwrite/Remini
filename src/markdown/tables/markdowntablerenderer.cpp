@@ -3,6 +3,8 @@
 #include <QAbstractTextDocumentLayout>
 #include <QPainter>
 
+#include <limits>
+
 #include "tabledata.h"
 
 void MarkdownTableRenderer::paintGrid(
@@ -78,48 +80,53 @@ void MarkdownTableRenderer::paintLayout(
         layout.columnCount() <= 0)
         return;
 
+    // Restrict work to rows intersecting the painter's current clip.
+    const QRectF clip = painter->clipBoundingRect();
+    const qreal localTop = qMax<qreal>(0.0, clip.top() - origin.y());
+    const qreal localBottom =
+        qMin(layout.height(), clip.bottom() - origin.y());
+    if (localBottom <= localTop)
+        return;
+
+    const int firstLayoutRow = layout.layoutRowAt(localTop);
+    const int lastLayoutRow =
+        layout.layoutRowAt(qMax(localTop, localBottom -
+                                           std::numeric_limits<qreal>::epsilon()));
+    if (firstLayoutRow < 0 || lastLayoutRow < firstLayoutRow)
+        return;
+
     painter->save();
     painter->setPen(gridPen);
 
-    int firstVisibleRow = -1;
-    int lastVisibleRow = -1;
-    for (int layoutRow = 0; layoutRow < layout.rowCount(); ++layoutRow)
+    const int firstModelRow = layout.modelRowAt(firstLayoutRow);
+    const int lastModelRow = layout.modelRowAt(lastLayoutRow);
+    const QRectF firstRow = layout.rowRect(firstModelRow);
+    const QRectF lastRow = layout.rowRect(lastModelRow);
+    const qreal top = origin.y() + firstRow.top();
+    const qreal bottom = origin.y() + lastRow.bottom();
+
+    for (int layoutRow = firstLayoutRow; layoutRow <= lastLayoutRow;
+         ++layoutRow)
     {
         const int modelRow = layout.modelRowAt(layoutRow);
         const QRectF row = layout.rowRect(modelRow);
-        if (row.isNull())
-            continue;
-
-        if (firstVisibleRow < 0)
-            firstVisibleRow = modelRow;
-        lastVisibleRow = modelRow;
-
         const QRectF translated = row.translated(origin);
         if (modelRow == hoveredRow)
             painter->fillRect(translated, hoverBrush);
 
+        // Draw each horizontal boundary once rather than once per adjacent row.
         painter->drawLine(translated.topLeft(), translated.topRight());
-        painter->drawLine(translated.bottomLeft(), translated.bottomRight());
     }
+    painter->drawLine(QPointF(origin.x(), bottom),
+                      QPointF(origin.x() + layout.width(), bottom));
 
-    if (firstVisibleRow >= 0)
+    for (int column = 0; column <= layout.columnCount(); ++column)
     {
-        const QRectF firstRow = layout.rowRect(firstVisibleRow);
-        const QRectF lastRow = layout.rowRect(lastVisibleRow);
-        const qreal top = origin.y() + firstRow.top();
-        const qreal bottom = origin.y() + lastRow.bottom();
-
-        for (int column = 0; column <= layout.columnCount(); ++column)
-        {
-            qreal x = 0.0;
-            if (column == layout.columnCount())
-                x = layout.width();
-            else
-                x = layout.cellRect(firstVisibleRow, column).left();
-
-            x += origin.x();
-            painter->drawLine(QPointF(x, top), QPointF(x, bottom));
-        }
+        const qreal x = origin.x() +
+            (column == layout.columnCount()
+                 ? layout.width()
+                 : layout.cellRect(firstModelRow, column).left());
+        painter->drawLine(QPointF(x, top), QPointF(x, bottom));
     }
 
     painter->restore();
