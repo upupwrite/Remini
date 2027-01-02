@@ -4,6 +4,8 @@
 #include <QKeyEvent>
 #include <QImage>
 #include <QPainter>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QtGlobal>
 
 #include "markdown/tables/markdowntablelayout.h"
