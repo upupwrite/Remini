@@ -90,8 +90,8 @@ void MarkdownTableRenderer::paintLayout(
 
     const int firstLayoutRow = layout.layoutRowAt(localTop);
     const int lastLayoutRow =
-        layout.layoutRowAt(qMax(localTop, localBottom -
-                                           std::numeric_limits<qreal>::epsilon()));
+        layout.layoutRowAt(qMax(localTop, std::nextafter(localBottom,
+                           -std::numeric_limits<qreal>::infinity())));
     if (firstLayoutRow < 0 || lastLayoutRow < firstLayoutRow)
         return;
 
