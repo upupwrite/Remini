@@ -1,10 +1,13 @@
 #ifndef TABLEDATA_H
 #define TABLEDATA_H
 
+#include <QFont>
 #include <QPair>
 #include <QTextBlockUserData>
 #include <QVector>
 #include <Qt>
+
+class QTextDocument;
 
 #include "parsing/formatdata.h"
 
@@ -61,6 +64,14 @@ public:
 	void setColumnWidths(const QVector<int>& widths);
 	const QVector<int>& getColumnWidths() const;
 
+	// Lazily measures every cell once for the current document font. The
+	// prefix positions are the canonical pixel geometry used by the grid;
+	// tab stops remain a compatibility aid for QTextLayout.
+	bool ensureColumnLayout(const QTextDocument* document) const;
+	const QVector<qreal>& getColumnPixelWidths() const;
+	const QVector<qreal>& getColumnXPositions() const;
+	void invalidateColumnLayout();
+
 	// Exact end-exclusive cell ranges in this row's original QString source.
 	// Empty cells are represented by equal start/end offsets. These ranges are
 	// optional and are populated only after whole-table MD4C validation.
@@ -81,6 +92,10 @@ private:
 	QVector<Qt::Alignment> alignments;
 	QVector<qreal> tabStops;
 	QVector<int> columnWidths;
+	mutable QVector<qreal> columnPixelWidths;
+	mutable QVector<qreal> columnXPositions;
+	mutable QFont cachedLayoutFont;
+	mutable bool columnLayoutValid = false;
 	QVector<QPair<int, int>> sourceCellRanges;
 	int tableStartBlock;
 	int tableEndBlock;
