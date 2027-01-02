@@ -320,7 +320,7 @@ TEST_CASE("MarkdownTableLayout wraps unbroken tokens instead of overflowing cell
         "| ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout::Options options;
     options.minimumColumnWidth = 64.0;
