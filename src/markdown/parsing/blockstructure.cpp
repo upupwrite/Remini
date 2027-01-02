@@ -27,13 +27,24 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	const QStringList headerCells = MarkdownParser::tableCells(header.text());
 	const QStringList delimiterCells =
 	    MarkdownParser::tableCells(delimiter.text());
-	if (headerCells.isEmpty() || headerCells.size() != delimiterCells.size())
+	const QVector<Qt::Alignment> alignments =
+	    MarkdownParser::tableAlignments(delimiter.text());
+
+	// Keep malformed structures out of the renderer. Q_ASSERT documents the
+	// parser invariant in debug builds; the explicit branch remains the
+	// release-build safety boundary.
+	const bool validHeaderAndDelimiter =
+	    !headerCells.isEmpty() &&
+	    headerCells.size() == delimiterCells.size() &&
+	    alignments.size() == headerCells.size();
+	Q_ASSERT(validHeaderAndDelimiter);
+	if (!validHeaderAndDelimiter)
 		return false;
 
 	structure.kind = BlockStructure::Kind::Table;
 	structure.firstBlock = header.blockNumber();
 	structure.columnCount = headerCells.size();
-	structure.alignments = MarkdownParser::tableAlignments(delimiter.text());
+	structure.alignments = alignments;
 	structure.columnWidths = QVector<int>(structure.columnCount, 0);
 
 	auto trackWidths = [&structure](const QStringList& cells)
@@ -50,8 +61,15 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	{
 		if (!MarkdownParser::isTableRow(row.text()))
 			break;
+
+		const QStringList cells = MarkdownParser::tableCells(row.text());
+		const bool validColumnCount = cells.size() == structure.columnCount;
+		Q_ASSERT(validColumnCount);
+		if (!validColumnCount)
+			return false;
+
 		lastBlock = row.blockNumber();
-		trackWidths(MarkdownParser::tableCells(row.text()));
+		trackWidths(cells);
 	}
 
 	structure.lastBlock = lastBlock;
