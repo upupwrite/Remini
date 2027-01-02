@@ -1381,22 +1381,23 @@ void MkTextDocument::undoStackPush(const EditSnapshot& snapshot)
 	undoStack.push(new EditCommand(this, snapshot));
 }
 
-bool MkTextDocument::pushTableEditUndo(const QString& before,
-                                       int cursorBlock,
-                                       int cursorPosition)
+bool MkTextDocument::pushTableEditUndo(const QString& before, int redoBlock,
+                                       int redoPosition, int undoBlock,
+                                       int undoPosition)
 {
 	const QString after = rawDocument.toPlainText();
-	if (before == after || cursorBlock < 0 || cursorPosition < 0)
+	if (before == after || redoBlock < 0 || redoPosition < 0 ||
+	    undoBlock < 0 || undoPosition < 0)
 		return false;
 
 	EditSnapshot snapshot;
 	snapshot.editType = multiEdit;
 	snapshot.oldText = before;
-	snapshot.blockNo = cursorBlock;
-	snapshot.posInBlock = cursorPosition;
-	snapshot.selectRange.currentBlockNo = cursorBlock;
-	snapshot.selectRange.currentposInBlock = cursorPosition;
-	snapshot.selectRange.arrowPosInBlock = cursorPosition;
+	snapshot.blockNo = redoBlock;
+	snapshot.posInBlock = redoPosition;
+	snapshot.selectRange.currentBlockNo = undoBlock;
+	snapshot.selectRange.currentposInBlock = undoPosition;
+	snapshot.selectRange.arrowPosInBlock = undoPosition;
 	snapshot.selectRange.hasSelection = false;
 
 	// EditCommand captures the current raw document as the redo snapshot.
