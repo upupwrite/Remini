@@ -660,3 +660,22 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
     REQUIRE(table.getColumnPixelWidths().at(0) >=
             beforeFontChange.at(0));
 }
+
+
+#ifdef NDEBUG
+TEST_CASE("MkTextDocument safely rejects malformed table structures in release",
+          "[MarkdownTable][Validation]")
+{
+    MkTextDocument inconsistentRows;
+    inconsistentRows.setPlainText(
+        "| first | second |\n| --- | --- |\n| only one cell |");
+    REQUIRE(dynamic_cast<TableData*>(inconsistentRows.begin().userData()) ==
+            nullptr);
+
+    MkTextDocument invalidDelimiter;
+    invalidDelimiter.setPlainText(
+        "| first | second |\n| - | --- |\n| one | two |");
+    REQUIRE(dynamic_cast<TableData*>(invalidDelimiter.begin().userData()) ==
+            nullptr);
+}
+#endif
