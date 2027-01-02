@@ -344,3 +344,37 @@ TEST_CASE("MarkdownTableLayout keeps its last valid snapshot after invalid rebui
     REQUIRE(layout.height() == previousHeight);
     REQUIRE(layout.cellRect(2, 1) == previousCell);
 }
+
+
+TEST_CASE("MarkdownTableLayout hit testing follows visual row and column geometry",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| first | 10 |",
+        "| second | 20 |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
+
+    MarkdownTableLayout::CellPosition position;
+    const QRectF firstCell = layout.cellRect(2, 0);
+    REQUIRE(layout.hitTest(firstCell.center(), &position));
+    REQUIRE(position.row == 2);
+    REQUIRE(position.column == 0);
+
+    const QRectF secondCell = layout.cellRect(3, 1);
+    REQUIRE(layout.hitTest(secondCell.center(), &position));
+    REQUIRE(position.row == 3);
+    REQUIRE(position.column == 1);
+
+    REQUIRE_FALSE(layout.hitTest(QPointF(-0.1, 1.0), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(layout.width(), 1.0), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(1.0, layout.height()), &position));
+    REQUIRE_FALSE(layout.hitTest(QPointF(1.0, 1.0), nullptr));
+}
