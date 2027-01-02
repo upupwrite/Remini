@@ -393,8 +393,10 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 	REQUIRE(ranges.size() == 2);
 
 	QTextCursor cursor(&document);
-	cursor.setPosition(lastRow.position() + ranges.last().first);
+	cursor.setPosition(lastRow.position() + ranges.last().second);
+	cursor.insertText(QStringLiteral(" updated"));
 	editor.setTextCursor(cursor);
+	const QString expectedSourceBeforeAppend = document.sourceText();
 	QKeyEvent appendRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
 	editor.keyPressEvent(&appendRow);
 
@@ -410,7 +412,8 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 
 	QKeyEvent undo(QEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
 	editor.keyPressEvent(&undo);
-	REQUIRE(document.rawText() == originalSource);
+	REQUIRE(document.rawText() == expectedSourceBeforeAppend);
+	REQUIRE(document.rawText() != originalSource);
 	REQUIRE(document.blockCount() == 3);
 
 	QKeyEvent redo(QEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
