@@ -1422,6 +1422,10 @@ bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
 	    !viewLast.isValid())
 		return false;
 
+	// The active table row may contain edits that have not yet reached the
+	// raw document. Synchronize from the editor before reading table rows.
+	rawDocument.setPlainText(sourceText());
+
 	QStringList sourceRows;
 	for (int blockNumber = tableStartBlock; blockNumber <= tableEndBlock;
 	     ++blockNumber)
@@ -1475,9 +1479,8 @@ bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
 		return true;
 	};
 
-	// Capture the exact source before modifying either document. The editor
-	// records this snapshot in the existing document-owned undo stack.
-	rawDocument.setPlainText(sourceText());
+	// The editor records the pre-edit source snapshot in the existing
+	// document-owned undo stack.
 	if (!replaceTable(&rawDocument) || !replaceTable(this))
 		return false;
 
