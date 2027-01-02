@@ -11,6 +11,7 @@
 #include "markdown/tables/markdowntablerenderer.h"
 
 #include "mkedit.h"
+#include "markdownconnections.h"
 #include "mktextdocument.h"
 #include "tabledata.h"
 
@@ -304,6 +305,7 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 
 	MkEdit editor;
 	editor.setDocument(&document);
+	connectMarkdownEditorToDocument(editor, document);
 	QTextBlock header = document.findBlockByNumber(0);
 	REQUIRE(header.isValid());
 	const auto* headerData =
@@ -387,6 +389,7 @@ TEST_CASE("MkEdit Tab at the final table cell appends a row",
 	const QString originalSource = document.rawText();
 	MkEdit editor;
 	editor.setDocument(&document);
+	connectMarkdownEditorToDocument(editor, document);
 	const QTextBlock lastRow = document.findBlockByNumber(2);
 	REQUIRE(lastRow.isValid());
 	const auto* lastRowData =
