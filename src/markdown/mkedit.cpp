@@ -921,11 +921,12 @@ bool MkEdit::navigateTableCell(int direction)
 			if (!mkDocument)
 				return false;
 
-			const QString before = mkDocument->sourceText();
+			QString before;
 			int insertedBlock = -1;
 			int insertedPosition = -1;
 			if (!mkDocument->appendTableRow(startBlock, endBlock,
-			                                &insertedBlock, &insertedPosition))
+			                                &insertedBlock, &insertedPosition,
+			                                &before))
 				return false;
 
 			if (!mkDocument->pushTableEditUndo(
