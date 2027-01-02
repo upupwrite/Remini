@@ -173,6 +173,10 @@ TEST_CASE("MarkdownTableLayout computes cell geometry and hit testing",
     REQUIRE(layout.modelRowAt(2) == 3);
     REQUIRE(layout.modelRowAt(-1) == -1);
     REQUIRE(layout.modelRowAt(3) == -1);
+    REQUIRE(layout.layoutRowAt(-0.1) == -1);
+    REQUIRE(layout.layoutRowAt(0.0) == 0);
+    REQUIRE(layout.layoutRowAt(layout.cellRect(2, 0).top()) == 1);
+    REQUIRE(layout.layoutRowAt(layout.height()) == -1);
     REQUIRE(layout.rowRect(1).isNull());
     REQUIRE(layout.rowRect(2).height() > 0.0);
 
