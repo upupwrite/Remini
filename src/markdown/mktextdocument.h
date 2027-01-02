@@ -125,7 +125,8 @@ public slots:
 	                       int redoPosition, int undoBlock, int undoPosition);
 	// Appends an empty body row to a validated table and returns its first cell.
 	bool appendTableRow(int tableStartBlock, int tableEndBlock,
-	                    int* newBlockNumber, int* cursorPosition);
+	                    int* newBlockNumber, int* cursorPosition,
+	                    QString* beforeSource = nullptr);
 	void undoStackUndo(EditRestore& restore);
 	void undoStackRedo(EditRestore& restore);
 
