@@ -16,6 +16,7 @@
 #include "markdownconnections.h"
 #include "mktextdocument.h"
 #include "tabledata.h"
+#include "parsing/markdownparser.h"
 
 
 TEST_CASE("MarkdownTableRenderer paints from layout snapshot geometry",
@@ -645,6 +646,14 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
     REQUIRE(table.getColumnPixelWidths() == initialWidths);
 
     table.invalidateColumnLayout();
+    INFO("document blocks: " << document.blockCount());
+    for (int blockNumber = 0; blockNumber < document.blockCount(); ++blockNumber)
+    {
+        const QTextBlock block = document.findBlockByNumber(blockNumber);
+        INFO("block " << blockNumber << ": [" << block.text().toStdString()
+                      << "] parsed cells: "
+                      << MarkdownParser::tableCells(block.text()).size());
+    }
     REQUIRE(table.ensureColumnLayout(&document));
     REQUIRE(table.getColumnPixelWidths().at(0) > initialWidths.at(0));
 
