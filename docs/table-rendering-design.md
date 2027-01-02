@@ -155,3 +155,21 @@ the source-row identity.
 Column and row prefix coordinates are precomputed during rebuild. Cell rectangle lookup uses binary search for the source-row index and constant-time column offsets; hit testing uses binary search over both prefix arrays. Rebuild validates finite, non-negative padding and finite measured dimensions before committing the new snapshot, so a rejected rebuild leaves the previous valid layout intact.
 
 The current layout deliberately measures intrinsic, unwrapped content and does not impose a viewport width. Text wrapping, minimum/maximum widths, horizontal overflow policy, and resize behaviour remain future work. The layout is not yet connected to `MkEdit`; the current renderer remains unchanged. Focused tests cover delimiter-row omission, shared cell boundaries, row boundaries, outside points, null hit-test output, and non-finite padding.
+
+
+### Phase B — viewport constraints and wrapping
+
+The independent layout now accepts an options snapshot for viewport width,
+minimum and maximum column widths, cell padding, and wrapping policy. Preferred
+column widths are measured from the font metrics and capped by the configured
+maximum. When the preferred total exceeds the viewport, columns shrink
+proportionally but never below their minimum width; if the viewport is narrower
+than the sum of minimum widths, the layout intentionally overflows horizontally
+rather than collapsing cells.
+
+With wrapping enabled, each visible row height is computed from the widest
+wrapped cell using Qt font metrics. Disabling wrapping retains a single-line
+row height. This remains a geometry-only component: the renderer has not yet
+been connected to these constraints, and painting/selection still use the
+existing document path. Tests cover wrapped versus unwrapped row heights and
+the minimum-width overflow policy.
