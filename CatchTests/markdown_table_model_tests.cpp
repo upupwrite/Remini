@@ -1,11 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <limits>
+#include <QImage>
+#include <QPainter>
 
 #include "markdown/tables/markdowntablemodel.h"
 #include "markdown/tables/markdowntableinteraction.h"
 #include "markdown/tables/markdowntablelayout.h"
 #include "markdown/tables/markdowntableserializer.h"
+#include "markdown/tables/markdowntablerenderer.h"
 
 TEST_CASE("MarkdownTableModel preserves source cell ranges and alignment",
           "[MarkdownTable][Model]")
@@ -359,4 +362,35 @@ TEST_CASE("MarkdownTableLayout distributes viewport width without violating mini
     for (int column = 0; column < model.columnCount(); ++column)
         REQUIRE(layout.cellRect(0, column).width() >=
                 options.minimumColumnWidth);
+}
+
+
+TEST_CASE("MarkdownTableRenderer paints from layout snapshot geometry",
+          "[MarkdownTable][Renderer]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| body | highlighted |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12)));
+
+    QImage image(320, 160, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+
+    QPen gridPen(Qt::black);
+    gridPen.setWidthF(1.0);
+    const QBrush hoverBrush(QColor(255, 0, 0, 255));
+    MarkdownTableRenderer::paintLayout(
+        &painter, layout, QPointF(10.0, 10.0), 2, gridPen, hoverBrush);
+    painter.end();
+
+    const QPointF bodyCenter =
+        layout.rowRect(2).translated(QPointF(10.0, 10.0)).center();
+    REQUIRE(image.pixelColor(bodyCenter.toPoint()) == QColor(255, 0, 0));
 }
