@@ -99,8 +99,7 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 			const qreal measured = metrics.horizontalAdvance(cells.at(column));
 			if (!std::isfinite(static_cast<double>(measured)) || measured < 0.0)
 				return false;
-			widths[column] = qMax(widths.at(column),
-			                      qMin<qreal>(480.0, measured + 16.0));
+			widths[column] = qMax(widths.at(column), measured + 16.0);
 		}
 	}
 
