@@ -249,3 +249,35 @@ TEST_CASE("Table row edits refresh row-local cell source ranges",
 }
 
 #endif  // REMINI_HAS_MD4C
+
+
+TEST_CASE("MarkdownTableLayout exposes constant-time visual geometry",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| body | 42 |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
+    REQUIRE(layout.rowCount() == 2);
+    REQUIRE(layout.columnCount() == 2);
+
+    for (int visualRow = 0; visualRow < layout.rowCount(); ++visualRow)
+    {
+        const int modelRow = layout.modelRowAt(visualRow);
+        REQUIRE(modelRow >= 0);
+        REQUIRE(layout.layoutRowRect(visualRow) == layout.rowRect(modelRow));
+        REQUIRE(layout.layoutRowRect(visualRow).width() == layout.width());
+    }
+
+    REQUIRE(layout.columnBoundary(0) == 0.0);
+    REQUIRE(layout.columnBoundary(1) > layout.columnBoundary(0));
+    REQUIRE(layout.columnBoundary(layout.columnCount()) == layout.width());
+    REQUIRE(layout.columnBoundary(layout.columnCount() + 1) == 0.0);
+}
