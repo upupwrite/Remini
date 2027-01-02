@@ -39,6 +39,8 @@ public:
     bool isValid() const;
     qreal width() const;
     qreal height() const;
+    int rowCount() const;
+    QRectF rowRect(int modelRow) const;
     QRectF cellRect(int modelRow, int column) const;
     bool hitTest(const QPointF& point, CellPosition* position) const;
 
