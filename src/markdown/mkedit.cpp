@@ -1026,8 +1026,9 @@ bool MkEdit::navigateTableCell(int direction)
 	    targetRange.second > targetBlock.length() - 1)
 		return false;
 
-	const int sourceOffset = qBound(targetRange.first, position -
-	    currentRanges.at(currentColumn).first, targetRange.second - targetRange.first);
+	const int sourceOffset = qBound(
+	    0, position - currentRanges.at(currentColumn).first,
+	    targetRange.second - targetRange.first);
 	QTextCursor target(document());
 	target.setPosition(targetBlock.position() + targetRange.first + sourceOffset);
 	setTextCursor(target);
