@@ -99,7 +99,7 @@ TEST_CASE("Table source replacement is one atomic undo/redo transaction",
 	// A table component applies the serialized source, then commits the
 	// before-snapshot to the document-owned undo stack.
 	doc.setUndoRedoText(after);
-	REQUIRE(doc.pushTableEditUndo(before, 2, 12));
+	REQUIRE(doc.pushTableEditUndo(before, 2, 12, 2, 12));
 
 	EditRestore restore;
 	doc.undoStackUndo(restore);
@@ -120,6 +120,6 @@ TEST_CASE("Table source replacement rejects empty transactions",
 	MkTextDocument doc;
 	doc.setPlainText("| A |\n| --- |\n| 1 |");
 
-	REQUIRE_FALSE(doc.pushTableEditUndo(doc.rawText(), 2, 3));
-	REQUIRE_FALSE(doc.pushTableEditUndo(doc.rawText(), -1, 3));
+	REQUIRE_FALSE(doc.pushTableEditUndo(doc.rawText(), 2, 3, 2, 3));
+	REQUIRE_FALSE(doc.pushTableEditUndo(doc.rawText(), -1, 3, 2, 3));
 }
