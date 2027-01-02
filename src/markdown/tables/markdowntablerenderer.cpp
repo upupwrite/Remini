@@ -81,13 +81,11 @@ void MarkdownTableRenderer::paintLayout(
     painter->save();
     painter->setPen(gridPen);
 
-    // The model has one structural delimiter row, which intentionally has
-    // no layout geometry. Scan the compact model-row range and skip it.
-    const int lastModelRow = layout.rowCount() + 1;
     int firstVisibleRow = -1;
     int lastVisibleRow = -1;
-    for (int modelRow = 0; modelRow <= lastModelRow; ++modelRow)
+    for (int layoutRow = 0; layoutRow < layout.rowCount(); ++layoutRow)
     {
+        const int modelRow = layout.modelRowAt(layoutRow);
         const QRectF row = layout.rowRect(modelRow);
         if (row.isNull())
             continue;
