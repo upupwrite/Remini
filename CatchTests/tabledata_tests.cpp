@@ -638,7 +638,8 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
     REQUIRE(alignedStops.at(3) == initialPositions.at(3) + 8.0);
 
     QTextCursor edit(document.findBlockByNumber(2));
-    edit.select(QTextCursor::BlockUnderCursor);
+    edit.movePosition(QTextCursor::StartOfBlock);
+    edit.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
     edit.insertText("| a much longer first cell | z | right |");
 
     // A valid cache is reused until the owning table invalidates it.
@@ -646,14 +647,6 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
     REQUIRE(table.getColumnPixelWidths() == initialWidths);
 
     table.invalidateColumnLayout();
-    INFO("document blocks: " << document.blockCount());
-    for (int blockNumber = 0; blockNumber < document.blockCount(); ++blockNumber)
-    {
-        const QTextBlock block = document.findBlockByNumber(blockNumber);
-        INFO("block " << blockNumber << ": [" << block.text().toStdString()
-                      << "] parsed cells: "
-                      << MarkdownParser::tableCells(block.text()).size());
-    }
     REQUIRE(table.ensureColumnLayout(&document));
     REQUIRE(table.getColumnPixelWidths().at(0) > initialWidths.at(0));
 
