@@ -30,29 +30,43 @@ void MarkdownTableRenderer::paintGrid(
 	const qreal left = first.layout()->position().x();
 	const qreal right = left + tableWidth;
 
+	// Start near the first visible table row instead of walking every block
+	// from the table header when a large table is scrolled far down.
+	const QRectF clip = painter->clipBoundingRect();
+	const int visiblePosition = layout->hitTest(
+	    QPointF(left, clip.top() + scrollPosition), Qt::FuzzyHit);
+	QTextBlock firstVisible = visiblePosition >= 0
+	                              ? document->findBlock(visiblePosition)
+	                              : first;
+	if (!firstVisible.isValid() ||
+	    firstVisible.blockNumber() < first.blockNumber() ||
+	    firstVisible.blockNumber() > last.blockNumber())
+		firstVisible = first;
+
+	// Include the preceding row so the first visible row's top boundary can
+	// still be suppressed when both adjacent rows are rendered.
+	QTextBlock start = firstVisible;
+	if (start.blockNumber() > first.blockNumber())
+		start = start.previous();
+
 	painter->save();
 	painter->setPen(gridPen);
 
-	for (QTextBlock row = first;
+	for (QTextBlock row = start;
 	     row.isValid() && row.blockNumber() <= last.blockNumber();
 	     row = row.next())
 	{
-		if (!isRowRendered(row))
-			continue;
-
 		const QRectF bounding = layout->blockBoundingRect(row);
 		const qreal top = bounding.top() - scrollPosition;
 		const qreal bottom = bounding.bottom() - scrollPosition;
 
-		// QTextEdit supplies a viewport painter. Avoid processing table rows
-		// outside its clip, while retaining document-layout geometry for rows
-		// that are actually visible. The block order is monotonic in y, so once
-		// the first row starts below the clip there is nothing more to paint.
-		const QRectF clip = painter->clipBoundingRect();
+		// Block geometry is monotonic, so stop once rows are below the clip.
 		if (bottom < clip.top())
 			continue;
 		if (top > clip.bottom())
 			break;
+		if (!isRowRendered(row))
+			continue;
 
 		if (row.blockNumber() == hoveredRow)
 			painter->fillRect(QRectF(left, top, right - left, bottom - top),
