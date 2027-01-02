@@ -666,14 +666,17 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
 
 
 #ifdef NDEBUG
-TEST_CASE("MkTextDocument safely rejects malformed table structures in release",
+TEST_CASE("MkTextDocument keeps malformed tables on the native path in release",
           "[MarkdownTable][Validation]")
 {
     MkTextDocument inconsistentRows;
     inconsistentRows.setPlainText(
         "| first | second |\n| --- | --- |\n| only one cell |");
-    REQUIRE(dynamic_cast<TableData*>(inconsistentRows.begin().userData()) ==
-            nullptr);
+    const auto* malformed =
+        dynamic_cast<const TableData*>(inconsistentRows.begin().userData());
+    REQUIRE(malformed);
+    REQUIRE(malformed->getColumnCount() == 2);
+    REQUIRE(malformed->getSourceCellRanges().isEmpty());
 
     MkTextDocument invalidDelimiter;
     invalidDelimiter.setPlainText(

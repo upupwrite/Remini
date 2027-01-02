@@ -62,28 +62,35 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 			break;
 
 		const QStringList cells = MarkdownParser::tableCells(row.text());
+		lastBlock = row.blockNumber();
 		if (cells.size() != structure.columnCount)
 		{
-			// Malformed user input is not an internal invariant violation.
-			// Keep the source grouped as a native table candidate, but do not
-			// pass partial rows to the MD4C mapper or the structured renderer.
-			return false;
+			// Keep malformed source on the native editor path. Its complete
+			// structure is retained for safe fallback rendering, but it must
+			// never be accepted by the MD4C table mapper.
+			structure.md4cValidated = false;
+			continue;
 		}
-
-		lastBlock = row.blockNumber();
 		trackWidths(cells);
 	}
 
 	structure.lastBlock = lastBlock;
 
-	QStringList rawRows;
-	for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
-	     ++rowBlock)
+	if (structure.columnWidths.size() == structure.columnCount)
 	{
-		rawRows.append(document.findBlockByNumber(rowBlock).text());
+		QStringList rawRows;
+		for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
+		     ++rowBlock)
+		{
+			rawRows.append(document.findBlockByNumber(rowBlock).text());
+		}
+		structure.md4cValidated = Md4cMarkdownParserBackend::validateTable(
+		    rawRows.join(QLatin1Char('\n')), &structure.sourceTable);
 	}
-	structure.md4cValidated = Md4cMarkdownParserBackend::validateTable(
-	    rawRows.join(QLatin1Char('\n')), &structure.sourceTable);
+
+	Q_ASSERT(structure.columnCount > 0);
+	Q_ASSERT(structure.alignments.size() == structure.columnCount);
+	Q_ASSERT(structure.columnWidths.size() == structure.columnCount);
 
 	return true;
 }

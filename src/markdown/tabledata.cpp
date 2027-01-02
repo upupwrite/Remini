@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "parsing/markdownparser.h"
+#include "parsing/tablesourcemapper.h"
 
 TableData::TableData(RowKind kind)
     : FormatData(),
@@ -79,22 +80,27 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 		if (blockNumber == tableStartBlock + 1)
 			continue;
 
-		QStringList cells = MarkdownParser::tableCells(block.text());
-		if (cells.size() != columnCount)
+		const QString rowText = block.text();
+		QStringList cells;
+		const TableSourceRow mappedRow = TableSourceMapper::mapRow(rowText);
+		if (mappedRow.valid)
 		{
-			// Rendered rows keep the original character count but replace
-			// structural pipes with tabs. Accept that compatibility form when
-			// a cell edit invalidates the cache while neighbouring rows remain
-			// rendered; pipes inside code spans stay part of their cell text.
-			cells = block.text().split(QLatin1Char('\t'));
+			cells.reserve(mappedRow.cells.size());
+			for (const auto& range : mappedRow.cells)
+				cells.append(rowText.mid(range.first, range.second - range.first));
+		}
+		else
+		{
+			// Rendered rows replace structural pipes with tabs. This path is
+			// deliberately separate from raw-source mapping so inline-code
+			// pipes can never be mistaken for cell boundaries.
+			cells = rowText.split(QLatin1Char('\t'));
 			if (!cells.isEmpty() && cells.first().trimmed().isEmpty())
 				cells.removeFirst();
 			if (!cells.isEmpty() && cells.last().trimmed().isEmpty())
 				cells.removeLast();
 			for (QString& cell : cells)
 				cell = cell.trimmed();
-			if (!cells.isEmpty() && cells.last().isEmpty())
-				cells.removeLast();
 		}
 		if (cells.size() != columnCount)
 			return false;
