@@ -121,8 +121,8 @@ public slots:
 	// Records a complete table-source replacement as one undoable transaction.
 	// The caller applies `after` before calling this method; `before` is the
 	// exact raw Markdown snapshot captured before editing.
-	bool pushTableEditUndo(const QString& before, int cursorBlock,
-	                       int cursorPosition);
+	bool pushTableEditUndo(const QString& before, int redoBlock,
+	                       int redoPosition, int undoBlock, int undoPosition);
 	// Appends an empty body row to a validated table and returns its first cell.
 	bool appendTableRow(int tableStartBlock, int tableEndBlock,
 	                    int* newBlockNumber, int* cursorPosition);
