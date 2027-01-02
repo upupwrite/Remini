@@ -911,6 +911,41 @@ bool MkEdit::navigateTableCell(int direction)
 
 	if (targetColumn < 0 || targetColumn >= columnCount)
 	{
+		// Tab from the final body cell appends a source-level row. The
+		// document owns serialization and undo so the editor never edits a
+		// second, disconnected table representation.
+		if (direction > 0 && currentBlock.blockNumber() == endBlock &&
+		    currentTable->getRowKind() == TableData::Body)
+		{
+			auto* mkDocument = dynamic_cast<MkTextDocument*>(document());
+			if (!mkDocument)
+				return false;
+
+			const QString before = mkDocument->rawText();
+			int insertedBlock = -1;
+			int insertedPosition = -1;
+			if (!mkDocument->appendTableRow(startBlock, endBlock,
+			                                &insertedBlock, &insertedPosition))
+				return false;
+
+			if (!mkDocument->pushTableEditUndo(before, insertedBlock,
+			                                   insertedPosition))
+				return false;
+
+			QTextCursor inserted(document());
+			inserted.setPosition(
+			    document()->findBlockByNumber(insertedBlock).position() +
+			    insertedPosition);
+			setTextCursor(inserted);
+			selectRange.hasSelection = false;
+			selectRange.currentBlockNo = insertedBlock;
+			selectRange.currentposInBlock = insertedPosition;
+			selectRange.arrowPosInBlock = insertedPosition;
+			fileSaveTimer.stop();
+			emit fileSaveRaw();
+			return true;
+		}
+
 		targetBlockNumber += direction;
 		targetColumn = direction > 0 ? 0 : columnCount - 1;
 		while (targetBlockNumber >= startBlock &&
