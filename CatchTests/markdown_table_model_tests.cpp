@@ -166,6 +166,15 @@ TEST_CASE("MarkdownTableLayout computes cell geometry and hit testing",
     REQUIRE(layout.isValid());
     REQUIRE(layout.width() > 0.0);
     REQUIRE(layout.height() > 0.0);
+    REQUIRE(layout.rowCount() == 3);
+    REQUIRE(layout.columnCount() == 2);
+    REQUIRE(layout.modelRowAt(0) == 0);
+    REQUIRE(layout.modelRowAt(1) == 2);
+    REQUIRE(layout.modelRowAt(2) == 3);
+    REQUIRE(layout.modelRowAt(-1) == -1);
+    REQUIRE(layout.modelRowAt(3) == -1);
+    REQUIRE(layout.rowRect(1).isNull());
+    REQUIRE(layout.rowRect(2).height() > 0.0);
 
     const QRectF headerCell = layout.cellRect(0, 0);
     const QRectF bodyCell = layout.cellRect(2, 1);
