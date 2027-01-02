@@ -605,25 +605,37 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
 {
     QTextDocument document;
     document.setPlainText(
-        "| x | y |\n| --- | --- |\n| long | z |");
+        "| x | y | z |\n| --- | --- | --- |\n| long | z | right |");
 
     TableData table(TableData::Header);
-    table.setColumnCount(2);
+    table.setColumnCount(3);
     table.setTableRange(0, 2);
 
     REQUIRE(table.ensureColumnLayout(&document));
     const QVector<qreal> initialWidths = table.getColumnPixelWidths();
     const QVector<qreal> initialPositions = table.getColumnXPositions();
-    REQUIRE(initialWidths.size() == 2);
-    REQUIRE(initialPositions.size() == 3);
+    REQUIRE(initialWidths.size() == 3);
+    REQUIRE(initialPositions.size() == 4);
     REQUIRE(initialPositions.at(0) == 0.0);
     REQUIRE(initialPositions.at(1) == initialWidths.at(0));
     REQUIRE(initialPositions.at(2) ==
             initialWidths.at(0) + initialWidths.at(1));
+    REQUIRE(initialPositions.at(3) ==
+            initialWidths.at(0) + initialWidths.at(1) + initialWidths.at(2));
+
+    table.setAlignments(
+        {Qt::AlignLeft, Qt::AlignHCenter, Qt::AlignRight});
+    const QVector<qreal> alignedStops = table.getAlignedTabStops();
+    REQUIRE(alignedStops.size() == 4);
+    REQUIRE(alignedStops.at(0) == 8.0);
+    REQUIRE(alignedStops.at(1) ==
+            (initialPositions.at(1) + initialPositions.at(2)) / 2.0);
+    REQUIRE(alignedStops.at(2) == initialPositions.at(3) - 8.0);
+    REQUIRE(alignedStops.at(3) == initialPositions.at(3) + 8.0);
 
     QTextCursor edit(document.findBlockByNumber(2));
     edit.select(QTextCursor::BlockUnderCursor);
-    edit.insertText("| a much longer first cell | z |");
+    edit.insertText("| a much longer first cell | z | right |");
 
     // A valid cache is reused until the owning table invalidates it.
     REQUIRE(table.ensureColumnLayout(&document));
@@ -635,9 +647,9 @@ TEST_CASE("TableData caches pixel column geometry and invalidates it",
 
     // Changing the column count invalidates the snapshot and rejects rows
     // whose cell count no longer matches the declared table structure.
-    table.setColumnCount(3);
+    table.setColumnCount(4);
     REQUIRE_FALSE(table.ensureColumnLayout(&document));
-    table.setColumnCount(2);
+    table.setColumnCount(3);
     REQUIRE(table.ensureColumnLayout(&document));
 
     QFont largerFont = document.defaultFont();
