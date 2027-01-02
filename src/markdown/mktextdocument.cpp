@@ -425,7 +425,7 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		    dynamic_cast<TableData*>(headerBlock.userData());
 		if (layoutOwner && layoutOwner->ensureColumnLayout(this))
 		{
-			const QVector<qreal>& stops = layoutOwner->getColumnXPositions();
+			const QVector<qreal> stops = layoutOwner->getAlignedTabStops();
 			for (int rowNumber = fresh->getTableStartBlock();
 			     rowNumber <= fresh->getTableEndBlock(); ++rowNumber)
 			{
@@ -441,10 +441,10 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 				for (int index = 0; index < stops.size(); ++index)
 				{
 					QTextOption::TabType type = QTextOption::LeftTab;
-					if (index > 0)
+					if (index < rowData->getColumnCount())
 					{
 						const Qt::Alignment alignment =
-						    rowData->getAlignment(index - 1);
+						    rowData->getAlignment(index);
 						if (alignment.testFlag(Qt::AlignRight))
 							type = QTextOption::RightTab;
 						else if (alignment.testFlag(Qt::AlignHCenter))
@@ -560,7 +560,7 @@ void MkTextDocument::identifyUserData()
 				    dynamic_cast<TableData*>(headerBlock.userData());
 			}
 			if (layoutOwner && layoutOwner->ensureColumnLayout(this))
-				table->setTabStops(layoutOwner->getColumnXPositions());
+				table->setTabStops(layoutOwner->getAlignedTabStops());
 			else
 				table->setTabStops(tableTabStops(structure->columnWidths));
 
