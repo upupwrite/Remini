@@ -356,7 +356,7 @@ TEST_CASE("MarkdownTableLayout hit testing follows visual row and column geometr
         "| second | 20 |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(
