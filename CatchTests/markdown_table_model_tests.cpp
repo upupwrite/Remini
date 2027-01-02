@@ -207,7 +207,7 @@ TEST_CASE("MarkdownTableLayout uses stable prefix boundaries for hit testing",
         "| x | y |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12), 5.0, 3.0));
@@ -239,7 +239,7 @@ TEST_CASE("MarkdownTableLayout rejects non-finite padding transactionally",
     const QStringList source = {"| a |", "| --- |", "| b |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(model, QFont()));
