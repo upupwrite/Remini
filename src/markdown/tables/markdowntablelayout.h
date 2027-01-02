@@ -41,6 +41,7 @@ public:
     qreal height() const;
     int rowCount() const;
     int columnCount() const;
+    int modelRowAt(int layoutRow) const;
     QRectF rowRect(int modelRow) const;
     QRectF cellRect(int modelRow, int column) const;
     bool hitTest(const QPointF& point, CellPosition* position) const;
