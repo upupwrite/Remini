@@ -26,8 +26,18 @@ design:
    block, that block is rebuilt from the raw source so the user can edit real
    Markdown characters.
 
-Everything else — fragment lists, the hidden-character mask, hit-test maps — is
-bookkeeping that makes those three rules work.
+Everything else — fragment lists, the hidden-character mask, hit-test maps, and
+validated table metadata — is bookkeeping that makes those three rules work.
+
+> **Implementation status (2027-01-02):** the parser backend boundary and the
+> isolated MD4C adapter are merged. MD4C currently handles a conservative inline
+> and heading subset; unsupported or ambiguous source mappings fall back to the
+> native parser. Complete-table MD4C validation is active, but native table
+> parsing, rendering, editing, and source synchronization remain authoritative.
+> The pure-text table renderer now measures pixel geometry and applies supported
+> column alignments. The independent table model, layout, serializer, renderer,
+> and navigation policy exist incrementally, but a fully integrated WYSIWYG
+> table editor is not complete.
 
 ---
 
@@ -252,6 +262,51 @@ matters, because later stages must know about earlier ones:
 hides at least one character — a line such as `\*x\*` needs masking without any
 fragment.
 
+### 5.1 Parser backend selection and source mapping
+
+Document-facing block parsing goes through `MarkdownParseService`, which
+selects an implementation of `MarkdownParserBackend`:
+
+- `NativeMarkdownParserBackend` adapts the existing `MarkdownParser`
+  implementation and remains the compatibility/fallback path.
+- `Md4cMarkdownParserBackend` adapts MD4C callbacks without exposing MD4C
+  headers or callback types to the document, renderer, or public parser API.
+- `MarkdownParseService` owns backend selection and returns the same
+  `FormatData` contract consumed by the existing rendering pipeline.
+
+MD4C is selected when MD4C >= 0.5.0 is available through pkg-config, or when
+the explicit `REMINI_FETCH_MD4C=ON` option fetches the pinned v0.6.0 source.
+Normal builds do not fetch MD4C automatically. If MD4C is unavailable, the
+native backend is selected.
+
+**Current delegation boundary**
+
+| Syntax / operation | Current owner | Reason / fallback |
+| --- | --- | --- |
+| ATX headings | MD4C when source ranges validate | Native fallback on ambiguous mapping |
+| Emphasis and strong | MD4C when source ranges validate | Native fallback on ambiguous mapping |
+| GFM strikethrough | MD4C when source ranges validate | Native fallback on ambiguous mapping |
+| Inline code spans | MD4C when delimiter and source mapping validate | Native fallback on ambiguous delimiter runs |
+| Task-list items | Native parser | Checkbox rendering, click, cursor, and undo/redo contract is not yet delegated |
+| Links and images | Native parser | Exact source-expression and payload mapping is not yet delegated |
+| Inline formatting inside tables | Native parser | Table-cell mapping is validation metadata, not a rendering migration |
+| Complete GFM table structure | MD4C validation plus `TableSourceMapper` | Native table pipeline still renders and edits rows |
+| Fences, blockquote continuation, editor syntax helpers | Native/document structural path | These are editor-facing operations, not delegated inline parsing |
+
+MD4C text callbacks are mapped sequentially against the original `QString`
+source. The adapter does not search ahead for matching text or skip arbitrary
+delimiter characters. Opening and closing delimiter callbacks must match the
+exact source runs. If a callback sequence, normalized text, entity, or
+delimiter cannot be mapped with confidence, the MD4C candidate is discarded
+transactionally and the native backend handles the block.
+
+There is deliberately no HTML intermediate representation and no
+document-wide UTF-8-to-UTF-16 mapping table. Source ranges remain in the
+original `QString` coordinate system. See
+[`src/markdown/parsing/README.md`](../src/markdown/parsing/README.md) for the
+module contract and [the MD4C rollout roadmap](md4c-backend-roadmap.md) for
+backend milestones.
+
 ---
 
 ## 6. Block-level constructs
@@ -419,8 +474,12 @@ them are masked. Because the replacement is exactly one character, the
 mask/source length invariant still holds and the hide loop needs no special
 case beyond "replace instead of delete".
 
-All rows share the same tab stops, so cell text starts at the same x position in
-every row even though the rows are separate blocks:
+All rows share one table-level pixel layout, so cell text starts at the same
+column geometry even though the rows are separate blocks. The header
+`TableData` lazily measures cell text with `QFontMetricsF`, caches per-column
+pixel widths and prefix x positions, and derives alignment-aware tab anchors
+from that cache. The cache is keyed by the document font and invalidated when
+the table range, column count, or measured source layout changes:
 
 ```
 source:     | name | qty |          rendered:  	name	qty	
@@ -428,17 +487,16 @@ source:     | name | qty |          rendered:  	name	qty
             | tea  | 2   |                     	tea	2	
 ```
 
-`MarkdownRenderer::applyTableRowFormat` sets:
+`MarkdownRenderer::applyTableRowFormat` applies the per-column left, centre,
+or right tab type, zero left/right margins, a 2 px fixed line height for the
+delimiter row, and bold weight on the header row. The pure-text row path still
+uses one-character pipe-to-tab replacements; it does not embed a widget or
+replace the raw Markdown model.
 
-- the tab stops on every row,
-- zero left/right margins,
-- a 2 px fixed line height for the delimiter row so it reads as a thin
-  separator instead of an empty line,
-- bold weight on the header row.
-
-`MkEdit::paintEvent()` → `paintTable()` draws the grid: a border above the
-header, the header separator on the delimiter row, a border below the table, and
-one vertical line per tab stop.
+`MarkdownTableRenderer` owns table-grid and hover-row painting, with `MkEdit`
+acting as the viewport adapter. The current grid geometry is taken from the
+same cached pixel column positions used to derive tab anchors, rather than
+reconstructing it from character counts or a separate tab-stop list.
 
 The pipe inside a code span is **not** converted, because the table masking step
 skips protected ranges: `` | `x|y` | `` keeps its literal pipe.
@@ -471,9 +529,10 @@ caret position after a re-render.
 
 `QSettings` key `tableHover`: `0` = off, `1` = current row (default), `2` = whole
 table. It is exposed in the settings dialog (*Table Hover*) and as a checkable
-context-menu item. `MkEdit::updateHoveredTableRow` uses hysteresis: while the
-pointer is still inside the revealed row it keeps that row, because revealing a
-row changes its width.
+context-menu item. Pointer hover is a paint operation and does not reveal pipe
+syntax; the active text cursor can still reveal the source row for the existing
+editing path. `MkEdit::updateHoveredTableRow` uses hysteresis to avoid
+oscillation when the visible row's geometry changes.
 
 **Grid life cycle**
 
@@ -482,15 +541,25 @@ show their source, so cell borders disappear the moment a row is revealed and
 reappear when it is rendered again. The header separator sits on the collapsed
 delimiter row.
 
-**Limitations** (also marked with `NOTE(limit)` / `TODO(remini)` in the code)
+**Current limitations and migration boundary**
 
-- Cell text is left-aligned. `TableData::alignments` is parsed and stored, but
-  Qt tab stops cannot right-align or centre a run; see
-  `tabledata.h`.
-- Column widths are measured in characters with the document font. `MkEdit`
-  re-measures on zoom and on `setFont`, but a theme-only change does not.
-- Revealing a row swaps tabs for pipes, so its width changes while revealed.
-  The pointer uses hysteresis instead of a pure hit-test.
+- Alignment is applied through Qt tab types for rows with the expected leading
+  tab anchor. A table without a leading outer pipe has no leading tab at which
+  Qt can position the first column's centre/right-aligned text; a future
+  custom text-layout path may be needed for that edge case.
+- The active row still switches to its raw Markdown source for editing, so its
+  width can differ from the rendered row. Hover painting itself does not
+  reveal source syntax.
+- The independent `MarkdownTableModel`, `MarkdownTableLayout`,
+  `MarkdownTableSerializer`, and `MarkdownTableInteraction` are incremental
+  components, not yet the live editing surface. The independent layout supports
+  intrinsic and viewport-constrained geometry/wrapping, but it is not yet the
+  source of truth for the current QTextDocument row renderer.
+- `MarkdownTableInteraction` has a tested Tab/Shift+Tab policy, but that
+  policy is not yet wired into `MkEdit` keyboard handling.
+- Model-to-source synchronization, cell-level editing, clipboard semantics,
+  logical cell cursor anchors, and atomic table-specific undo/redo integration
+  are not complete. `TableData` remains the compatibility adapter.
 - Nested tables and tables inside blockquotes are not supported.
 
 ---
@@ -879,7 +948,7 @@ Legend: ✅ fully supported · ⚠️ partial / with caveats · ❌ not supporte
 | Image | `![alt](url)`, `![alt](<path with spaces>)` | ✅ | local paths and `file://`; remote URLs are not fetched |
 | Image with title | `![a](p.png "t")` | ✅ | title is parsed but unused |
 | Inline HTML | `<b>x</b>` | ❌ | shown literally |
-| Table | `| a | b |` + `| --- | --- |` | ✅ | columns, aligned tab stops, drawn grid, Enter adds a row |
+| Table | `| a | b |` + `| --- | --- |` | ⚠️ | pure-text rows, pixel column geometry, left/centre/right tab alignment, drawn grid, source-based row editing; independent WYSIWYG editing is incomplete |
 | Escapes | `\*`, `\[`, `\!`, `\>` | ✅ | only for scanner delimiters; `\#` etc. stay literal |
 | Emoji | `:smile:` | ❌ | |
 
@@ -944,10 +1013,18 @@ Legend: ✅ fully supported · ⚠️ partial / with caveats · ❌ not supporte
    handled across blocks, and only because they are detected at block level.
 6. **Lists render as plain text.** Bullets and numbers are not drawn specially;
    only Enter-continuation differs from plain paragraphs.
-7. **Table cells are left-aligned.** Column separators and widths are honoured,
-   but the alignment markers (`:---`, `---:`, `:---:`) are only stored for now.
-8. **Table column widths are measured in characters** with the document font, so
-   changing the editor font or zoom needs a re-parse to re-measure.
+7. **The pure-text table renderer has an outer-pipe alignment edge case.**
+   Left, centre, and right alignment are applied using Qt tab types, but a row
+   without a leading outer pipe has no initial tab anchor for the first
+   column's centre/right alignment.
+8. **The independent table components are not yet the live editing surface.**
+   Model/layout/serializer/renderer/navigation policy code is present, but cell
+   editing, keyboard integration, clipboard operations, source synchronization,
+   and complete undo/redo integration remain follow-up work.
+9. **MD4C delegation is intentionally partial.** Links, images, task lists,
+   ambiguous delimiter cases, and table-cell inline formatting remain on the
+   native path until their exact source and editor interaction contracts can be
+   validated.
 
 ---
 
