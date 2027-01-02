@@ -44,6 +44,16 @@ void MarkdownTableRenderer::paintGrid(
 		const qreal top = bounding.top() - scrollPosition;
 		const qreal bottom = bounding.bottom() - scrollPosition;
 
+		// QTextEdit supplies a viewport painter. Avoid processing table rows
+		// outside its clip, while retaining document-layout geometry for rows
+		// that are actually visible. The block order is monotonic in y, so once
+		// the first row starts below the clip there is nothing more to paint.
+		const QRectF clip = painter->clipBoundingRect();
+		if (bottom < clip.top())
+			continue;
+		if (top > clip.bottom())
+			break;
+
 		if (row.blockNumber() == hoveredRow)
 			painter->fillRect(QRectF(left, top, right - left, bottom - top),
 			                  hoverBrush);
