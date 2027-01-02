@@ -90,6 +90,46 @@ TEST_CASE("MarkdownTableRenderer respects the painter clip for visible rows",
 }
 
 
+TEST_CASE("MarkdownTableRenderer skips clips outside the layout bounds",
+          "[MarkdownTable][Renderer]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| body | content |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
+
+    const QPointF origin(12.0, 18.0);
+    const QRectF tableBounds(origin, QSizeF(layout.width(), layout.height()));
+    const QRectF outsideClips[] = {
+        QRectF(tableBounds.left(), tableBounds.top() - 40.0,
+               tableBounds.width(), 20.0),
+        QRectF(tableBounds.left(), tableBounds.bottom() + 20.0,
+               tableBounds.width(), 20.0)};
+
+    for (const QRectF& clip : outsideClips)
+    {
+        QImage image(360, 180, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        painter.setClipRect(clip);
+
+        MarkdownTableRenderer::paintLayout(
+            &painter, layout, origin, 2, QPen(Qt::black),
+            QBrush(QColor(255, 0, 0, 255)));
+        painter.end();
+
+        REQUIRE(image.pixelColor(clip.center().toPoint()).alpha() == 0);
+    }
+}
+
+
 TEST_CASE("MarkdownTableRenderer starts at the visible document row",
           "[MarkdownTable][Renderer]")
 {
