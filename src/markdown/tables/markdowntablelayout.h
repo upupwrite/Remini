@@ -33,6 +33,8 @@ private:
     bool valid_ = false;
     int columnCount_ = 0;
     QVector<qreal> columnWidths_;
+    // Prefix sums make cell lookup and hit testing logarithmic in table size.
+    QVector<qreal> columnOffsets_;
     QVector<qreal> rowTops_;
     QVector<qreal> rowHeights_;
     QVector<int> rowIndices_;
