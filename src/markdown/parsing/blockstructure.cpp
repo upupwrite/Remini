@@ -56,6 +56,7 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	trackWidths(headerCells);
 
 	int lastBlock = delimiter.blockNumber();
+	bool allRowsConsistent = true;
 	for (QTextBlock row = delimiter.next(); row.isValid(); row = row.next())
 	{
 		if (!MarkdownParser::isTableRow(row.text()))
@@ -68,7 +69,7 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 			// Keep malformed source on the native editor path. Its complete
 			// structure is retained for safe fallback rendering, but it must
 			// never be accepted by the MD4C table mapper.
-			structure.md4cValidated = false;
+			allRowsConsistent = false;
 			continue;
 		}
 		trackWidths(cells);
@@ -76,7 +77,7 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 
 	structure.lastBlock = lastBlock;
 
-	if (structure.columnWidths.size() == structure.columnCount)
+	if (allRowsConsistent)
 	{
 		QStringList rawRows;
 		for (int rowBlock = structure.firstBlock; rowBlock <= structure.lastBlock;
