@@ -392,6 +392,17 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 	// re-parses; only the inline fragments and the mask are rebuilt.
 	if (auto* table = dynamic_cast<TableData*>(data))
 	{
+		// A cell edit can change the widest value in any column. Invalidate
+		// the shared table snapshot, not just the row being reparsed.
+		for (int rowNumber = table->getTableStartBlock();
+		     rowNumber <= table->getTableEndBlock(); ++rowNumber)
+		{
+			QTextBlock rowBlock = findBlockByNumber(rowNumber);
+			if (auto* rowData =
+			        dynamic_cast<TableData*>(rowBlock.userData()))
+				rowData->invalidateColumnLayout();
+		}
+
 		TableData* fresh = table->cloneLayout();
 		refreshTableSourceRanges(fresh, block.text());
 		const int textLength = block.text().size();
@@ -492,8 +503,13 @@ void MkTextDocument::identifyUserData()
 			table->setColumnCount(structure->columnCount);
 			table->setAlignments(structure->alignments);
 			table->setColumnWidths(structure->columnWidths);
-			table->setTabStops(tableTabStops(structure->columnWidths));
 			table->setTableRange(structure->firstBlock, structure->lastBlock);
+			// Pixel widths and prefix positions are computed once per table/font
+			// snapshot. Legacy tab stops mirror those positions for QTextLayout.
+			if (table->ensureColumnLayout(this))
+				table->setTabStops(table->getColumnXPositions());
+			else
+				table->setTabStops(tableTabStops(structure->columnWidths));
 
 			// MD4C validation is all-or-nothing. Keep row-local QString ranges
 			// only when the complete table was validated; native parsing remains
