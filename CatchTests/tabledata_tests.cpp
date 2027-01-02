@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QtGlobal>
 
 #include "markdown/tables/markdowntablelayout.h"
 #include "markdown/tables/markdowntablemodel.h"
