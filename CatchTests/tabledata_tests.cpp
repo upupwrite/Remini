@@ -41,6 +41,44 @@ TEST_CASE("MarkdownTableRenderer paints from layout snapshot geometry",
     REQUIRE(image.pixelColor(bodyCenter.toPoint()) == QColor(255, 0, 0));
 }
 
+
+TEST_CASE("MarkdownTableRenderer respects the painter clip for visible rows",
+          "[MarkdownTable][Renderer]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| first body row | one |",
+        "| second body row | two |",
+        "| third body row | three |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(model, QFont("Sans Serif", 12)));
+
+    const QPointF origin(10.0, 10.0);
+    const QRectF visibleRow = layout.rowRect(3).translated(origin);
+    QImage image(360, 240, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.setClipRect(visibleRow);
+
+    QPen gridPen(Qt::black);
+    const QBrush hoverBrush(QColor(255, 0, 0, 255));
+    MarkdownTableRenderer::paintLayout(
+        &painter, layout, origin, 3, gridPen, hoverBrush);
+    painter.end();
+
+    const QPointF visibleCenter = visibleRow.center();
+    const QPointF precedingCenter =
+        layout.rowRect(2).translated(origin).center();
+    REQUIRE(image.pixelColor(visibleCenter.toPoint()) == QColor(255, 0, 0));
+    REQUIRE(image.pixelColor(precedingCenter.toPoint()).alpha() == 0);
+}
+
+
 #ifdef REMINI_HAS_MD4C
 
 TEST_CASE("Validated table cell source ranges are attached to each row",
