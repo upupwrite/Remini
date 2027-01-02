@@ -9,6 +9,7 @@
 #include "markdown/tables/markdowntablemodel.h"
 #include "markdown/tables/markdowntablerenderer.h"
 
+#include "mkedit.h"
 #include "mktextdocument.h"
 #include "tabledata.h"
 
@@ -288,6 +289,56 @@ TEST_CASE("Table row edits refresh row-local cell source ranges",
 	REQUIRE(rowSource.mid(ranges.at(1).first,
 	                      ranges.at(1).second - ranges.at(1).first) ==
 	        QStringLiteral("99"));
+}
+
+
+TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
+          "[TableData][Editor]")
+{
+	MkTextDocument document;
+	document.setPlainText(QStringLiteral(
+	    "| Name | Value |\\n"
+	    "| --- | --- |\\n"
+	    "| tea | 42 |"));
+
+	MkEdit editor;
+	editor.setDocument(&document);
+	QTextBlock header = document.findBlockByNumber(0);
+	REQUIRE(header.isValid());
+	const auto* headerData =
+	    dynamic_cast<const TableData*>(header.userData());
+	REQUIRE(headerData);
+	REQUIRE(headerData->getSourceCellRanges().size() == 2);
+
+	QTextCursor cursor(&document);
+	cursor.setPosition(header.position() +
+	                   headerData->getSourceCellRanges().at(0).first);
+	editor.setTextCursor(cursor);
+
+	QKeyEvent nextCell(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+	editor.keyPressEvent(&nextCell);
+	REQUIRE(editor.textCursor().blockNumber() == 0);
+	REQUIRE(editor.textCursor().positionInBlock() ==
+	        headerData->getSourceCellRanges().at(1).first);
+
+	QKeyEvent previousCell(QEvent::KeyPress, Qt::Key_Tab, Qt::ShiftModifier);
+	editor.keyPressEvent(&previousCell);
+	REQUIRE(editor.textCursor().blockNumber() == 0);
+	REQUIRE(editor.textCursor().positionInBlock() ==
+	        headerData->getSourceCellRanges().at(0).first);
+
+	cursor = editor.textCursor();
+	cursor.setPosition(header.position() +
+	                   headerData->getSourceCellRanges().at(1).first);
+	editor.setTextCursor(cursor);
+	QKeyEvent nextRow(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+	editor.keyPressEvent(&nextRow);
+	REQUIRE(editor.textCursor().blockNumber() == 2);
+	const auto* bodyData = dynamic_cast<const TableData*>(
+	    editor.textCursor().block().userData());
+	REQUIRE(bodyData);
+	REQUIRE(editor.textCursor().positionInBlock() ==
+	        bodyData->getSourceCellRanges().at(0).first);
 }
 
 #endif  // REMINI_HAS_MD4C
