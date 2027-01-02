@@ -1123,12 +1123,12 @@ void MkTextDocument::hideMKSymbolsFromPreviousSelectedBlocks(
 				if (!imagesCollapsed)
 					MarkdownRenderer::insertImages(this, block, formatData);
 
-				// Need a new way to render table(with widget)
-				// if (auto *table = dynamic_cast<TableData *>(formatData))
-				// {
-				//     MarkdownRenderer::applyTableRowFormat(
-				//         this, block, table, formatCollection);
-				// }
+				// Keep tables as ordinary QTextDocument text. The source pipes
+				// have become one-to-one tab replacements, so the block's cached
+				// pixel stops and per-column tab alignment control the cell layout.
+				if (auto* table = dynamic_cast<TableData*>(formatData))
+					MarkdownRenderer::applyTableRowFormat(
+					    this, block, table, formatCollection);
 
 				MarkdownRenderer::applyCheckBoxLinkEffect(
 				    formatData, block, checkMarkPositions, linkPositions);
