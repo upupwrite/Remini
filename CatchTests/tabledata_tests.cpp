@@ -281,3 +281,66 @@ TEST_CASE("MarkdownTableLayout exposes constant-time visual geometry",
     REQUIRE(layout.columnBoundary(layout.columnCount()) == layout.width());
     REQUIRE(layout.columnBoundary(layout.columnCount() + 1) == 0.0);
 }
+
+
+TEST_CASE("MarkdownTableLayout constrains columns and wraps cell content",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| header content that is intentionally wide | second wide header |",
+        "| --- | --- |",
+        "| an unbrokencontenttokenlongenoughtowrap | anotherlongcontenttoken |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    const QFont font =
+        QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+    MarkdownTableLayout wrapped;
+    MarkdownTableLayout unwrapped;
+    MarkdownTableLayout::Options options;
+    options.viewportWidth = 120.0;
+    options.minimumColumnWidth = 32.0;
+    options.maximumColumnWidth = 72.0;
+    options.wrapText = true;
+    REQUIRE(wrapped.rebuild(model, font, options));
+
+    options.wrapText = false;
+    REQUIRE(unwrapped.rebuild(model, font, options));
+
+    REQUIRE(wrapped.width() <= 120.0);
+    REQUIRE(wrapped.width() >= 64.0);
+    REQUIRE(wrapped.rowCount() == 2);
+    REQUIRE(wrapped.rowRect(2).height() > unwrapped.rowRect(2).height());
+}
+
+
+TEST_CASE("MarkdownTableLayout keeps its last valid snapshot after invalid rebuild",
+          "[MarkdownTable][Layout]")
+{
+    const QStringList source = {
+        "| header | value |",
+        "| --- | --- |",
+        "| body | 42 |"};
+    MarkdownTableModel model;
+    REQUIRE(MarkdownTableModel::fromSource(
+        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+
+    MarkdownTableLayout layout;
+    REQUIRE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
+    const qreal previousWidth = layout.width();
+    const qreal previousHeight = layout.height();
+    const QRectF previousCell = layout.cellRect(2, 1);
+
+    MarkdownTableLayout::Options invalidOptions;
+    invalidOptions.horizontalPadding = -1.0;
+    REQUIRE_FALSE(layout.rebuild(
+        model, QFontDatabase::systemFont(QFontDatabase::GeneralFont),
+        invalidOptions));
+
+    REQUIRE(layout.isValid());
+    REQUIRE(layout.width() == previousWidth);
+    REQUIRE(layout.height() == previousHeight);
+    REQUIRE(layout.cellRect(2, 1) == previousCell);
+}
