@@ -265,7 +265,7 @@ TEST_CASE("MarkdownTableLayout wraps long cell text within viewport constraints"
         "| coffee | short |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout::Options options;
     options.horizontalPadding = 6.0;
@@ -297,7 +297,7 @@ TEST_CASE("MarkdownTableLayout preserves minimum widths when viewport is narrow"
         "| a | b |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout::Options options;
     options.viewportWidth = 40.0;
