@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "parsing/markdownparser.h"
-#include "parsing/tablesourcemapper.h"
 
 TableData::TableData(RowKind kind)
     : FormatData(),
@@ -87,7 +86,24 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 		QStringList cells = MarkdownParser::tableCells(rowText);
 		if (cells.size() != columnCount)
 		{
+			// QTextDocument may expose a rendered row with tab separators, while
+			// source rows use pipes. Try the rendered representation first.
 			cells = rowText.split(QLatin1Char('\t'));
+			if (!cells.isEmpty() && cells.first().trimmed().isEmpty())
+				cells.removeFirst();
+			if (!cells.isEmpty() && cells.last().trimmed().isEmpty())
+				cells.removeLast();
+			for (QString& cell : cells)
+				cell = cell.trimmed();
+		}
+
+		// A block can be in a transient edited state while QTextDocument is
+		// updating its contents. Re-parse a pipe-delimited row before rejecting
+		// the layout; this keeps the cache resilient without accepting a
+		// genuinely inconsistent column count.
+		if (cells.size() != columnCount)
+		{
+			cells = rowText.split(QLatin1Char('|'));
 			if (!cells.isEmpty() && cells.first().trimmed().isEmpty())
 				cells.removeFirst();
 			if (!cells.isEmpty() && cells.last().trimmed().isEmpty())
