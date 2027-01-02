@@ -67,10 +67,7 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 			// Malformed user input is not an internal invariant violation.
 			// Keep the source grouped as a native table candidate, but do not
 			// pass partial rows to the MD4C mapper or the structured renderer.
-			structure.lastBlock = row.blockNumber();
-			structure.md4cValidated = false;
-			structure.sourceTable = TableSourceTable{};
-			return true;
+			return false;
 		}
 
 		lastBlock = row.blockNumber();
