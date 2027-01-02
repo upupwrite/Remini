@@ -19,6 +19,19 @@ public:
         int column = -1;
     };
 
+    struct Options
+    {
+        qreal horizontalPadding = 8.0;
+        qreal verticalPadding = 4.0;
+        // Zero disables the corresponding constraint.
+        qreal viewportWidth = 0.0;
+        qreal minimumColumnWidth = 32.0;
+        qreal maximumColumnWidth = 480.0;
+        bool wrapText = true;
+    };
+
+    bool rebuild(const MarkdownTableModel& model, const QFont& font,
+                 const Options& options);
     bool rebuild(const MarkdownTableModel& model, const QFont& font,
                  qreal horizontalPadding = 8.0,
                  qreal verticalPadding = 4.0);
