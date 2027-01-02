@@ -116,17 +116,18 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
         if (!isFiniteNonNegative(rowHeight) || rowHeight <= 0.0)
             return false;
         heights.append(rowHeight);
-        const qreal nextTop = (tops.isEmpty() ? 0.0 : tops.constLast()) +
-                              rowHeight;
-        if (!isFiniteNonNegative(nextTop))
-            return false;
     }
 
     QVector<qreal> rowTops;
     rowTops.reserve(heights.size() + 1);
     rowTops.append(0.0);
     for (qreal rowHeight : heights)
-        rowTops.append(rowTops.constLast() + rowHeight);
+    {
+        const qreal nextTop = rowTops.constLast() + rowHeight;
+        if (!isFiniteNonNegative(nextTop))
+            return false;
+        rowTops.append(nextTop);
+    }
 
     // Commit the new snapshot only after every dimension has been validated.
     columnCount_ = model.columnCount();
