@@ -260,7 +260,7 @@ TEST_CASE("MarkdownTableLayout exposes constant-time visual geometry",
         "| body | 42 |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(
