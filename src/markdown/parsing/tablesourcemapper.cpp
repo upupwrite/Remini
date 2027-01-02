@@ -141,7 +141,7 @@ TableSourceTable TableSourceMapper::mapTable(const QString& source)
 			marker.remove(0, 1);
 		if (right && !marker.isEmpty())
 			marker.chop(1);
-		if (marker.isEmpty())
+		if (marker.size() < 3)
 			return TableSourceTable{};
 		for (QChar character : marker)
 		{
