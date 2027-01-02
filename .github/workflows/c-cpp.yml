@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Avoid spending runner time on superseded commits from the same pull request.
+concurrency:
+  group: qt-cpp-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # ---------------------------------------------------------------------
@@ -51,7 +56,55 @@ jobs:
         cache: 'true'
         cache-key-prefix: 'install-qt-action'
         setup-python: 'false'
-        tools: 'tools_cmake'
+
+    - name: Cache MD4C source
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}\cmake-fetch-content\md4c-src
+        key: windows-md4c-v0.6.0
+        restore-keys: |
+          windows-md4c-
+
+    - name: Cache Catch2 v3.7.1
+      id: catch2-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}\catch2-install
+        key: windows-2022-msvc-catch2-v3.7.1-x64
+
+    - name: Build and install Catch2 on cache miss
+      if: steps.catch2-cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: |
+        $sourceDir = Join-Path $env:RUNNER_TEMP "catch2-src"
+        $buildDir = Join-Path $env:RUNNER_TEMP "catch2-build"
+        $installDir = Join-Path $env:RUNNER_TEMP "catch2-install"
+
+        git clone --depth 1 --branch v3.7.1 https://github.com/catchorg/Catch2.git $sourceDir
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        cmake -S $sourceDir -B $buildDir -A x64 `
+          -DCMAKE_INSTALL_PREFIX="$installDir" `
+          -DCMAKE_CONFIGURATION_TYPES=Release `
+          -DCATCH_BUILD_TESTING=OFF `
+          -DCATCH_BUILD_EXAMPLES=OFF `
+          -DCATCH_BUILD_EXTRA_TESTS=OFF `
+          -DCATCH_BUILD_FUZZERS=OFF `
+          -DCATCH_INSTALL_DOCS=OFF `
+          -DCATCH_INSTALL_EXTRAS=OFF
+
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build $buildDir --config Release --parallel 2
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --install $buildDir --config Release
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Expose Qt runtime
+      shell: pwsh
+      run: |
+        Add-Content -Path $env:GITHUB_PATH -Value "$env:QT_DIR\bin"
+        "QT_PLUGIN_PATH=$env:QT_DIR\plugins" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "QT_QPA_PLATFORM_PLUGIN_PATH=$env:QT_DIR\plugins\platforms" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
     - name: Configure CMake
       shell: pwsh
@@ -59,18 +112,13 @@ jobs:
         cmake -S . -B Build -DCMAKE_BUILD_TYPE=Release `
           -DQt6_DIR="$env:QT_DIR" `
           -DBUILD_TESTING=ON `
-          -DREMINI_BUILD_BENCHMARKS=ON
+          -DREMINI_BUILD_BENCHMARKS=ON `
+          -DREMINI_FETCH_MD4C=ON `
+          -DFETCHCONTENT_BASE_DIR="$env:RUNNER_TEMP\cmake-fetch-content" `
+          -DCMAKE_PREFIX_PATH="$env:RUNNER_TEMP\catch2-install"
 
     - name: Build the Qt project with CMake
-      run: cmake --build Build --config Release
-
-    - name: Deploy main executable
-      shell: pwsh
-      run: |
-        & "$env:QT_DIR\bin\windeployqt.exe" `
-          --no-translations `
-          "Build\Release\Remini.exe"
-        & "$env:QT_DIR\bin\windeployqt.exe" --no-translations "Build\benchmarks\Release\MarkdownParserBenchmark.exe"
+      run: cmake --build Build --config Release --parallel 2
 
     # ---------------------------------------------------------------------
     # Test targets are `MarkdownParsingTests` (text-level parser module, no
@@ -97,12 +145,7 @@ jobs:
           exit 1
         }
 
-        Write-Host "Contents of ${testDir}:"
-        Get-ChildItem $testDir
-
         $env:PATH = "$env:QT_DIR\bin;$env:PATH"
-        & "$env:QT_DIR\bin\windeployqt.exe" --no-translations (Join-Path $testDir "CatchTests.exe")
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         & (Join-Path $testDir "MarkdownParsingTests.exe")
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

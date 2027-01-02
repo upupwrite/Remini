@@ -25,6 +25,7 @@
 
 #include "editcommand.h"
 #include "parsing/markdownparser.h"
+#include "parsing/markdownparserbackend.h"
 #include "rendering/markdownrenderer.h"
 #include "selectrange.h"
 #include "theme.h"
@@ -117,6 +118,15 @@ public slots:
 	void cursorUpdateHandle(const int blockNo, const int characterNo);
 
 	void undoStackPush(const EditSnapshot& snapshot);
+	// Records a complete table-source replacement as one undoable transaction.
+	// The caller applies `after` before calling this method; `before` is the
+	// exact raw Markdown snapshot captured before editing.
+	bool pushTableEditUndo(const QString& before, int redoBlock,
+	                       int redoPosition, int undoBlock, int undoPosition);
+	// Appends an empty body row to a validated table and returns its first cell.
+	bool appendTableRow(int tableStartBlock, int tableEndBlock,
+	                    int* newBlockNumber, int* cursorPosition,
+	                    QString* beforeSource = nullptr);
 	void undoStackUndo(EditRestore& restore);
 	void undoStackRedo(EditRestore& restore);
 
@@ -133,7 +143,7 @@ private:
 	int characterNo;
 	SelectRange selectRange;
 
-	MarkdownParser parser;
+	MarkdownParseService parser;
 
 	QRegularExpression regexCodeBlock;
 	QRegularExpression regexHorizontalLine;

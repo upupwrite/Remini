@@ -5,16 +5,34 @@
 #include <QTextBlockFormat>
 #include <QTextImageFormat>
 
+#include <utility>
+
 #include "blockrenderer.h"
 #include "parsing/blockstructure.h"
 #include "parsing/markdownparser.h"
+#include "parsing/tablesourcemapper.h"
 #include "rendering/markdownrenderer.h"
+#include "tabledata.h"
+#include "tables/markdowntablemodel.h"
+#include "tables/markdowntableserializer.h"
 
 // ---------------------------------------------------------------------------
 // File-local helpers
 // ---------------------------------------------------------------------------
 namespace
 {
+
+void refreshTableSourceRanges(TableData* table, const QString& sourceRow)
+{
+	if (!table)
+		return;
+
+	const TableSourceRow mapped = TableSourceMapper::mapRow(sourceRow);
+	if (mapped.valid && mapped.cells.size() == table->getColumnCount())
+		table->setSourceCellRanges(mapped.cells);
+	else
+		table->setSourceCellRanges({});
+}
 
 // QTextBlock::text() exposes an inline image as U+FFFC, whereas the raw
 // document stores its Markdown syntax. Restore each original expression in
@@ -231,18 +249,27 @@ void MkTextDocument::refreshVisibleBlocks()
 	if (disableMarkdownState)
 		return;
 
-	// Everything is rendered unless the cursor, the selection, or the mouse
-	// asks for the source of a block.
+	// The active cursor block may reveal its Markdown source for editing.
+	// Mouse hover is handled by the table renderer and never changes document
+	// visibility or source text.
 	QSet<int> visible;
+	auto addVisibleBlock = [&](int blockNumber)
+	{
+		const QTextBlock block = this->findBlockByNumber(blockNumber);
+		if (!block.isValid())
+			return;
+
+		visible.insert(blockNumber);
+	};
 	if (this->selectRange.hasSelection)
 	{
 		for (int num = this->selectRange.selectionFirstStartBlock;
 		     num <= this->selectRange.selectionEndBlock; ++num)
-			visible.insert(num);
+			addVisibleBlock(num);
 	}
 	else
 	{
-		visible.insert(this->selectRange.currentBlockNo);
+		addVisibleBlock(this->selectRange.currentBlockNo);
 	}
 
 	cursorVisibleBlocks.clear();
@@ -257,21 +284,6 @@ void MkTextDocument::refreshVisibleBlocks()
 		cursorVisibleBlocks.insert(this->selectRange.currentBlockNo);
 	}
 
-	if (hoveredBlockNo >= 0)
-	{
-		auto* table = dynamic_cast<TableData*>(
-		    this->findBlockByNumber(hoveredBlockNo).userData());
-		if (table && hoverWholeTable)
-		{
-			for (int num = table->getTableStartBlock();
-			     num <= table->getTableEndBlock(); ++num)
-				visible.insert(num);
-		}
-		else if (table)
-		{
-			visible.insert(hoveredBlockNo);
-		}
-	}
 
 	this->selectRange.showBlocks.clear();
 	this->selectRange.hideBlocks.clear();
@@ -381,6 +393,7 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 	if (auto* table = dynamic_cast<TableData*>(data))
 	{
 		TableData* fresh = table->cloneLayout();
+		refreshTableSourceRanges(fresh, block.text());
 		const int textLength = block.text().size();
 		fresh->setMaskSize(textLength);
 		block.setUserData(fresh);
@@ -388,7 +401,8 @@ void MkTextDocument::applyMkSingleBlockHandle(int blockNumber)
 		if (fresh->getRowKind() == TableData::Delimiter)
 			fresh->addMaskRange(0, textLength - 1);
 		else
-			parser.parseBlock(block.text(), fresh, true, false);
+			parser.parseBlock(block.text(), fresh, true, false,
+			                   &fresh->getSourceCellRanges());
 	}
 	else
 	{
@@ -480,6 +494,19 @@ void MkTextDocument::identifyUserData()
 			table->setColumnWidths(structure->columnWidths);
 			table->setTabStops(tableTabStops(structure->columnWidths));
 			table->setTableRange(structure->firstBlock, structure->lastBlock);
+
+			// MD4C validation is all-or-nothing. Keep row-local QString ranges
+			// only when the complete table was validated; native parsing remains
+			// responsible for rendering and editing every cell.
+			const int sourceRowIndex = blockNo - structure->firstBlock;
+			if (structure->md4cValidated && structure->sourceTable.valid &&
+			    sourceRowIndex >= 0 &&
+			    sourceRowIndex < structure->sourceTable.rows.size())
+			{
+				table->setSourceCellRanges(
+				    structure->sourceTable.rows.at(sourceRowIndex).cells);
+			}
+
 			block.setUserData(table);
 
 			const int textLength = block.text().size();
@@ -491,7 +518,8 @@ void MkTextDocument::identifyUserData()
 				continue;
 			}
 
-			parser.parseBlock(block.text(), table, true, false);
+			parser.parseBlock(block.text(), table, true, false,
+			                   &table->getSourceCellRanges());
 			continue;
 		}
 
@@ -1129,6 +1157,7 @@ void MkTextDocument::showMKSymbolsFromCurrentSelectedBlocks(
 
 				if (freshTable)
 				{
+					refreshTableSourceRanges(freshTable, line);
 					freshTable->setMaskSize(line.size());
 					block.setUserData(freshTable);
 					parser.parseBlock(block.text(), freshTable, true, false);
@@ -1350,6 +1379,132 @@ void MkTextDocument::cursorUpdateHandle(const int blockNo,
 void MkTextDocument::undoStackPush(const EditSnapshot& snapshot)
 {
 	undoStack.push(new EditCommand(this, snapshot));
+}
+
+bool MkTextDocument::pushTableEditUndo(const QString& before, int redoBlock,
+                                       int redoPosition, int undoBlock,
+                                       int undoPosition)
+{
+	const QString after = rawDocument.toPlainText();
+	if (before == after || redoBlock < 0 || redoPosition < 0 ||
+	    undoBlock < 0 || undoPosition < 0)
+		return false;
+
+	EditSnapshot snapshot;
+	snapshot.editType = multiEdit;
+	snapshot.oldText = before;
+	snapshot.blockNo = redoBlock;
+	snapshot.posInBlock = redoPosition;
+	snapshot.selectRange.currentBlockNo = undoBlock;
+	snapshot.selectRange.currentposInBlock = undoPosition;
+	snapshot.selectRange.arrowPosInBlock = undoPosition;
+	snapshot.selectRange.hasSelection = false;
+
+	// EditCommand captures the current raw document as the redo snapshot.
+	// Pushing it therefore makes a whole-table source replacement atomic while
+	// keeping the existing document-owned QUndoStack as the single history.
+	undoStackPush(snapshot);
+	return true;
+}
+
+bool MkTextDocument::appendTableRow(int tableStartBlock, int tableEndBlock,
+                                    int* newBlockNumber, int* cursorPosition,
+                                    QString* beforeSource)
+{
+	if (!newBlockNumber || !cursorPosition || tableStartBlock < 0 ||
+	    tableEndBlock < tableStartBlock)
+		return false;
+
+	const QTextBlock rawFirst = rawDocument.findBlockByNumber(tableStartBlock);
+	const QTextBlock rawLast = rawDocument.findBlockByNumber(tableEndBlock);
+	const QTextBlock viewFirst = findBlockByNumber(tableStartBlock);
+	const QTextBlock viewLast = findBlockByNumber(tableEndBlock);
+	if (!rawFirst.isValid() || !rawLast.isValid() || !viewFirst.isValid() ||
+	    !viewLast.isValid())
+		return false;
+
+	// The active table row may contain edits that have not yet reached the
+	// raw document. Synchronize first, then capture the exact transaction
+	// boundary used by both serialization and undo.
+	rawDocument.setPlainText(sourceText());
+	if (beforeSource)
+		*beforeSource = rawDocument.toPlainText();
+
+	QStringList sourceRows;
+	for (int blockNumber = tableStartBlock; blockNumber <= tableEndBlock;
+	     ++blockNumber)
+	{
+		const QTextBlock row = rawDocument.findBlockByNumber(blockNumber);
+		if (!row.isValid())
+			return false;
+		sourceRows.append(row.text());
+	}
+	if (sourceRows.size() < 3)
+		return false;
+
+	const TableSourceTable sourceTable =
+	    TableSourceMapper::mapTable(sourceRows.join(QLatin1Char('\n')));
+	MarkdownTableModel model;
+	if (!MarkdownTableModel::fromSource(sourceRows, sourceTable, &model))
+		return false;
+
+	QVector<QVector<QString>> contentRows;
+	contentRows.reserve(model.rowCount());
+	for (int rowIndex = 0; rowIndex < model.rowCount(); ++rowIndex)
+	{
+		const MarkdownTableModel::Row* row = model.rowAt(rowIndex);
+		if (!row || row->kind == MarkdownTableModel::RowKind::Delimiter)
+			continue;
+
+		QVector<QString> cells;
+		cells.reserve(row->cells.size());
+		for (const MarkdownTableModel::Cell& cell : row->cells)
+			cells.append(cell.text);
+		contentRows.append(std::move(cells));
+	}
+
+	contentRows.append(QVector<QString>(model.columnCount()));
+	QString replacement;
+	if (!MarkdownTableSerializer::serialize(model, contentRows, &replacement))
+		return false;
+
+	// Both documents retain the same block numbering. Replace only the table
+	// range so surrounding Markdown and its formatting remain untouched.
+	auto replaceTable = [&](QTextDocument* target) {
+		const QTextBlock first = target->findBlockByNumber(tableStartBlock);
+		const QTextBlock last = target->findBlockByNumber(tableEndBlock);
+		if (!first.isValid() || !last.isValid())
+			return false;
+		QTextCursor cursor(target);
+		cursor.setPosition(first.position());
+		cursor.setPosition(last.position() + last.length() - 1,
+		                   QTextCursor::KeepAnchor);
+		cursor.insertText(replacement);
+		return true;
+	};
+
+	// The editor records the pre-edit source snapshot in the existing
+	// document-owned undo stack.
+	if (!replaceTable(&rawDocument) || !replaceTable(this))
+		return false;
+
+	identifyUserData();
+	const int insertedBlock = tableStartBlock + sourceRows.size();
+	const QTextBlock inserted = findBlockByNumber(insertedBlock);
+	if (!inserted.isValid())
+		return false;
+	const TableSourceRow insertedMapping = TableSourceMapper::mapRow(inserted.text());
+	if (!insertedMapping.valid || insertedMapping.cells.size() != model.columnCount())
+		return false;
+
+	*newBlockNumber = insertedBlock;
+	*cursorPosition = insertedMapping.cells.first().first;
+	selectRange.hasSelection = false;
+	selectRange.currentBlockNo = insertedBlock;
+	selectRange.currentposInBlock = *cursorPosition;
+	selectRange.arrowPosInBlock = *cursorPosition;
+	refreshVisibleBlocks();
+	return true;
 }
 
 void MkTextDocument::undoStackUndo(EditRestore& restore)

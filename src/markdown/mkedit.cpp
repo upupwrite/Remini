@@ -5,10 +5,13 @@
 #include <QInputMethodEvent>
 #include <QSettings>
 
+#include <limits>
+
 #include "blockdata.h"
 #include "linedata.h"
 #include "parsing/blockstructure.h"
 #include "settingskeys.h"
+#include "tables/markdowntablerenderer.h"
 
 // ---------------------------------------------------------------------------
 // Clamp a document position to the valid range [0, characterCount - 1].
@@ -56,7 +59,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	// the state that activating the menu item will switch to.
 	disableMarkdown.setText("Disable Markdown");
 	lineWrapAction.setText("Disable line-wrap");
-	tableHoverAction.setText("Reveal Whole Table on Hover");
+	tableHoverAction.setText("Highlight Table Row on Hover");
 	tableHoverAction.setCheckable(true);
 
 	connect(&undoAction, &QAction::triggered, this, &MkEdit::undoContextMenu);
@@ -73,7 +76,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	connect(&lineWrapAction, &QAction::triggered, this,
 	        &MkEdit::lineWrapHandler);
 	connect(&tableHoverAction, &QAction::triggered, this,
-	        [this](bool checked) { setTableHoverMode(checked ? 2 : 1); });
+	        [this](bool checked) { setTableHoverMode(checked ? 1 : 0); });
 	connect(this, &MkEdit::customContextMenuRequested, this,
 	        &MkEdit::contextMenuHandler);
 
@@ -90,7 +93,7 @@ MkEdit::MkEdit(QWidget* parent) : QTextEdit(parent)
 	this->setUndoRedoEnabled(false);
 	preUndoSetup();
 
-	// Hover reveal is per-editor state, persisted across restarts.
+	// Table row highlighting is per-editor state, persisted across restarts.
 	QSettings startupSettings("Remini", "Remini");
 	setTableHoverMode(
 	    startupSettings
@@ -114,11 +117,38 @@ void MkEdit::paintEvent(QPaintEvent* e)
 	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
 	QRect rect = getVisibleRect();
 
-	QTextBlock block = this->document()->begin();
+	// QTextDocument blocks are vertically ordered. Seek the first block
+	// intersecting the paint region with a binary search instead of scanning
+	// from the document beginning on every repaint.
+	int low = 0;
+	int high = this->document()->blockCount() - 1;
+	int firstVisibleBlock = high + 1;
+	const qreal paintTop = rect.top() - 15;
+	const qreal paintBottom = rect.bottom() + 60;
+	while (low <= high)
+	{
+		const int middle = low + (high - low) / 2;
+		const QTextBlock candidate = this->document()->findBlockByNumber(middle);
+		if (!candidate.isValid())
+			break;
+		if (layout->blockBoundingRect(candidate).bottom() >= paintTop)
+		{
+			firstVisibleBlock = middle;
+			high = middle - 1;
+		}
+		else
+		{
+			low = middle + 1;
+		}
+	}
+
+	QTextBlock block = this->document()->findBlockByNumber(firstVisibleBlock);
 	while (block.isValid())
 	{
-		if (layout->blockBoundingRect(block).bottom() < (rect.bottom() + 60) &&
-		    layout->blockBoundingRect(block).top() > (rect.top() - 15))
+		const QRectF blockRect = layout->blockBoundingRect(block);
+		if (blockRect.top() > paintBottom)
+			break;
+		if (blockRect.bottom() >= paintTop)
 		{
 			QTextBlockUserData* data = block.userData();
 			BlockData* blockData = dynamic_cast<BlockData*>(data);
@@ -175,61 +205,11 @@ void MkEdit::paintEvent(QPaintEvent* e)
 void MkEdit::paintTable(QPainter* painter, TableData* table, int scrollPos,
                         int fontSize)
 {
-	if (!table || !painter)
-		return;
-
-	const QVector<qreal>& stops = table->getTabStops();
-	if (stops.isEmpty())
-		return;
-
-	QTextBlock first =
-	    this->document()->findBlockByNumber(table->getTableStartBlock());
-	QTextBlock last =
-	    this->document()->findBlockByNumber(table->getTableEndBlock());
-	if (!first.isValid() || !last.isValid())
-		return;
-
-	QAbstractTextDocumentLayout* layout = this->document()->documentLayout();
-	const qreal left = first.layout()->position().x();
-	const qreal right = left + widthCodeBlock;
-
-	painter->save();
-	painter->setPen(tableGridPen);
-
-	// Draw one row at a time: a row that currently shows its Markdown source
-	// must not keep any cell border, so the grid disappears immediately.
-	for (QTextBlock row = first;
-	     row.isValid() && row.blockNumber() <= last.blockNumber();
-	     row = row.next())
-	{
-		if (!isBlockRendered(row))
-			continue;
-
-		const QRectF bounding = layout->blockBoundingRect(row);
-		const qreal top = bounding.top() - scrollPos;
-		const qreal bottom = bounding.bottom() - scrollPos;
-
-		const bool previousRendered = row.blockNumber() > first.blockNumber() &&
-		                              isBlockRendered(row.previous());
-		const QTextBlock next = row.next();
-		const bool nextRendered = next.isValid() &&
-		                          next.blockNumber() <= last.blockNumber() &&
-		                          isBlockRendered(next);
-
-		if (!previousRendered)
-			painter->drawLine(QPointF(left, top), QPointF(right, top));
-		if (!nextRendered)
-			painter->drawLine(QPointF(left, bottom), QPointF(right, bottom));
-
-		for (const qreal stop : stops)
-		{
-			const qreal x = left + stop;
-			painter->drawLine(QPointF(x, top), QPointF(x, bottom));
-		}
-	}
-
-	painter->restore();
 	Q_UNUSED(fontSize);
+	MarkdownTableRenderer::paintGrid(
+	    painter, this->document(), table, scrollPos, hoveredTableRow,
+	    widthCodeBlock, tableGridPen, hoverRowBrush,
+	    [this](const QTextBlock& row) { return isBlockRendered(row); });
 }
 
 void MkEdit::resizeEvent(QResizeEvent* event)
@@ -279,8 +259,15 @@ void MkEdit::keyPressEvent(QKeyEvent* event)
 	const bool isUndoRedoKey =
 	    (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y) &&
 	    (event->modifiers() & Qt::CTRL);
+	const bool isTableNavigationKey =
+	    event->key() == Qt::Key_Tab &&
+	    (event->modifiers() == Qt::NoModifier ||
+	     event->modifiers() == Qt::ShiftModifier);
 
-	if (isUndoRedoKey && fileSaveTimer.isActive())
+	// Table navigation is a structural editing boundary. Persist the active
+	// cell first so a following row append serializes the latest source and
+	// keeps the cell edit as a separate, correctly ordered undo operation.
+	if ((isUndoRedoKey || isTableNavigationKey) && fileSaveTimer.isActive())
 	{
 		fileSaveTimer.stop();
 		updateRawDocument();
@@ -379,12 +366,19 @@ void MkEdit::keyPressEvent(QKeyEvent* event)
 		break;
 
 	case Qt::Key_Tab:
-		if (event->modifiers() == Qt::NoModifier)
+		if (!textCursor().hasSelection() &&
+		    (event->modifiers() == Qt::NoModifier ||
+		     event->modifiers() == Qt::ShiftModifier))
 		{
-			clearMkEffects(undoSnapshot.editType);
-			tabKeyPressed();
-			fileSaveNow();
-			return;
+			if (navigateTableCell(event->modifiers() == Qt::ShiftModifier ? -1 : 1))
+				return;
+			if (event->modifiers() == Qt::NoModifier)
+			{
+				clearMkEffects(undoSnapshot.editType);
+				tabKeyPressed();
+				fileSaveNow();
+				return;
+			}
 		}
 		break;
 
@@ -872,6 +866,177 @@ void MkEdit::tabKeyPressed()
 	int newPosition;
 	emit autoInsertSymbol(this->textCursor().position(), newPosition);
 	selectRange.currentposInBlock = newPosition;
+}
+
+bool MkEdit::navigateTableCell(int direction)
+{
+	if (direction != -1 && direction != 1)
+		return false;
+
+	const QTextCursor current = textCursor();
+	const QTextBlock currentBlock = current.block();
+	const auto* currentTable =
+	    dynamic_cast<const TableData*>(currentBlock.userData());
+	if (!currentTable || currentTable->getSourceCellRanges().isEmpty())
+		return false;
+
+	const int startBlock = currentTable->getTableStartBlock();
+	const int endBlock = currentTable->getTableEndBlock();
+
+	const QVector<QPair<int, int>>& currentRanges =
+	    currentTable->getSourceCellRanges();
+	const int position = current.positionInBlock();
+	int currentColumn = -1;
+	int bestDistance = std::numeric_limits<int>::max();
+	for (int column = 0; column < currentRanges.size(); ++column)
+	{
+		const auto& range = currentRanges.at(column);
+		if (position >= range.first && position <= range.second)
+		{
+			currentColumn = column;
+			break;
+		}
+		const int distance = position < range.first
+		                         ? range.first - position
+		                         : position - range.second;
+		if (distance < bestDistance)
+		{
+			bestDistance = distance;
+			currentColumn = column;
+		}
+	}
+	if (currentColumn < 0)
+		return false;
+
+	int targetBlockNumber = currentBlock.blockNumber();
+	int targetColumn = currentColumn + direction;
+	const int columnCount = currentTable->getColumnCount();
+	if (columnCount <= 0 || currentRanges.size() != columnCount)
+		return false;
+
+	// Keep same-row movement self-contained. It needs only the validated
+	// source ranges for this row, not the complete table's block boundaries.
+	if (targetColumn >= 0 && targetColumn < columnCount)
+	{
+		const auto targetRange = currentRanges.at(targetColumn);
+		if (targetRange.first < 0 ||
+		    targetRange.second < targetRange.first ||
+		    targetRange.second > currentBlock.length() - 1)
+			return false;
+
+		const auto currentRange = currentRanges.at(currentColumn);
+		const int sourceOffset = qBound(
+		    0, position - currentRange.first,
+		    targetRange.second - targetRange.first);
+		QTextCursor target(document());
+		target.setPosition(currentBlock.position() + targetRange.first +
+		                   sourceOffset);
+		setTextCursor(target);
+		selectRange.hasSelection = false;
+		selectRange.currentBlockNo = currentBlock.blockNumber();
+		selectRange.currentposInBlock = target.positionInBlock();
+		selectRange.arrowPosInBlock = target.positionInBlock();
+		return true;
+	}
+
+	if (targetColumn < 0 || targetColumn >= columnCount)
+	{
+		// Crossing a cell-row boundary requires a valid complete-table range.
+		// Moving between cells in the current row does not: keep that operation
+		// available even when older or partially rebuilt metadata lacks it.
+		if (startBlock < 0 || endBlock < startBlock)
+			return false;
+
+		// Tab from the final body cell appends a source-level row. The
+		// document owns serialization and undo so the editor never edits a
+		// second, disconnected table representation.
+		if (direction > 0 && currentBlock.blockNumber() == endBlock &&
+		    currentTable->getRowKind() == TableData::Body)
+		{
+			auto* mkDocument = dynamic_cast<MkTextDocument*>(document());
+			if (!mkDocument)
+				return false;
+
+			QString before;
+			int insertedBlock = -1;
+			int insertedPosition = -1;
+			if (!mkDocument->appendTableRow(startBlock, endBlock,
+			                                &insertedBlock, &insertedPosition,
+			                                &before))
+				return false;
+
+			if (!mkDocument->pushTableEditUndo(
+			        before, insertedBlock, insertedPosition,
+			        currentBlock.blockNumber(), current.positionInBlock()))
+				return false;
+
+			QTextCursor inserted(document());
+			inserted.setPosition(
+			    document()->findBlockByNumber(insertedBlock).position() +
+			    insertedPosition);
+			setTextCursor(inserted);
+			selectRange.hasSelection = false;
+			selectRange.currentBlockNo = insertedBlock;
+			selectRange.currentposInBlock = insertedPosition;
+			selectRange.arrowPosInBlock = insertedPosition;
+			fileSaveTimer.stop();
+			emit fileSaveRaw();
+			return true;
+		}
+
+		targetBlockNumber += direction;
+		targetColumn = direction > 0 ? 0 : columnCount - 1;
+		while (targetBlockNumber >= startBlock &&
+		       targetBlockNumber <= endBlock)
+		{
+			const QTextBlock candidate =
+			    document()->findBlockByNumber(targetBlockNumber);
+			const auto* table = candidate.isValid()
+			                        ? dynamic_cast<const TableData*>(
+			                              candidate.userData())
+			                        : nullptr;
+			if (!table || table->getTableStartBlock() != startBlock ||
+			    table->getTableEndBlock() != endBlock)
+				return false;
+			if (table->getRowKind() != TableData::Delimiter &&
+			    table->getSourceCellRanges().size() == columnCount)
+				break;
+			targetBlockNumber += direction;
+		}
+	}
+
+	// Same-row navigation is independent of complete-table bounds. Only
+	// cross-row navigation above needs the table's validated block range.
+	if ((targetBlockNumber != currentBlock.blockNumber()) &&
+	    (targetBlockNumber < startBlock || targetBlockNumber > endBlock))
+		return false;
+
+	const QTextBlock targetBlock =
+	    document()->findBlockByNumber(targetBlockNumber);
+	const auto* targetTable = targetBlock.isValid()
+	                              ? dynamic_cast<const TableData*>(
+	                                    targetBlock.userData())
+	                              : nullptr;
+	if (!targetTable || targetTable->getRowKind() == TableData::Delimiter ||
+	    targetTable->getSourceCellRanges().size() != columnCount)
+		return false;
+
+	const auto targetRange = targetTable->getSourceCellRanges().at(targetColumn);
+	if (targetRange.first < 0 || targetRange.second < targetRange.first ||
+	    targetRange.second > targetBlock.length() - 1)
+		return false;
+
+	const int sourceOffset = qBound(
+	    0, position - currentRanges.at(currentColumn).first,
+	    targetRange.second - targetRange.first);
+	QTextCursor target(document());
+	target.setPosition(targetBlock.position() + targetRange.first + sourceOffset);
+	setTextCursor(target);
+	selectRange.hasSelection = false;
+	selectRange.currentBlockNo = targetBlock.blockNumber();
+	selectRange.currentposInBlock = target.positionInBlock();
+	selectRange.arrowPosInBlock = target.positionInBlock();
+	return true;
 }
 
 void MkEdit::preUndoSetup()
@@ -1687,15 +1852,13 @@ const MarkdownPalette& MkEdit::markdownPalette() const { return palette; }
 
 void MkEdit::setTableHoverMode(int mode)
 {
-	tableHover = qBound(0, mode, 2);
-	tableHoverAction.setChecked(tableHover == 2);
+	tableHover = mode == 0 ? 0 : 1;
+	tableHoverAction.setChecked(tableHover != 0);
 
 	QSettings settings("Remini", "Remini");
 	settings.setValue(QString::fromLatin1(SettingsKeys::TableHoverMode),
 	                  tableHover);
 
-	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
-		mkDoc->setHoverWholeTable(tableHover == 2);
 
 	if (tableHover == 0)
 	{
@@ -1770,7 +1933,6 @@ void MkEdit::updateHoveredTableRow(const QPoint& viewportPos)
 		return;
 
 	hoveredTableRow = row;
-	mkDoc->setHoveredBlock(row);
 	this->viewport()->update();
 }
 
@@ -1780,7 +1942,5 @@ void MkEdit::clearHoveredTableRow()
 		return;
 
 	hoveredTableRow = -1;
-	if (auto* mkDoc = dynamic_cast<MkTextDocument*>(this->document()))
-		mkDoc->setHoveredBlock(-1);
 	this->viewport()->update();
 }

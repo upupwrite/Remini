@@ -2056,7 +2056,7 @@ TEST_CASE("MkTextDocument sourceText uses the visible text of edited blocks",
 // Hover reveal (mouse over a table row shows its Markdown source)
 // ============================================================================
 
-TEST_CASE("MkTextDocument reveals the hovered table row and locks to the table",
+TEST_CASE("MkTextDocument keeps table rows rendered during hover",
           "[MkTextDocument][Table][Hover]")
 {
 	MkTextDocument doc;
@@ -2067,23 +2067,22 @@ TEST_CASE("MkTextDocument reveals the hovered table row and locks to the table",
 	doc.setMarkdownHandle(true);
 	edit.setDocument(&doc);
 
-	// Cursor parked outside the table so only hover can reveal rows.
+	// Cursor parked outside the table: pointer hover must not reveal source.
 	range.hasSelection = false;
 	range.currentBlockNo = 3;
 	doc.cursorPosChangedHandle(&range);
 	doc.setHoveredBlock(2);
 
-	// Only row 2 shows source; the header keeps its rendered form.
-	REQUIRE(doc.findBlockByNumber(2).text() == "| 1 | 2 |");
-	REQUIRE(doc.findBlockByNumber(0).text().contains(QLatin1Char('\t')));
-
-	// Leaving the row renders it again.
-	doc.setHoveredBlock(-1);
 	REQUIRE(doc.findBlockByNumber(2).text().contains(QLatin1Char('\t')));
 	REQUIRE_FALSE(doc.findBlockByNumber(2).text().contains(QLatin1Char('|')));
+	REQUIRE(doc.findBlockByNumber(0).text().contains(QLatin1Char('\t')));
+
+	// Leaving the row does not change the rendered document.
+	doc.setHoveredBlock(-1);
+	REQUIRE(doc.findBlockByNumber(2).text().contains(QLatin1Char('\t')));
 }
 
-TEST_CASE("MkTextDocument can reveal the whole hovered table",
+TEST_CASE("MkTextDocument keeps the whole table rendered during hover",
           "[MkTextDocument][Table][Hover]")
 {
 	MkTextDocument doc;
@@ -2101,9 +2100,9 @@ TEST_CASE("MkTextDocument can reveal the whole hovered table",
 	doc.setHoverWholeTable(true);
 	doc.setHoveredBlock(2);
 
-	REQUIRE(doc.findBlockByNumber(0).text() == "| a | b |");
-	REQUIRE(doc.findBlockByNumber(1).text() == "| --- | --- |");
-	REQUIRE(doc.findBlockByNumber(2).text() == "| 1 | 2 |");
+	REQUIRE(doc.findBlockByNumber(0).text().contains(QLatin1Char('\t')));
+	REQUIRE(doc.findBlockByNumber(1).text().isEmpty());
+	REQUIRE(doc.findBlockByNumber(2).text().contains(QLatin1Char('\t')));
 
 	doc.setHoveredBlock(-1);
 	REQUIRE(doc.findBlockByNumber(0).text().contains(QLatin1Char('\t')));

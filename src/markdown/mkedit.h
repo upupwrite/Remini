@@ -94,7 +94,7 @@ public:
 	void setMkState(bool enable);
 	void setLineWrap(bool enable);
 
-	// 0 = off, 1 = reveal the hovered table row, 2 = reveal the whole table.
+	// 0 = off, 1 = highlight the hovered table row (legacy value 2 is accepted).
 	void setTableHoverMode(int mode);
 	int tableHoverMode() const;
 
@@ -142,6 +142,8 @@ private:
 	void quoteLeftKey();
 	void smartSelectionSetup();
 	void tabKeyPressed();
+	// Moves the caret between validated table cells without changing source.
+	bool navigateTableCell(int direction);
 	void preUndoSetup();
 	void postUndoSetup();
 
@@ -165,12 +167,11 @@ private:
 	QRegularExpressionMatch matchCodeBlockRegex;
 
 	QRect getVisibleRect();
-	// Draws the borders and column separators of one table, skipping the rows
-	// that currently show their Markdown source.
+	// Delegates table-grid painting to the independent table renderer.
 	void paintTable(QPainter* painter, TableData* table, int scrollPos,
 	                int fontSize);
 
-	// Table row under the pointer, or -1. Used by the hover reveal.
+	// Table row under the pointer, or -1. Used for hover highlighting.
 	int tableRowAt(const QPoint& viewportPos) const;
 	void updateHoveredTableRow(const QPoint& viewportPos);
 	void clearHoveredTableRow();

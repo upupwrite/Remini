@@ -42,8 +42,22 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS ${APP_DIR} ${SETTINGS_DIR})
 set(REMINI_PARSER_SOURCES
     ${MARKDOWN_DIR}/parsing/markdownparser.cpp
     ${MARKDOWN_DIR}/parsing/markdownparser.h
+    ${MARKDOWN_DIR}/parsing/markdownparserbackend.cpp
+    ${MARKDOWN_DIR}/parsing/markdownparserbackend.h
+    ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.cpp
+    ${MARKDOWN_DIR}/parsing/md4cmarkdownparserbackend.h
+    ${MARKDOWN_DIR}/parsing/tablesourcemapper.cpp
+    ${MARKDOWN_DIR}/parsing/tablesourcemapper.h
     ${MARKDOWN_DIR}/parsing/blockstructure.cpp
     ${MARKDOWN_DIR}/parsing/blockstructure.h
+    ${MARKDOWN_DIR}/tables/markdowntablemodel.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablemodel.h
+    ${MARKDOWN_DIR}/tables/markdowntableinteraction.cpp
+    ${MARKDOWN_DIR}/tables/markdowntableinteraction.h
+    ${MARKDOWN_DIR}/tables/markdowntablelayout.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablelayout.h
+    ${MARKDOWN_DIR}/tables/markdowntableserializer.cpp
+    ${MARKDOWN_DIR}/tables/markdowntableserializer.h
     ${MARKDOWN_DIR}/parsing/formatdata.cpp
     ${MARKDOWN_DIR}/parsing/formatdata.h
     ${MARKDOWN_DIR}/blockdata.cpp
@@ -60,6 +74,40 @@ target_include_directories(
 target_link_libraries(ReminiMarkdownObjects PUBLIC Qt${QT_VERSION_MAJOR}::Gui)
 
 target_compile_features(ReminiMarkdownObjects PUBLIC cxx_std_17)
+
+# Prefer a recent installed MD4C package. Older distro releases have known
+# CommonMark/GFM parsing bugs fixed upstream, so require at least 0.5.0.
+# Fetching is explicit to keep ordinary and offline builds dependency-free.
+option(REMINI_ENABLE_MD4C "Enable the MD4C Markdown parser backend" ON)
+option(REMINI_FETCH_MD4C "Fetch pinned MD4C v0.6.0 when no suitable package is installed" OFF)
+if(REMINI_ENABLE_MD4C)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(REMINI_MD4C QUIET IMPORTED_TARGET md4c>=0.5.0)
+  endif()
+
+  if(TARGET PkgConfig::REMINI_MD4C)
+    target_link_libraries(ReminiMarkdownObjects PUBLIC PkgConfig::REMINI_MD4C)
+    target_compile_definitions(ReminiMarkdownObjects PUBLIC REMINI_HAS_MD4C=1)
+    message(STATUS "MD4C backend enabled from system package")
+  elseif(REMINI_FETCH_MD4C)
+    enable_language(C)
+    include(FetchContent)
+    set(BUILD_HTML_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(BUILD_MD2HTML_EXECUTABLE OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(md4c
+      GIT_REPOSITORY https://github.com/mity/md4c.git
+      GIT_TAG v0.6.0
+      GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(md4c)
+    target_link_libraries(ReminiMarkdownObjects PUBLIC md4c)
+    target_compile_definitions(ReminiMarkdownObjects PUBLIC REMINI_HAS_MD4C=1)
+    message(STATUS "MD4C backend enabled from pinned upstream v0.6.0")
+  else()
+    message(STATUS "MD4C >= 0.5.0 not found; using native backend (or enable REMINI_FETCH_MD4C)")
+  endif()
+endif()
 
 set_target_properties(ReminiMarkdownObjects PROPERTIES POSITION_INDEPENDENT_CODE
                                                        ON)
@@ -81,6 +129,8 @@ set(REMINI_CORE_SOURCES
     ${APP_DIR}/startuptext.h
     ${APP_DIR}/theme.h
     ${MARKDOWN_DIR}/mkedit.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablerenderer.cpp
+    ${MARKDOWN_DIR}/tables/markdowntablerenderer.h
     ${MARKDOWN_DIR}/mkedit.h
     ${MARKDOWN_DIR}/highlighter.cpp
     ${MARKDOWN_DIR}/highlighter.h

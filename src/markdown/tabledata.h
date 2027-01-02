@@ -1,6 +1,7 @@
 #ifndef TABLEDATA_H
 #define TABLEDATA_H
 
+#include <QPair>
 #include <QTextBlockUserData>
 #include <QVector>
 #include <Qt>
@@ -60,6 +61,12 @@ public:
 	void setColumnWidths(const QVector<int>& widths);
 	const QVector<int>& getColumnWidths() const;
 
+	// Exact end-exclusive cell ranges in this row's original QString source.
+	// Empty cells are represented by equal start/end offsets. These ranges are
+	// optional and are populated only after whole-table MD4C validation.
+	void setSourceCellRanges(const QVector<QPair<int, int>>& ranges);
+	const QVector<QPair<int, int>>& getSourceCellRanges() const;
+
 	// A fresh TableData with the same table layout but no parse results. Used
 	// when a row is re-parsed after an edit.
 	TableData* cloneLayout() const;
@@ -74,6 +81,7 @@ private:
 	QVector<Qt::Alignment> alignments;
 	QVector<qreal> tabStops;
 	QVector<int> columnWidths;
+	QVector<QPair<int, int>> sourceCellRanges;
 	int tableStartBlock;
 	int tableEndBlock;
 };
