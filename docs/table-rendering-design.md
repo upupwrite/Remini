@@ -173,3 +173,23 @@ row height. This remains a geometry-only component: the renderer has not yet
 been connected to these constraints, and painting/selection still use the
 existing document path. Tests cover wrapped versus unwrapped row heights and
 the minimum-width overflow policy.
+
+
+### Wrapping edge cases
+
+The layout uses Qt's word-wrap and anywhere-wrap flags together so long
+unbroken tokens (for example, long identifiers or URLs) do not force a cell to
+paint outside its measured width. This is a geometry policy only; the current
+QTextDocument-backed editor still owns visible text layout. The independent
+layout must not be wired into grid painting alone, because doing so before the
+text renderer adopts the same cell geometry would create a mismatch between
+painted text and hit-test boundaries.
+
+### Renderer integration gate
+
+Before replacing the current table-grid path, the renderer must consume one
+shared layout snapshot for both text and grid painting. The adapter must retain
+source-row identity, map cell rectangles back to original source ranges, and
+cover CJK, emoji, explicit newlines, and long unbroken tokens. A grid-only
+migration is explicitly rejected because it would make the visual and
+interactive geometry disagree.
