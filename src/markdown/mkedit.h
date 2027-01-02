@@ -142,6 +142,8 @@ private:
 	void quoteLeftKey();
 	void smartSelectionSetup();
 	void tabKeyPressed();
+	// Moves the caret between validated table cells without changing source.
+	bool navigateTableCell(int direction);
 	void preUndoSetup();
 	void postUndoSetup();
 
