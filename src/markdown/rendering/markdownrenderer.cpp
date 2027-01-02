@@ -472,9 +472,9 @@ void MarkdownRenderer::applyTableRowFormat(QTextDocument* document,
 	for (int index = 0; index < stops.size(); ++index)
 	{
 		QTextOption::TabType type = QTextOption::LeftTab;
-		if (index > 0)
+		if (index < table->getColumnCount())
 		{
-			const Qt::Alignment alignment = table->getAlignment(index - 1);
+			const Qt::Alignment alignment = table->getAlignment(index);
 			if (alignment.testFlag(Qt::AlignRight))
 				type = QTextOption::RightTab;
 			else if (alignment.testFlag(Qt::AlignHCenter))
