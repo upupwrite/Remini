@@ -37,7 +37,6 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 	    !headerCells.isEmpty() &&
 	    headerCells.size() == delimiterCells.size() &&
 	    alignments.size() == headerCells.size();
-	Q_ASSERT(validHeaderAndDelimiter);
 	if (!validHeaderAndDelimiter)
 		return false;
 
@@ -63,10 +62,16 @@ bool detectTable(const QTextDocument& document, int blockNumber,
 			break;
 
 		const QStringList cells = MarkdownParser::tableCells(row.text());
-		const bool validColumnCount = cells.size() == structure.columnCount;
-		Q_ASSERT(validColumnCount);
-		if (!validColumnCount)
-			return false;
+		if (cells.size() != structure.columnCount)
+		{
+			// Malformed user input is not an internal invariant violation.
+			// Keep the source grouped as a native table candidate, but do not
+			// pass partial rows to the MD4C mapper or the structured renderer.
+			structure.lastBlock = row.blockNumber();
+			structure.md4cValidated = false;
+			structure.sourceTable = TableSourceTable{};
+			return true;
+		}
 
 		lastBlock = row.blockNumber();
 		trackWidths(cells);

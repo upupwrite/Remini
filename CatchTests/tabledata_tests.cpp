@@ -158,6 +158,7 @@ TEST_CASE("MarkdownTableRenderer starts at the visible document row",
         QTextBlock block = document.findBlockByNumber(row);
         auto* data = new TableData(row == 0 ? TableData::Header
                                             : TableData::Body);
+        data->setColumnCount(2);
         data->setTableRange(0, rowCount - 1);
         data->setTabStops({100.0, 200.0});
         block.setUserData(data);
