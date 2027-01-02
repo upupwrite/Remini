@@ -292,7 +292,7 @@ TEST_CASE("MarkdownTableLayout constrains columns and wraps cell content",
         "| an unbrokencontenttokenlongenoughtowrap | anotherlongcontenttoken |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     const QFont font =
         QFontDatabase::systemFont(QFontDatabase::GeneralFont);
@@ -324,7 +324,7 @@ TEST_CASE("MarkdownTableLayout keeps its last valid snapshot after invalid rebui
         "| body | 42 |"};
     MarkdownTableModel model;
     REQUIRE(MarkdownTableModel::fromSource(
-        source, TableSourceMapper::mapTable(source.join("\\n")), &model));
+        source, TableSourceMapper::mapTable(source.join("\n")), &model));
 
     MarkdownTableLayout layout;
     REQUIRE(layout.rebuild(
