@@ -45,6 +45,9 @@ public:
     // Returns the visual row containing y, or -1 when y is outside the table.
     int layoutRowAt(qreal y) const;
     QRectF rowRect(int modelRow) const;
+    // O(1) geometry access for callers iterating visual rows and columns.
+    QRectF layoutRowRect(int layoutRow) const;
+    qreal columnBoundary(int boundary) const;
     QRectF cellRect(int modelRow, int column) const;
     bool hitTest(const QPointF& point, CellPosition* position) const;
 
