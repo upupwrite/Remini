@@ -39,11 +39,27 @@ void MarkdownTableRenderer::paintGrid(
 	// Start near the first visible table row instead of walking every block
 	// from the table header when a large table is scrolled far down.
 	const QRectF clip = painter->clipBoundingRect();
-	const int visiblePosition = layout->hitTest(
-	    QPointF(left, clip.top() + scrollPosition), Qt::FuzzyHit);
-	QTextBlock firstVisible = visiblePosition >= 0
-	                              ? document->findBlock(visiblePosition)
-	                              : first;
+	const qreal visibleDocumentY = clip.top() + scrollPosition;
+	int low = first.blockNumber();
+	int high = last.blockNumber();
+	int firstVisibleNumber = last.blockNumber();
+	while (low <= high)
+	{
+		const int middle = low + (high - low) / 2;
+		const QTextBlock candidate = document->findBlockByNumber(middle);
+		if (!candidate.isValid())
+			break;
+		if (layout->blockBoundingRect(candidate).bottom() >= visibleDocumentY)
+		{
+			firstVisibleNumber = middle;
+			high = middle - 1;
+		}
+		else
+		{
+			low = middle + 1;
+		}
+	}
+	QTextBlock firstVisible = document->findBlockByNumber(firstVisibleNumber);
 	if (!firstVisible.isValid() ||
 	    firstVisible.blockNumber() < first.blockNumber() ||
 	    firstVisible.blockNumber() > last.blockNumber())
@@ -111,7 +127,9 @@ void MarkdownTableRenderer::paintLayout(
         return;
 
     // Restrict work to rows intersecting the painter's current clip.
-    const QRectF clip = painter->clipBoundingRect();
+    const QRectF clip = painter->hasClipping()
+                            ? painter->clipBoundingRect()
+                            : QRectF(origin, QSizeF(layout.width(), layout.height()));
     const qreal localTop = qMax<qreal>(0.0, clip.top() - origin.y());
     const qreal localBottom =
         qMin(layout.height(), clip.bottom() - origin.y());
