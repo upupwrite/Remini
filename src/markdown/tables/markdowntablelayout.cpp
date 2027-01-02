@@ -6,26 +6,36 @@
 #include <cmath>
 #include <utility>
 
+namespace
+{
+bool isFiniteNonNegative(qreal value)
+{
+    return std::isfinite(static_cast<double>(value)) && value >= 0.0;
+}
+}
+
 bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
                                   const QFont& font,
-                                  qreal horizontalPadding,
-                                  qreal verticalPadding)
+                                  const Options& options)
 {
-    const auto isFiniteNonNegative = [](qreal value) {
-        return std::isfinite(static_cast<double>(value)) && value >= 0.0;
-    };
-
     if (!model.isValid() || model.columnCount() <= 0 ||
-        !isFiniteNonNegative(horizontalPadding) ||
-        !isFiniteNonNegative(verticalPadding))
+        !isFiniteNonNegative(options.horizontalPadding) ||
+        !isFiniteNonNegative(options.verticalPadding) ||
+        !isFiniteNonNegative(options.viewportWidth) ||
+        !isFiniteNonNegative(options.minimumColumnWidth) ||
+        !isFiniteNonNegative(options.maximumColumnWidth) ||
+        options.minimumColumnWidth <= 0.0 ||
+        (options.maximumColumnWidth > 0.0 &&
+         options.maximumColumnWidth < options.minimumColumnWidth))
         return false;
 
     const QFontMetricsF metrics(font);
-    const qreal rowHeight = metrics.height() + verticalPadding * 2.0;
-    if (!std::isfinite(static_cast<double>(rowHeight)) || rowHeight <= 0.0)
+    const qreal baseRowHeight = metrics.height() + options.verticalPadding * 2.0;
+    if (!std::isfinite(static_cast<double>(baseRowHeight)) ||
+        baseRowHeight <= 0.0)
         return false;
 
-    QVector<qreal> widths(model.columnCount(), 0.0);
+    QVector<qreal> widths(model.columnCount(), options.minimumColumnWidth);
     QVector<qreal> columnOffsets(model.columnCount() + 1, 0.0);
     QVector<qreal> tops;
     QVector<qreal> heights;
@@ -46,51 +56,102 @@ bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
         {
             const qreal textWidth =
                 metrics.horizontalAdvance(row->cells.at(column).text);
-            if (!std::isfinite(static_cast<double>(textWidth)) ||
-                textWidth < 0.0)
+            if (!isFiniteNonNegative(textWidth))
                 return false;
-            widths[column] = qMax(widths.at(column), textWidth);
+            qreal preferred = textWidth + options.horizontalPadding * 2.0;
+            if (options.maximumColumnWidth > 0.0)
+                preferred = qMin(preferred, options.maximumColumnWidth);
+            if (!isFiniteNonNegative(preferred))
+                return false;
+            widths[column] = qMax(widths.at(column), preferred);
         }
         rows.append(rowIndex);
-        heights.append(rowHeight);
     }
 
     if (rows.isEmpty())
         return false;
 
+    // Fit preferred widths into the viewport proportionally. Minimum widths
+    // remain hard constraints; a very narrow viewport therefore overflows
+    // horizontally instead of making cells unusably small.
+    qreal preferredTotal = 0.0;
+    for (qreal width : widths)
+        preferredTotal += width;
+    if (!isFiniteNonNegative(preferredTotal))
+        return false;
+    if (options.viewportWidth > 0.0 && preferredTotal > options.viewportWidth)
+    {
+        const qreal scale = options.viewportWidth / preferredTotal;
+        for (qreal& width : widths)
+            width = qMax(options.minimumColumnWidth, width * scale);
+    }
+
     for (int column = 0; column < widths.size(); ++column)
     {
-        const qreal columnWidth =
-            qMax<qreal>(32.0, widths.at(column) + horizontalPadding * 2.0);
-        const qreal nextOffset = columnOffsets.at(column) + columnWidth;
-        if (!std::isfinite(static_cast<double>(columnWidth)) ||
-            !std::isfinite(static_cast<double>(nextOffset)))
+        const qreal nextOffset = columnOffsets.at(column) + widths.at(column);
+        if (!isFiniteNonNegative(nextOffset))
             return false;
-        widths[column] = columnWidth;
         columnOffsets[column + 1] = nextOffset;
     }
 
-    tops.reserve(rows.size() + 1);
-    tops.append(0.0);
-    for (int index = 0; index < rows.size(); ++index)
+    for (int layoutRow = 0; layoutRow < rows.size(); ++layoutRow)
     {
-        const qreal nextTop = tops.constLast() + heights.at(index);
-        if (!std::isfinite(static_cast<double>(nextTop)))
+        const auto* row = model.rowAt(rows.at(layoutRow));
+        qreal rowHeight = baseRowHeight;
+        if (options.wrapText)
+        {
+            for (int column = 0; column < model.columnCount(); ++column)
+            {
+                const qreal textWidth =
+                    qMax<qreal>(1.0, widths.at(column) -
+                                         options.horizontalPadding * 2.0);
+                const QRectF bounds = metrics.boundingRect(
+                    QRectF(0.0, 0.0, textWidth, 1000000.0),
+                    Qt::TextWordWrap, row->cells.at(column).text);
+                if (!isFiniteNonNegative(bounds.height()))
+                    return false;
+                rowHeight = qMax(rowHeight, bounds.height() +
+                                                 options.verticalPadding * 2.0);
+            }
+        }
+        if (!isFiniteNonNegative(rowHeight) || rowHeight <= 0.0)
+            return false;
+        heights.append(rowHeight);
+        const qreal nextTop = (tops.isEmpty() ? 0.0 : tops.constLast()) +
+                              rowHeight;
+        if (!isFiniteNonNegative(nextTop))
             return false;
         tops.append(nextTop);
     }
+
+    QVector<qreal> rowTops;
+    rowTops.reserve(heights.size() + 1);
+    rowTops.append(0.0);
+    for (qreal rowHeight : heights)
+        rowTops.append(rowTops.constLast() + rowHeight);
 
     // Commit the new snapshot only after every dimension has been validated.
     columnCount_ = model.columnCount();
     columnWidths_ = std::move(widths);
     columnOffsets_ = std::move(columnOffsets);
-    rowTops_ = std::move(tops);
+    rowTops_ = std::move(rowTops);
     rowHeights_ = std::move(heights);
     rowIndices_ = std::move(rows);
     width_ = columnOffsets_.constLast();
     height_ = rowTops_.constLast();
     valid_ = true;
     return true;
+}
+
+bool MarkdownTableLayout::rebuild(const MarkdownTableModel& model,
+                                  const QFont& font,
+                                  qreal horizontalPadding,
+                                  qreal verticalPadding)
+{
+    Options options;
+    options.horizontalPadding = horizontalPadding;
+    options.verticalPadding = verticalPadding;
+    return rebuild(model, font, options);
 }
 
 bool MarkdownTableLayout::isValid() const { return valid_; }
