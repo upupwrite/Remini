@@ -56,7 +56,7 @@ public:
 	void setTabStops(const QVector<qreal>& stops);
 	const QVector<qreal>& getTabStops() const;
 
-	// Widest cell text of each column, in characters. Used to build the stops.
+	// Legacy character widths used only when pixel layout cannot be measured.
 	void setColumnWidths(const QVector<int>& widths);
 	const QVector<int>& getColumnWidths() const;
 
