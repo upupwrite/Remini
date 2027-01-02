@@ -95,8 +95,7 @@ bool MarkdownTableSerializer::serialize(
     const QVector<QVector<QString>>& contentRows, QString* markdown)
 {
 	if (!markdown || !model.isValid() || model.rowCount() < 2 ||
-	    model.columnCount() <= 0 ||
-	    contentRows.size() != model.rowCount() - 1)
+	    model.columnCount() <= 0 || contentRows.isEmpty())
 		return false;
 
 	QVector<QString> delimiter;
