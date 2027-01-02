@@ -1,5 +1,14 @@
 #include "tabledata.h"
 
+#include <QFontMetricsF>
+#include <QTextBlock>
+#include <QTextDocument>
+
+#include <cmath>
+#include <utility>
+
+#include "parsing/markdownparser.h"
+
 TableData::TableData(RowKind kind)
     : FormatData(),
       rowKind(kind),
@@ -13,7 +22,13 @@ TableData::RowKind TableData::getRowKind() const { return rowKind; }
 
 void TableData::setRowKind(RowKind kind) { rowKind = kind; }
 
-void TableData::setColumnCount(int count) { columnCount = count; }
+void TableData::setColumnCount(int count)
+{
+	if (columnCount == count)
+		return;
+	columnCount = count;
+	invalidateColumnLayout();
+}
 
 int TableData::getColumnCount() const { return columnCount; }
 
@@ -36,6 +51,7 @@ const QVector<qreal>& TableData::getTabStops() const { return tabStops; }
 void TableData::setColumnWidths(const QVector<int>& widths)
 {
 	columnWidths = widths;
+	invalidateColumnLayout();
 }
 
 
@@ -60,8 +76,7 @@ bool TableData::ensureColumnLayout(const QTextDocument* document) const
 		const QTextBlock block = document->findBlockByNumber(blockNumber);
 		if (!block.isValid())
 			return false;
-		const auto* row = dynamic_cast<const TableData*>(block.userData());
-		if (row && row->getRowKind() == Delimiter)
+		if (blockNumber == tableStartBlock + 1)
 			continue;
 
 		const QStringList cells = MarkdownParser::tableCells(block.text());
