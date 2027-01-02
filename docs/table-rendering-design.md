@@ -152,7 +152,6 @@ the structural delimiter row, and exposes cell rectangles plus point-to-cell
 hit testing. It keeps the original model row indices so geometry never changes
 the source-row identity.
 
-The first implementation deliberately does not wrap cell text or impose a
-viewport width. Those policies depend on the future renderer's available
-viewport and must be added with explicit overflow and resize tests. The layout
-is not yet connected to `MkEdit`; the current renderer remains unchanged.
+Column and row prefix coordinates are precomputed during rebuild. Cell rectangle lookup uses binary search for the source-row index and constant-time column offsets; hit testing uses binary search over both prefix arrays. Rebuild validates finite, non-negative padding and finite measured dimensions before committing the new snapshot, so a rejected rebuild leaves the previous valid layout intact.
+
+The current layout deliberately measures intrinsic, unwrapped content and does not impose a viewport width. Text wrapping, minimum/maximum widths, horizontal overflow policy, and resize behaviour remain future work. The layout is not yet connected to `MkEdit`; the current renderer remains unchanged. Focused tests cover delimiter-row omission, shared cell boundaries, row boundaries, outside points, null hit-test output, and non-finite padding.
