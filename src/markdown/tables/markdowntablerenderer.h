@@ -7,6 +7,8 @@
 #include <QTextDocument>
 #include <functional>
 
+#include "markdowntablelayout.h"
+
 class QPainter;
 class TableData;
 
@@ -16,6 +18,13 @@ class MarkdownTableRenderer final
 {
 public:
 	using RowVisibility = std::function<bool(const QTextBlock&)>;
+
+	// Paints from an immutable layout snapshot. The origin is in painter
+	// coordinates; all row and cell geometry comes from the layout.
+	static void paintLayout(QPainter* painter,
+	                        const MarkdownTableLayout& layout,
+	                        const QPointF& origin, int hoveredRow,
+	                        const QPen& gridPen, const QBrush& hoverBrush);
 
 	static void paintGrid(QPainter* painter, QTextDocument* document,
 	                      const TableData* table, int scrollPosition,
