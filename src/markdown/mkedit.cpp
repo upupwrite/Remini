@@ -980,7 +980,10 @@ bool MkEdit::navigateTableCell(int direction)
 		}
 	}
 
-	if (targetBlockNumber < startBlock || targetBlockNumber > endBlock)
+	// Same-row navigation is independent of complete-table bounds. Only
+	// cross-row navigation above needs the table's validated block range.
+	if ((targetBlockNumber != currentBlock.blockNumber()) &&
+	    (targetBlockNumber < startBlock || targetBlockNumber > endBlock))
 		return false;
 
 	const QTextBlock targetBlock =
