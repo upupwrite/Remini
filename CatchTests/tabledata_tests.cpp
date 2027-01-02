@@ -1,6 +1,7 @@
 #include <catch2/catch_all.hpp>
 
 #include <QFontDatabase>
+#include <QKeyEvent>
 #include <QImage>
 #include <QPainter>
 #include <QtGlobal>
@@ -337,6 +338,36 @@ TEST_CASE("MkEdit navigates validated table cells with Tab and Shift+Tab",
 	REQUIRE(bodyData);
 	REQUIRE(editor.textCursor().positionInBlock() ==
 	        bodyData->getSourceCellRanges().at(0).first);
+}
+
+
+TEST_CASE("MkTextDocument appends a body row to a validated table",
+          "[TableData][Editor]")
+{
+	MkTextDocument document;
+	document.setPlainText(QStringLiteral(
+	    "| Name | Value |\\n"
+	    "| :--- | ---: |\\n"
+	    "| tea | 42 |"));
+
+	int insertedBlock = -1;
+	int insertedPosition = -1;
+	REQUIRE(document.appendTableRow(0, 2, &insertedBlock, &insertedPosition));
+	REQUIRE(insertedBlock == 3);
+	REQUIRE(insertedPosition >= 0);
+	REQUIRE(document.rawText().endsWith(QStringLiteral("|  |  |")));
+
+	const QTextBlock inserted = document.findBlockByNumber(insertedBlock);
+	REQUIRE(inserted.isValid());
+	const auto* table = dynamic_cast<const TableData*>(inserted.userData());
+	REQUIRE(table);
+	REQUIRE(table->getRowKind() == TableData::Body);
+	REQUIRE(table->getColumnCount() == 2);
+	REQUIRE(table->getSourceCellRanges().size() == 2);
+	REQUIRE(inserted.text().mid(
+	            table->getSourceCellRanges().at(0).first,
+	            table->getSourceCellRanges().at(0).second -
+	                table->getSourceCellRanges().at(0).first).isEmpty());
 }
 
 #endif  // REMINI_HAS_MD4C
